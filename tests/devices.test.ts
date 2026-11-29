@@ -116,3 +116,21 @@ describe('one PIN for all the apps on a phone', () => {
     expect(await t.mutation(internal.devices.usePass, { code: fresh, name: 'X', app: 'Cash' })).toMatchObject({ ok: false })
   })
 })
+
+describe('the guarantee history', () => {
+  // One common history on every device (owner, 29 Nov 2026): a trusted phone
+  // gets every card with no second shop code; an untrusted caller gets none.
+  test('gives a trusted device every card, and nobody else any', async () => {
+    const t = untrusted(schema, modules)
+    await t.run(async ctx => {
+      for (const n of [1, 2, 3]) {
+        await ctx.db.insert('guaranteeDocuments', { localId: `g${n}`, number: `GC-2026-000${n}`, token: `t${n}`, customer: {}, document: {}, createdAt: n, updatedAt: n })
+      }
+    })
+    await expect(t.query(api.documents.recentGuarantees, {})).rejects.toMatchObject({ data: { code: 'untrusted' } })
+    const { as } = await trustedAs(t, 'Owner phone')
+    expect((await as.query(api.documents.recentGuarantees, {})).map((r: { number: string }) => r.number)).toEqual(['GC-2026-0003', 'GC-2026-0002', 'GC-2026-0001'])
+    // An older panel still sends the code it used to ask for; that still works.
+    expect(await as.query(api.documents.recentGuarantees, { pin: 'anything' })).toHaveLength(3)
+  })
+})

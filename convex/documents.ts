@@ -3,7 +3,6 @@ import { internalMutation, type QueryCtx } from './_generated/server'
 import { mutation, query } from './lib/guarded'
 // Reached by customers from a guarantee card's QR code, with no device to trust.
 import { query as openQuery } from './_generated/server'
-import { requirePin } from './lib/pin'
 
 export const recentQuotations = query({
   args: {
@@ -73,17 +72,19 @@ export const removeQuotation = internalMutation({
  * supposed to keep a card private. Putting a token in the QR would have been
  * pointless while a single unauthenticated call returned all of them.
  *
- * Nothing in the panel calls this — the History tab reopens cards from the
- * device's own copy — so the PIN costs nobody anything, and the same gate is
- * already on the operations that erase the books.
+ * It is a guarded query: only a trusted device (one given the shop PIN once,
+ * convex/lib/guarded.ts) reaches it. It once asked for the shop code a second
+ * time as well, so every phone showed only its own cards until someone typed
+ * it in; the owner wants one common history on every device (29 Nov 2026), and
+ * the device check already keeps the cards from the world. `pin` is still
+ * accepted, and ignored, so an older panel's call does not fail.
  */
 export const recentGuarantees = query({
   args: {
     limit: v.optional(v.number()),
-    pin: v.string(),
+    pin: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    requirePin(args.pin)
     // Every card unless a limit is asked for. History once asked for 100 with a
     // cap of 100 here, which would have hidden the oldest cards from every new
     // device once the shop passed 100 (92 on 28 Nov 2026). A card is about
