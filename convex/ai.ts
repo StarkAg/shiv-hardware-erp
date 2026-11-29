@@ -8,6 +8,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CASH_PAGE_SYSTEM, CASH_PAGE_TOOL } from "./lib/cashPage";
 import { DAY_CHECK_SYSTEM, DAY_CHECK_TOOL } from "./lib/dayCheckAi";
+import { aiClient, aiKey } from "./lib/claude";
 
 /**
  * Read through MeshAPI, which speaks Anthropic's own /v1/messages and fronts
@@ -22,7 +23,6 @@ import { DAY_CHECK_SYSTEM, DAY_CHECK_TOOL } from "./lib/dayCheckAi";
  *   - no prompt caching, so the system prompt is sent whole each time.
  */
 // No trailing /v1 — the SDK adds `/v1/messages` itself.
-const BASE_URL = process.env.MESH_BASE_URL ?? "https://api.meshapi.ai";
 const MODEL = process.env.MESH_VISION_MODEL ?? "anthropic/claude-sonnet-5";
 
 /**
@@ -185,9 +185,9 @@ export const read = action({
         ctx.runQuery(internal.review.activeLessons, {}),
       ]);
 
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
 
       const response = await client.messages.create({
         model: MODEL,
@@ -246,7 +246,7 @@ export const read = action({
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       await ctx.runMutation(internal.review.failReading, { inboxId, error: message });
       return { ok: false, error: message };
@@ -263,9 +263,9 @@ export const readCashPage = action({
   args: { data: v.string() },
   handler: async (_ctx, { data }): Promise<{ ok: boolean; page?: unknown; error?: string }> => {
     try {
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL,
         max_tokens: 6000,
@@ -286,7 +286,7 @@ export const readCashPage = action({
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       return { ok: false, error: message };
     }
@@ -303,9 +303,9 @@ export const checkDay = action({
   args: { date: v.string(), register: v.any(), daybook: v.any() },
   handler: async (_ctx, { date, register, daybook }): Promise<{ ok: boolean; report?: unknown; error?: string }> => {
     try {
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL,
         max_tokens: 6000,
@@ -331,7 +331,7 @@ Check this day.`,
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       return { ok: false, error: message };
     }
@@ -347,9 +347,9 @@ export const readFlow = action({
       const urls = await ctx.runQuery(internal.billFlow.photoUrls, { id });
       const pages = [];
       for (const url of urls) pages.push(await fetchImage(url));
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error('Photo reader is not configured.');
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL, max_tokens: 8000, system: SYSTEM,
         tools: [BILL_TOOL], tool_choice: { type: 'tool', name: 'file_bill' },
@@ -476,9 +476,9 @@ export const readVoucher = internalAction({
         ctx.runQuery(internal.review.partyNames, {}),
         ctx.runQuery(internal.review.activeLessons, {}),
       ]);
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) throw new Error("No key on the deployment — run: npx convex env set MESH_API_KEY <key>");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const apiKey = aiKey();
+      if (!apiKey) throw new Error("No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>");
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL,
         max_tokens: 2000,
@@ -567,9 +567,9 @@ export const settleVoucher = action({
       for (const url of started.pages) pageData.push(await fetchImage(url));
       const shotOn = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(input.shotAt);
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now());
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) throw new Error("No key on the deployment — run: npx convex env set MESH_API_KEY <key>");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const apiKey = aiKey();
+      if (!apiKey) throw new Error("No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>");
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL,
         max_tokens: 2500,
@@ -680,9 +680,9 @@ export const readName = action({
 
       const ledgers: string[] = await ctx.runQuery(internal.review.partyNames, {});
 
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
 
       const response = await client.messages.create({
         model: MODEL,
@@ -726,7 +726,7 @@ export const readName = action({
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       await ctx.runMutation(internal.review.failReading, { inboxId, error: message });
       return { ok: false, error: message };
@@ -827,9 +827,9 @@ export const readContact = action({
         throw new Error("No photo given");
       }
 
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
 
       const response = await client.messages.create({
         model: MODEL,
@@ -856,7 +856,7 @@ export const readContact = action({
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       return { ok: false, error: message };
     }
@@ -965,9 +965,9 @@ export const readDoorOrder = action({
   args: { jpeg: v.string() },
   handler: async (_ctx, { jpeg }): Promise<{ ok: true; party: string; lines: unknown[] } | { ok: false; error: string }> => {
     try {
-      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = aiKey();
       if (!apiKey) throw new Error("no api key");
-      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const client = aiClient();
       const response = await client.messages.create({
         model: MODEL,
         max_tokens: 3000,
@@ -989,7 +989,7 @@ export const readDoorOrder = action({
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
-          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          ? "No key on the deployment — run: npx convex env set --prod ANTHROPIC_API_KEY <key>"
           : err?.message ?? String(err);
       return { ok: false, error: message };
     }
