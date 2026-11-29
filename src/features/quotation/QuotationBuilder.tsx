@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
-import { Calculator, Minus, Plus, Printer, Share2, Trash2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
@@ -952,6 +953,7 @@ function RateCardBuilder() {
 function InlineQuotationPreview({ quote, side = false }: { quote: Quotation; side?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [big, setBig] = useState(false)
 
   useLayoutEffect(() => {
     const el = wrapRef.current
@@ -971,7 +973,18 @@ function InlineQuotationPreview({ quote, side = false }: { quote: Quotation; sid
 
   return (
     <div className={`no-print rounded-xl border border-stone-200/90 bg-stone-50 p-2 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100 md:p-3 ${side ? 'xl:flex xl:min-h-0 xl:flex-1 xl:flex-col' : ''}`}>
-      <div className="mb-2 shrink-0 text-xs font-bold uppercase tracking-wide text-muted">Print Preview</div>
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wide text-muted">Print Preview</span>
+        <button
+          type="button"
+          onClick={() => setBig(true)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-shiv-green px-3 text-sm font-semibold text-white shadow-sm active:translate-y-px"
+        >
+          <Maximize2 className="h-4 w-4" aria-hidden />
+          Enlarge
+        </button>
+      </div>
+      {big && <BigPreview quote={quote} onClose={() => setBig(false)} />}
       <div ref={wrapRef} className={`overflow-hidden rounded-lg border border-stone-200 bg-stone-200 dark:border-white/10 dark:bg-stone-950 ${side ? 'xl:relative xl:min-h-0 xl:flex-1' : ''}`}>
         <div
           // Beside the controls the page is laid over its box, so the box's height
@@ -998,7 +1011,53 @@ function InlineQuotationPreview({ quote, side = false }: { quote: Quotation; sid
   )
 }
 
-const UPVC_WINDOWS: ProductCategory[] = ['upvc-2-track', 'upvc-2.5-track', 'upvc-3-track']
+/**
+ * The page as it prints, over the whole screen: as wide as the window allows
+ * (up to half again its printed size), scrolling down the page. Close, Escape
+ * or a tap beside the page puts it away.
+ */
+function BigPreview({ quote, onClose }: { quote: Quotation; onClose: () => void }) {
+  const fit = () => Math.min(1.5, Math.max(0.3, (window.innerWidth - 48) / A4_W))
+  const [scale, setScale] = useState(fit)
+  useEffect(() => {
+    const resize = () => setScale(fit())
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('resize', resize)
+    window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('resize', resize); window.removeEventListener('keydown', key) }
+  }, [onClose])
+
+  return createPortal(
+    <div className="no-print fixed inset-0 z-[80] flex flex-col bg-stone-950/85" role="dialog" aria-modal="true" aria-label="Print preview, enlarged">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white">
+        <span className="text-sm font-bold uppercase tracking-wide">Print Preview</span>
+        <button
+          type="button"
+          onClick={onClose}
+          autoFocus
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-semibold text-stone-900 shadow active:translate-y-px"
+        >
+          <X className="h-4 w-4" aria-hidden />
+          Close
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-6" onClick={onClose}>
+        <div
+          className="mx-auto overflow-hidden bg-white shadow-2xl"
+          style={{ width: Math.round(A4_W * scale), height: Math.round(A4_H * scale) }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div style={{ width: A4_W, height: A4_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+            <QuotationPrint quote={quote} />
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+const UPVC_WINDOWS: ProductCategory[] =['upvc-2-track', 'upvc-2.5-track', 'upvc-3-track']
 
 /**
  * The extras each product offers. One table for the tick boxes and for what
