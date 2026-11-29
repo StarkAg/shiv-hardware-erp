@@ -41,6 +41,12 @@ export type VoucherRead = {
   continuation?: boolean
   notes?: string
   confidence?: number | null
+  /** Looked at again and decided by the AI for Day Check's Post all (ai:settleVoucher). */
+  settled?: boolean
+  /** The AI decided the party is new: its account is opened when the bill is posted. */
+  newParty?: boolean
+  /** What the AI decided and why, in a sentence. */
+  aiNote?: string
 }
 
 export const READ_KIND_LABEL: Record<string, string> = {

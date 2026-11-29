@@ -61,4 +61,8 @@ describe('holdBack', () => {
     expect(holdBack({ ...ok, date: '2026-12-01' }, '2026-11-29')).toBe('Dated after today')
     expect(holdBack({ ...ok, total: null }, '2026-11-29')).toBe('No amount read')
   })
+  test('a party the AI settled as new posts, and opens its account', () => {
+    expect(holdBack({ ...ok, account: undefined, settled: true, newParty: true }, '2026-11-29')).toBeNull()
+    expect(holdBack({ ...ok, account: undefined, settled: true, newParty: false }, '2026-11-29')).toBe('Party not in the books')
+  })
 })

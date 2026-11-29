@@ -170,12 +170,16 @@ export type QueueRead = {
   total?: number | null
   paid?: number | null
   continuation?: boolean
+  /** Looked at again and decided by the AI (ai:settleVoucher). */
+  settled?: boolean
+  /** The AI decided the party is a new one, to be opened when it is posted. */
+  newParty?: boolean
 }
 
 /**
  * Why a queued bill cannot be posted without a look, or null when it can: read,
- * its kind known, its party an account already in the books, its date read and
- * not ahead of today, and an amount on it.
+ * its kind known, its party an account already in the books (or one the AI
+ * settled as new), its date read and not ahead of today, and an amount on it.
  */
 export function holdBack(read: QueueRead | undefined, today: string): string | null {
   if (!read) return 'Not read yet'
@@ -184,9 +188,9 @@ export function holdBack(read: QueueRead | undefined, today: string): string | n
   if (read.continuation) return 'A later page of another bill'
   if (!read.kind || read.kind === 'unclear') return 'Kind not clear'
   if (!read.party?.trim()) return 'No party read'
-  if (!read.account) return 'Party not in the books'
+  if (!read.account && !read.newParty) return 'Party not in the books'
   const wantSide = read.kind === 'sale' || read.kind === 'receipt' ? 'customer' : 'supplier'
-  if (read.account !== wantSide) return `${read.party} is a ${read.account}, not a ${wantSide}`
+  if (read.account && read.account !== wantSide) return `${read.party} is a ${read.account}, not a ${wantSide}`
   if (!read.date || !/^\d{4}-\d{2}-\d{2}$/.test(read.date)) return 'No date read'
   if (read.date > today) return 'Dated after today'
   const money = Number(read.total) || Number(read.paid) || 0

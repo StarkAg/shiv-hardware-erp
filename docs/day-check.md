@@ -14,9 +14,16 @@ and taken off the queue. "Clearly" is `holdBack` in `src/lib/dayCheck.ts`: read,
 its kind known, the party an account already in the books and on the right side,
 a date read and not after today, and an amount.
 
-Anything else stays in the queue with the reason (party not in the books, kind
-not clear, still being read...) for the bill form, under From the phone. A new
-party is never opened by Post all.
+A bill the first reading held back (kind not clear, party not an account, no
+date, no amount, the read failed) is looked at again by the AI as soon as Day
+Check opens (`ai:settleVoucher`), once, by itself: with the first reading, the
+reason, every account and its side, and the day the photo was shot. It decides
+the kind, the party (an existing account allowing for short forms and spelling,
+or plainly a new party), the date (the photo's day when none is written) and the
+amount, and says why in a sentence shown on the row. One it settles moves up to
+be posted; a new party's account is opened when its bill is posted, on the side
+its kind belongs to, as Save does. One it cannot settle (no amount readable, the
+party on the wrong side) stays with the reason, for the bill form.
 
 ## 2. The register pages
 
@@ -25,7 +32,14 @@ read by the Cashier's own reader (`ai.readCashPage`) and dated from the date
 written at its top; a date not read, or read wrong, is put right under the photo.
 Nothing is saved: the photos are read and let go, and nothing goes to the Cashier.
 
-## 3. The check
+## 3. The check, by AI
+
+Each date's register readings and its Day Book go to `ai:checkDay` as text
+(`convex/lib/dayCheckAi.ts`), which matches them as an accountant would and
+lists every disagreement in plain words, marking the tea and staff lines as
+expected. The pairing by amount below is kept under it, folded, to check it.
+
+### The pairing by amount
 
 For each date, the Day Book's money is set against that date's register lines
 (`compareDay` in `src/lib/dayCheck.ts`, tested in `tests/dayCheck.test.ts`):

@@ -1,4 +1,4 @@
-import { internalMutation } from './_generated/server'
+import { internalMutation, internalQuery } from './_generated/server'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { mutation, query } from './lib/guarded'
 import { v } from 'convex/values'
@@ -239,8 +239,17 @@ const MONEY = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n 
  * the name is one (the reader returns listed names as "Name (Place)").
  */
 export const saveRead = internalMutation({
-  args: { groupId: v.string(), pages: v.number(), draft: v.any() },
-  handler: async (ctx, { groupId, pages, draft }) => {
+  args: {
+    groupId: v.string(),
+    pages: v.number(),
+    draft: v.any(),
+    /**
+     * From the AI settling a bill the first reading held back (ai:settleVoucher):
+     * what it decided and why, and whether the party is a new one to open.
+     */
+    settled: v.optional(v.object({ newParty: v.boolean(), note: v.string() })),
+  },
+  handler: async (ctx, { groupId, pages, draft, settled }) => {
     const read = await readRow(ctx, groupId)
     if (!read) return
     const d = draft ?? {}
@@ -279,8 +288,35 @@ export const saveRead = internalMutation({
         continuation: !!d.isContinuation,
         notes: String(d.notes ?? '').slice(0, 200),
         confidence: typeof d.confidence === 'number' ? d.confidence : null,
+        // Settled by the AI: a new party only when no account matched after all.
+        ...(settled ? { settled: true, newParty: settled.newParty && !account, aiNote: settled.note.slice(0, 300) } : {}),
       },
     })
+  },
+})
+
+/**
+ * What ai:settleVoucher is given for one bill: its pages, when the first was
+ * shot (the date, when none is written), the first reading, and every party
+ * account with the side it is on.
+ */
+export const settleInput = internalQuery({
+  args: { groupId: v.string() },
+  handler: async (ctx, { groupId }) => {
+    const rows = await groupRows(ctx, groupId)
+    if (!rows.length) return null
+    const read = await readRow(ctx, groupId)
+    const groups = await ctx.db.query('groups').collect()
+    const side = new Map<string, string>()
+    for (const g of groups) {
+      if (g.name === 'Sundry Debtors') side.set(g._id as string, 'customer')
+      if (g.name === 'Sundry Creditors') side.set(g._id as string, 'supplier')
+    }
+    const accounts = (await ctx.db.query('ledgers').collect())
+      .filter((l) => l.active && side.has(l.groupId as string))
+      .map((l) => `${l.place ? `${l.name} (${l.place})` : l.name} — ${side.get(l.groupId as string)}`)
+      .sort()
+    return { shotAt: rows[0].at, first: read?.draft ?? null, firstError: read?.error ?? null, accounts }
   },
 })
 

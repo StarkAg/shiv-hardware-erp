@@ -520,6 +520,109 @@ export const readVoucher = internalAction({
   },
 });
 
+/**
+ * The voucher form, with the decisions a settled bill must carry: which
+ * account (or that the party is new) and why.
+ */
+const SETTLE_TOOL: Anthropic.Tool = (() => {
+  const schema = VOUCHER_TOOL.input_schema as any;
+  return {
+    name: "settle_voucher",
+    description: "Decide this bill so it can be posted: its kind, its party, its date and its amount, with the reason.",
+    input_schema: {
+      ...schema,
+      properties: {
+        ...schema.properties,
+        newParty: {
+          type: "boolean",
+          description: "True only when the party is plainly none of the listed accounts and a new account must be opened. False when party is one of the listed accounts.",
+        },
+        decision: {
+          type: "string",
+          description: "One short plain sentence for the shop: what you decided and why (e.g. 'Sharma Hardware is the listed account Sharma Hardware (Bhurkunda); a supplier bill, so a purchase').",
+        },
+      },
+      required: [...(schema.required as string[]), "newParty", "decision"],
+    },
+  };
+})();
+
+/**
+ * Day Check's AI step for the voucher queue (owner: "now do the voucher
+ * queue"). A bill the first reading left unclear (its kind, its party not an
+ * account, no date, no amount, or the read failed) is looked at again, with
+ * the first reading, the accounts and which side each is on, and the day the
+ * photo was taken, and decided: so Post all can post it. Nothing is posted
+ * here; the decision is saved on the bill's reading, with its reason.
+ */
+export const settleVoucher = action({
+  args: { groupId: v.string(), why: v.optional(v.string()) },
+  handler: async (ctx, { groupId, why }): Promise<{ ok: boolean; error?: string }> => {
+    const input = await ctx.runQuery(internal.voucherInbox.settleInput, { groupId });
+    if (!input) return { ok: false, error: "This bill is no longer in the queue." };
+    const started: { pages: string[] } | null = await ctx.runMutation(internal.voucherInbox.startRead, { groupId, force: true });
+    if (!started) return { ok: false, error: "This bill has no photo left." };
+    try {
+      const pageData = [];
+      for (const url of started.pages) pageData.push(await fetchImage(url));
+      const shotOn = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(input.shotAt);
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now());
+      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) throw new Error("No key on the deployment — run: npx convex env set MESH_API_KEY <key>");
+      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const response = await client.messages.create({
+        model: MODEL,
+        max_tokens: 2500,
+        system: SYSTEM,
+        tools: [SETTLE_TOOL],
+        tool_choice: { type: "tool", name: SETTLE_TOOL.name },
+        messages: [{
+          role: "user",
+          content: [
+            ...pageData.map((page) => ({
+              type: "image" as const,
+              source: { type: "base64" as const, media_type: page.media_type, data: page.data },
+            })),
+            {
+              type: "text" as const,
+              text: [
+                "This bill was read once and could not be posted. Look at it again and DECIDE it, so the shop's books can take it without a person typing it in.",
+                `Why it was held back: ${why || input.firstError || "unclear"}.`,
+                `The first reading: ${JSON.stringify(input.first ?? {})}`,
+                "",
+                "Accounts open in the books, each with its side (a customer buys from the shop; a supplier sells to it):",
+                input.accounts.map((a: string) => `  - ${a}`).join("\n") || "  (none yet)",
+                "",
+                "Decide:",
+                "- kind: sale (the shop's bill to a customer), purchase (a supplier's bill to the shop), receipt (money a customer paid the shop) or payment (money the shop paid a supplier). Never unclear. A customer's bill is a sale or receipt, a supplier's a purchase or payment.",
+                "- party: when the name on the bill is one of the listed accounts, allowing for short forms, spelling, a missing M/s or ji, a place written or not, return that account EXACTLY as listed (without the side) and newParty false. A different given name, or a different business, is a different party. When it is plainly none of them, return the name properly written and newParty true.",
+                `- date: the date written on the bill. If none is written, use ${shotOn}, the day the photo was taken. Never after ${today}.`,
+                "- total and paid: as written. If the amount truly cannot be read, leave total null and say so in decision.",
+                "- decision: one short sentence on what you decided and why.",
+                pageData.length > 1 ? `This is one bill of ${pageData.length} pages. Read them together.` : "",
+              ].join("\n"),
+            },
+          ],
+        }],
+      });
+      const call = response.content.find((b) => b.type === "tool_use");
+      if (!call) throw new Error("The AI did not fill the form in");
+      const out = (call as Anthropic.ToolUseBlock).input as Record<string, unknown>;
+      await ctx.runMutation(internal.voucherInbox.saveRead, {
+        groupId,
+        pages: started.pages.length,
+        draft: out,
+        settled: { newParty: out.newParty === true, note: String(out.decision ?? "") },
+      });
+      return { ok: true };
+    } catch (err: any) {
+      const message = err?.message ?? String(err);
+      await ctx.runMutation(internal.voucherInbox.failRead, { groupId, error: message });
+      return { ok: false, error: message };
+    }
+  },
+});
+
 /* ------------------------------------------------------------------ */
 /* the name, and nothing else                                          */
 /* ------------------------------------------------------------------ */
