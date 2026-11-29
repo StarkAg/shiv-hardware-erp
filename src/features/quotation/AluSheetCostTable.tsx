@@ -35,23 +35,19 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
   onChange: (next: AluSheet) => void
 }) {
   const cost = (n: number | undefined) => (hasSize ? formatINR(n ?? 0) : '—')
-  // Rows are numbered down the side as Excel does; row 1 is the column names.
-  let rowNo = 1
-  const num = () => <th className={ROW_NO}>{++rowNo}</th>
-
   // One row: its name, then for each thickness the cost and the rate under it.
   const line = (label: string, costs: (r: Row) => number | undefined, rates: T3, unit: string, set: (t: number, v: number) => void, opts: { on?: boolean; strong?: boolean } = {}) => {
     if (opts.on === false && !editMode) return null
     const off = opts.on === false
     return (
       <tr key={label}>
-        {num()}
         <td className={`${CELL} px-2 py-1 ${off ? OFF : ''}`}>{label}</td>
         {rows.map((r, t) => (
           <td key={r.name} className={`${CELL} p-0 text-right align-top`}>
             <div className={`px-2 py-1 tabular-nums ${off ? OFF : ''}`}>{off ? '—' : cost(costs(r))}</div>
             {editMode ? (
-              <label className="flex items-stretch border-t border-[#d4d4d4] dark:border-[#3f3f3f]">
+              <label className="flex items-center justify-end px-1 pb-1 text-[11px] text-[#7f7f7f] dark:text-[#a0a0a0]">
+                <span>₹</span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -59,8 +55,10 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
                   value={rates[t]}
                   onChange={(e) => set(t, Number(e.target.value))}
                   className={INPUT}
+                  // As wide as the number in it, so the ₹ and the unit sit against it.
+                  style={{ width: `calc(${Math.max(2, String(rates[t]).length)}ch + 10px)` }}
                 />
-                {unit && <span className="flex w-10 shrink-0 items-center justify-center bg-[#ffcc99] text-[11px] text-[#3f3f76] dark:bg-[#4a3a2a] dark:text-[#e6d3bf]">{unit}</span>}
+                {unit && <span>{unit}</span>}
               </label>
             ) : unit ? (
               <div className="px-2 pb-1 text-[11px] text-[#7f7f7f] dark:text-[#a0a0a0]">₹{rates[t]}{unit}</div>
@@ -83,7 +81,6 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
         {line('Chaukhat', (r) => r.chaukhatCost, d.chaukhat, '/rft', door('chaukhat'), { on: addons.chaukhat })}
         {line('Accessories', (r) => r.accessories, d.accessories, '', door('accessories'), { on: addons.accessories })}
         <tr>
-          {num()}
           <td className={`${CELL} ${TOTAL} px-2 py-1.5`}>Total</td>
           {rows.map((r) => (
             <td key={r.name} className={`${CELL} ${TOTAL} px-2 py-1.5 text-right tabular-nums`}>{cost(r.total)}</td>
@@ -117,7 +114,6 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
         {line('Brown Coated', (r) => r.brownCoated, w.brownCoated, '/sqft', (t, v) => put({ ...w, brownCoated: t3(w.brownCoated, t, v) }), { on: addons.brownCoated })}
         {editMode && slab && (
           <tr>
-            {num()}
             <td colSpan={4} className={`${CELL} px-2 py-1 text-[11px] italic text-[#7f7f7f] dark:text-[#a0a0a0]`}>
               Glass rates are for {slab.area} sqft and up. 1.6 MM and Hindalco move with 1.2 MM; reflective is the same amount over clear for all three.
             </td>
@@ -129,24 +125,15 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
 
   return (
     <div className="overflow-x-auto bg-white dark:bg-[#1f1f1f]">
-      <table className={`w-full min-w-[520px] table-fixed border-collapse text-[13px] leading-tight text-[#000] dark:text-[#e6e6e6] md:text-sm ${SHEET_FONT}`}>
+      <table className={`w-full min-w-[480px] table-fixed border-collapse text-[13px] leading-tight text-[#000] dark:text-[#e6e6e6] md:text-sm ${SHEET_FONT}`}>
         <colgroup>
-          <col className="w-9" />
           <col className="w-[28%]" />
           <col className="w-[24%]" />
           <col className="w-[24%]" />
           <col className="w-[24%]" />
         </colgroup>
         <thead>
-          {/* The column letters, as across the top of a sheet. */}
           <tr>
-            <th className={CORNER} aria-hidden />
-            {['A', 'B', 'C', 'D'].map((c) => (
-              <th key={c} className={COL_LETTER} aria-hidden>{c}</th>
-            ))}
-          </tr>
-          <tr>
-            <th className={ROW_NO}>1</th>
             <th className={`${CELL} ${HEAD} text-left`}>Item</th>
             {rows.map((r) => (
               <th key={r.name} className={`${CELL} ${HEAD} break-words text-right`}>{r.name}</th>
@@ -161,16 +148,13 @@ export function AluSheetCostTable({ cat, addons, rows, sheet, area, hasSize, edi
 
 /*
  * Excel's own look (owner, 29 Nov 2026: "similar to excel sheet view, same
- * colours"): grey gridlines, grey column letters and row numbers, the names in
- * bold over a green rule, Excel's orange Input style on the boxes to type in,
- * the green cell border on the one being typed in, and the total in green.
+ * colours", without the letters, row numbers or extra boxes): grey gridlines,
+ * the names in bold over a green rule, a rate typed straight into its cell
+ * with Excel's green border while it is being typed in, and the total in green.
  */
 const SHEET_FONT = "font-['Aptos_Narrow',Calibri,'Segoe_UI',Arial,sans-serif]"
 const CELL = 'border border-[#d4d4d4] dark:border-[#3f3f3f]'
 const HEAD = 'border-b-2 border-b-[#217346] bg-white px-2 py-1.5 font-bold dark:border-b-[#4fa36f] dark:bg-[#1f1f1f]'
-const COL_LETTER = 'h-6 border border-[#c6c6c6] bg-[#f3f3f3] text-center text-[11px] font-normal text-[#616161] dark:border-[#3f3f3f] dark:bg-[#2b2b2b] dark:text-[#a0a0a0]'
-const CORNER = `${COL_LETTER} w-9`
-const ROW_NO = 'border border-[#c6c6c6] bg-[#f3f3f3] px-1 text-center align-middle text-[11px] font-normal text-[#616161] dark:border-[#3f3f3f] dark:bg-[#2b2b2b] dark:text-[#a0a0a0]'
 const TOTAL = 'border-t-2 border-t-[#217346] bg-[#e2efda] font-bold text-[#375623] dark:border-t-[#4fa36f] dark:bg-[#24382b] dark:text-[#a9d18e]'
 const OFF = 'text-[#a6a6a6] dark:text-[#6b6b6b]'
-const INPUT = 'h-8 w-full min-w-0 flex-1 bg-[#ffcc99] px-2 text-right tabular-nums text-[#3f3f76] outline-none focus:relative focus:z-10 focus:shadow-[inset_0_0_0_2px_#217346] dark:bg-[#4a3a2a] dark:text-[#e6d3bf] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+const INPUT = 'h-6 min-w-0 rounded-sm bg-transparent px-1 text-right text-[12px] tabular-nums text-[#000] outline-none hover:bg-[#f3f3f3] focus:bg-white focus:shadow-[inset_0_0_0_2px_#217346] dark:text-[#e6e6e6] dark:hover:bg-[#2b2b2b] dark:focus:bg-[#1f1f1f] md:text-[13px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
