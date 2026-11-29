@@ -2288,7 +2288,7 @@ const PARTY_SIDE: Record<BillKind, 'customer' | 'supplier' | 'both'> = {
   quotation: 'customer',
 }
 
-function emptyBill(number: string, kind: BillKind = 'sale'): Bill {
+export function emptyBill(number: string, kind: BillKind = 'sale'): Bill {
   return {
     id: uid(),
     number,
@@ -2313,7 +2313,7 @@ function emptyBill(number: string, kind: BillKind = 'sale'): Bill {
  * these as one figure) and what was paid. A receipt or payment takes the
  * amount as its money instead. Nothing it could not read is touched.
  */
-function fillFromRead(d: Bill, read: VoucherRead): Bill {
+export function fillFromRead(d: Bill, read: VoucherRead): Bill {
   const kind: BillKind = read.kind && read.kind !== 'unclear' ? read.kind : (d.kind ?? 'sale')
   const crossed = PARTY_SIDE[kind] !== PARTY_SIDE[d.kind ?? 'sale']
   const next: Bill = { ...d, kind }

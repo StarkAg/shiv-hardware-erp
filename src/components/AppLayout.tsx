@@ -19,7 +19,7 @@ import {
   BookOpen,
   Wallet,
   LayoutDashboard,
-  NotebookPen,
+  ClipboardCheck, NotebookPen,
   Scale,
   TrendingUp, HandCoins, Coins, CalendarClock, PackageCheck,
   ReceiptIndianRupee, MessageCircle, PackagePlus, PackageX, BanknoteArrowDown, BanknoteArrowUp, FileText, FileStack, ScrollText, Inbox, ShieldCheck, ClipboardList, Truck } from 'lucide-react'
@@ -121,6 +121,8 @@ const AREAS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/paper', label: 'Day Paper', icon: NotebookPen },
       { to: '/day', label: 'Day Book', icon: ReceiptText },
+      // Post the phone bills, then the Day Book against the register pages.
+      { to: '/day-check', label: 'Day Check', icon: ClipboardCheck },
       /**
        * Three families, so a glance tells you what a line is about before you
        * read it: a receipt is a bill, a box is goods, a banknote is money. The

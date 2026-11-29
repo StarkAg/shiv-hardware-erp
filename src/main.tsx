@@ -83,6 +83,7 @@ const PdfViewer = page(() => import('./features/pdf/PdfViewer'), 'PdfViewer')
 const MobileView = page(() => import('./features/mobile/MobileView'), 'MobileView')
 const QuickEntry = page(() => import('./features/mobile/QuickEntry'), 'QuickEntry')
 const DayPaper = page(() => import('./features/paper/DayPaper'), 'DayPaper')
+const DayCheck = page(() => import('./features/daycheck/DayCheck'), 'DayCheck')
 const Receive = page(() => import('./features/receive/Receive'), 'Receive')
 const BillFlow = page(() => import('./features/flow/BillFlow'), 'BillFlow')
 const TrustedDevices = page(() => import('./features/devices/TrustedDevices'), 'TrustedDevices')
@@ -195,6 +196,7 @@ const router = createHashRouter([
       // Claims customers file from a guarantee card's QR page.
       { path: 'guarantee/claims', element: <GuaranteeClaims /> },
       { path: 'paper',          element: <DayPaper /> },
+      { path: 'day-check',      element: <DayCheck /> },
       { path: 'ledgers',        element: <LedgersPage /> },
       { path: 'ledgers/:tab',   element: <LedgersPage /> },
       { path: 'ledger',         element: <Ledger /> },
