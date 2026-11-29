@@ -800,7 +800,7 @@ function RateCardBuilder() {
 
         {/* Edit-set toolbar (rename / delete the active set) */}
         {(!alu || bySheet) && editMode && (
-          <div className="flex shrink-0 md:order-1 items-center justify-between rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100">
+          <div className="flex shrink-0 flex-wrap gap-2 md:order-1 items-center justify-between rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100">
             <div className="text-sm font-semibold text-stone-700 dark:text-stone-200">
               Active set: <span className="text-shiv-green">{activeSet?.name ?? 'C1'}</span>
             </div>

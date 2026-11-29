@@ -194,20 +194,21 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
           <div className="text-sm font-semibold text-stone-700 dark:text-stone-200">
             Active set: <span className="text-shiv-green">{active?.name ?? 'C1'}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Two equal keys a row on a phone; Delete set on its own row under three. */}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {onLockedDefault && (
               <Button variant="outline" onClick={() => setUnlocking(true)}>
                 Unlock {active?.name} (code)
               </Button>
             )}
-            <Button variant="outline" onClick={addSet} className="flex items-center gap-1.5">
+            <Button variant="outline" onClick={addSet} className="flex items-center justify-center gap-1.5">
               <Copy size={15} /> Duplicate
             </Button>
             <Button
               variant="ghost"
               onClick={() => removeSet(activeIdx)}
               disabled={draft.length <= 1}
-              className="flex items-center gap-1.5 text-danger"
+              className={`flex items-center justify-center gap-1.5 text-danger ${onLockedDefault ? 'col-span-2' : ''}`}
             >
               <Trash2 size={15} /> Delete set
             </Button>

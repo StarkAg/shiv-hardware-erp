@@ -1620,3 +1620,24 @@ to{transform: scale(1); color: #fff}}
 }
 .ledger-root .chips-gap{width: 14px;}
 .ledger-root .adv-paid{color: var(--green-text); font-weight: 800;}
+
+/* The Day Book's filters (BillBuilder .dbfilters). On a wide screen the groups
+ * are not boxes: everything runs in one wrapping row, as it always has. On a
+ * phone they are rows of equal boxes, not a heap of odd sizes wrapped wherever
+ * they fell (owner, 29 Nov 2026): search with the amount beside it; the two
+ * lists side by side; From and To side by side; Today, Yesterday, This month
+ * and All as one joined bar; then the order, across the foot. */
+.ledger-root .dbfilters > div{display: contents;}
+@media (max-width: 760px){
+.ledger-root .toolbar:has(.dbfilters){display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 8px;}
+.ledger-root .dbfilters{display: grid; gap: 8px; width: 100%;}
+.ledger-root .dbfilters > div{display: flex; gap: 8px; align-items: stretch; min-width: 0;}
+.ledger-root .dbfilters > div > :is(input, select){flex: 1 1 0; min-width: 0; width: auto;}
+.ledger-root .dbf-search > input + input{flex: 0 0 36%; width: auto !important;}
+.ledger-root .dbfilters > div > .btn.small{flex: none; padding: 0 12px;}
+.ledger-root .dbf-chips{gap: 0 !important;}
+.ledger-root .dbf-chips > .btn{flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap;
+  border-color: var(--line); font-size: 14px;}
+.ledger-root .dbf-chips > .btn + .btn{margin-left: -1px;}
+.ledger-root .dbf-sort{width: 100%;}
+}

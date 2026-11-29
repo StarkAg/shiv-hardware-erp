@@ -87,13 +87,13 @@ export function CardBacks() {
               <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
                 Card backs <span className="ml-1 normal-case">· pick one for slot {active + 1}</span>
               </h2>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Guarantee period">
+              <div className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Guarantee period">
                 {[null, ...YEARS].map((y) => (
                   <button
                     key={y ?? 'all'}
                     type="button"
                     onClick={() => setYears(y)}
-                    className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${
+                    className={`min-h-9 whitespace-nowrap rounded-full border px-1 text-xs font-semibold transition sm:px-3 ${
                       years === y
                         ? 'border-shiv-green bg-shiv-green text-stone-950'
                         : 'border-stone-300 text-muted hover:border-shiv-green dark:border-white/15'

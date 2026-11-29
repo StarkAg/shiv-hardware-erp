@@ -5371,7 +5371,8 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
             every new sale and put it on the Work list / Guarantee list. A
             list's own button takes it off again. */}
         {((draft.kind ?? 'sale') === 'sale' || isQuotation(draft)) && (
-          <div className="flex flex-wrap items-center gap-2">
+          // Three equal keys across a phone, not two and one left over.
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {[
               {
                 key: 'delivered', label: 'Delivered', hint: 'Untick when the goods go later: the sale waits on the Delivery list',
@@ -5402,13 +5403,13 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                   title={hint}
                   disabled={readOnly}
                   onClick={() => setDraft(flip)}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-left text-xs font-semibold leading-tight transition ${
                     on
                       ? 'border-shiv-green bg-shiv-green/15 text-stone-900 dark:text-stone-50'
                       : 'border-stone-200 text-muted hover:border-stone-300 dark:border-white/10'
                   }`}
                 >
-                  <span className={`relative h-4 w-7 rounded-full transition ${on ? 'bg-shiv-green' : 'bg-stone-300 dark:bg-stone-600'}`}>
+                  <span className={`relative h-4 w-7 shrink-0 rounded-full transition ${on ? 'bg-shiv-green' : 'bg-stone-300 dark:bg-stone-600'}`}>
                     <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${on ? 'left-3.5' : 'left-0.5'}`} />
                   </span>
                   {label}
@@ -5944,7 +5945,12 @@ function BillDayBook({ bills, onNew, onDelete, onRetry }: {
           <div className="count">
             {loading ? 'Loading…' : `${rows.length} vouchers · ${rupees(total)}`}
           </div>
-          <div className="actions">
+          {/* Grouped so a phone can lay them out in rows (ledger.css .dbfilters):
+              search and amount, the two lists, the two dates, the periods as
+              one bar, the order. On a wide screen the groups are not boxes at
+              all and everything runs in one wrapping row, as before. */}
+          <div className="actions dbfilters">
+            <div className="dbf-search">
             <input
               type="text"
               value={nameQuery}
@@ -5968,6 +5974,8 @@ function BillDayBook({ bills, onNew, onDelete, onRetry }: {
                 <X size={14} aria-hidden="true" />
               </button>
             )}
+            </div>
+            <div className="dbf-pair">
             <select value={markFilter} onChange={(e) => setMarkFilter(e.target.value)} aria-label="Checking mark">
               <option value="">All marks</option>
               <option value="none">Not marked · {markCounts.none}</option>
@@ -5991,8 +5999,12 @@ function BillDayBook({ bills, onNew, onDelete, onRetry }: {
                 <X size={14} aria-hidden="true" /> Remove
               </button>
             )}
-            <input type="date" value={from} onChange={(e) => setPeriod(e.target.value, to)} />
-            <input type="date" value={to} onChange={(e) => setPeriod(from, e.target.value)} />
+            </div>
+            <div className="dbf-pair">
+            <input type="date" value={from} onChange={(e) => setPeriod(e.target.value, to)} aria-label="From" />
+            <input type="date" value={to} onChange={(e) => setPeriod(from, e.target.value)} aria-label="To" />
+            </div>
+            <div className="dbf-chips">
             {chips.map((c) => (
               <button
                 key={c.label}
@@ -6002,8 +6014,9 @@ function BillDayBook({ bills, onNew, onDelete, onRetry }: {
                 {c.label}
               </button>
             ))}
+            </div>
             <button
-              className="btn ghost"
+              className="btn ghost dbf-sort"
               title={byDate ? 'Showing by bill date — switch to latest entered first' : 'Showing latest entered first — switch to bill date'}
               onClick={() => setView(from, to, !byDate)}
             >
