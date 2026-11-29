@@ -5,6 +5,8 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { nextVoucherPhotoNo } from './lib/numbering'
 import { deleteUnreferencedFiles } from './lib/attachmentFiles'
+import { postBillWith } from './billLedger'
+import { findParty } from './lib/parties'
 
 /**
  * How long after a photo lands before the AI reads its bill. A bill of three
@@ -325,5 +327,115 @@ export const failRead = internalMutation({
   handler: async (ctx, { groupId, error }) => {
     const read = await readRow(ctx, groupId)
     if (read) await ctx.db.patch(read._id, { status: 'failed', error: error.slice(0, 300), at: Date.now() })
+  },
+})
+
+/* ------------------------------------------------------------------ */
+/* "Post all", done from the command line                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Every bill waiting in the voucher queue, a bill to a group, oldest first:
+ * its photos, when they were shot, and what the reader made of it. For
+ * posting the queue by hand from the command line, each bill looked at
+ * against its photo first (docs/post-all.md):
+ *
+ *   npx convex run --prod voucherInbox:queueReview
+ */
+export const queueReview = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query('voucherInbox').withIndex('by_at').order('asc').collect()
+    const reads = new Map((await ctx.db.query('voucherReads').collect()).map((r) => [r.groupId, r]))
+    const groups = new Map<string, { groupId: string; queueNo?: number; shotAt: number; photos: string[]; read: unknown }>()
+    for (const row of rows) {
+      const g = groups.get(row.groupId) ?? { groupId: row.groupId, queueNo: row.queueNo, shotAt: row.at, photos: [] as string[], read: readOf(reads.get(row.groupId)) as unknown }
+      const url = await ctx.storage.getUrl(row.storageId)
+      if (url) g.photos.push(url)
+      groups.set(row.groupId, g)
+    }
+    return [...groups.values()]
+  },
+})
+
+/**
+ * One bill from the queue into the books, as the bill form's Save would post
+ * it (billLedger.postBillWith), with its photos, and off the queue. The
+ * figures are given here, as checked against the photo, not taken from the
+ * reading. A dry run without `confirm: true` only says what would be posted
+ * and whether the party is an account already or would be opened.
+ *
+ *   npx convex run --prod voucherInbox:postQueued '{"groupId":"…","kind":"purchase","party":"…","date":"2026-11-28","amount":4250}'
+ */
+export const postQueued = internalMutation({
+  args: {
+    groupId: v.string(),
+    kind: v.union(v.literal('sale'), v.literal('purchase'), v.literal('receipt'), v.literal('payment')),
+    party: v.string(),
+    date: v.string(),
+    amount: v.number(),
+    refNo: v.optional(v.string()),
+    /** Paid at the counter on a sale or purchase (all of it when it equals the amount). */
+    paid: v.optional(v.number()),
+    /** How the money moved: cash to the Cash account, upi or online to Bank. Default upi, as the bill form. */
+    mode: v.optional(v.union(v.literal('cash'), v.literal('upi'), v.literal('online'))),
+    notes: v.optional(v.string()),
+    confirm: v.optional(v.boolean()),
+  },
+  handler: async (ctx, a) => {
+    const rows = await groupRows(ctx, a.groupId)
+    if (!rows.length) throw new Error('That bill is not in the voucher queue.')
+    const party = a.party.trim()
+    if (!party) throw new Error('A party is needed.')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) throw new Error('The date must be YYYY-MM-DD.')
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
+    if (a.date > today) throw new Error(`The date ${a.date} is after today (${today}).`)
+    const amount = Math.round(a.amount * 100) / 100
+    if (!(amount > 0)) throw new Error('The amount must be more than 0.')
+
+    const money = a.kind === 'receipt' || a.kind === 'payment'
+    const paid = money ? 0 : Math.min(Math.max(0, a.paid ?? 0), amount)
+    const attachments = rows.map((r) => ({ storageId: r.storageId, kind: money ? ('receipt' as const) : ('bill' as const) }))
+    const id = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+    const blankLine = { id: `${id}-1`, description: '', qty: 1, unit: 'Pc', amount: 0 }
+    // The same bill the bill form makes from a reading (BillBuilder fillFromRead).
+    const bill = {
+      id,
+      number: '',
+      ...(a.kind === 'sale' ? {} : { kind: a.kind }),
+      date: a.date,
+      customerName: party,
+      customerPhone: '',
+      ref: (a.refNo ?? '').trim(),
+      items: money ? [blankLine] : [{ ...blankLine, description: 'Bill', amountOnly: true, amount }],
+      total: amount,
+      ...(money ? { moneyAmount: amount } : {}),
+      paid: money ? false : paid >= amount,
+      ...(!money && paid ? { paidAmount: paid } : {}),
+      paymentMode: a.mode ?? 'upi',
+      upiRef: '',
+      notes: (a.notes ?? '').trim(),
+      attachments,
+    }
+    const account = await findParty(ctx, party)
+    // Already in the books? The same account, the same amount, within three days
+    // either side: entered by hand at the counter, or posted from here before.
+    const dayMs = Date.parse(`${a.date}T00:00:00Z`)
+    const near = account
+      ? (await ctx.db.query('vouchers').withIndex('by_date', (q) => q.gte('date', dayMs - 3 * 86_400_000).lte('date', dayMs + 3 * 86_400_000)).collect())
+          .filter((vch) => vch.partyLedgerId === account._id && Math.abs((vch.amount ?? 0) - amount) < 0.01)
+      : []
+    const plan = {
+      kind: a.kind, party, partyIs: account ? `the account ${account.name}` : 'NEW, an account will be opened',
+      date: a.date, amount, paid: money ? amount : paid, mode: bill.paymentMode, ref: bill.ref, pages: rows.length,
+      ...(near.length ? { possibleDuplicate: near.map((vch) => `${vch.refNo || vch.narration || vch._id} on ${new Date(vch.date).toISOString().slice(0, 10)}`) } : {}),
+    }
+    if (!a.confirm) return { dryRun: true, plan }
+
+    const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
+    // Off the queue: the voucher owns the photos now.
+    for (const row of rows) await ctx.db.delete(row._id)
+    await dropReadIfEmpty(ctx, a.groupId)
+    return { posted: true, plan, number: res.number, voucherId: res.voucherId }
   },
 })

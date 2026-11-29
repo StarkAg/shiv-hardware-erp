@@ -1,5 +1,5 @@
 import { isWithoutBillParty } from './lib/text'
-import { ConvexError, v } from 'convex/values'
+import { ConvexError, v, type ObjectType } from 'convex/values'
 import { mutation } from './lib/guarded'
 import type { MutationCtx } from './_generated/server'
 import { internalMutation } from './_generated/server'
@@ -227,8 +227,7 @@ export const ensureParty = mutation({
   handler: async (ctx, { name, phone, aadhaar }) => openParty(ctx, name, { phone, aadhaar }),
 })
 
-export const postBill = mutation({
-  args: {
+const POST_ARGS = {
     // The bill as the counter holds it. Bills are kept whole (lib/billRows), so the
     // shape stays the panel's rather than being flattened into arguments here.
     bill: v.any(),
@@ -254,10 +253,22 @@ export const postBill = mutation({
      * party is found, or opened, by the bill's name as before.
      */
     partyLedgerId: v.optional(v.id('ledgers')),
-  },
+}
+
+export const postBill = mutation({
+  args: POST_ARGS,
+  handler: (ctx, args) => postBillWith(ctx, args),
+})
+
+/**
+ * Posting a bill, for Save on the counter (postBill) and for the queue's
+ * admin posting (voucherInbox:postQueued): one path, so a bill posted either
+ * way is written the same.
+ */
+export async function postBillWith(ctx: MutationCtx, args: ObjectType<typeof POST_ARGS>) {
   // Said in the server's own words: production hides a plain Error behind
   // "Server Error", and the counter has to know why a bill did not save.
-  handler: async (ctx, args) => inWords(async () => {
+  return inWords(async () => {
     // Written the shop's way before anything reads it: the party in proper
     // case, item codes in capitals, one spelling per unit.
     const bill: any = tidyBill(args.bill ?? {})
@@ -782,8 +793,8 @@ export const postBill = mutation({
     }
 
     return { ledgerId, voucherId, number, bill: stored, rev }
-  }),
-})
+  })
+}
 
 /**
  * One-off backfill (2026-10-10): accounts take the phone and Aadhaar already

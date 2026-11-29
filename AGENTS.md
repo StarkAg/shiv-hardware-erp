@@ -44,5 +44,7 @@ copy of the tool there).
   shop Wi-Fi, with the PC off (a Capacitor counter app sending IPP). What was found
   and the plan: `docs/one-tap-phone-print.md`.
 - Which WhatsApp number sends what: `docs/whatsapp-numbers.md`.
+- When the owner says "post all": post every bill in the voucher queue into the books,
+  carefully, one at a time, looking at each photo first, as `docs/post-all.md` lays out.
 - When a confusion gets solved, write the answer into a `.md` in `docs/` and commit
   it, without being asked.
