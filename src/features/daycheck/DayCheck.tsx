@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAction, useMutation } from 'convex/react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Camera, CheckCircle2, Loader2, Send, Trash2 } from 'lucide-react'
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, Loader2, RefreshCw, Send, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '../../../convex/_generated/api'
 import { PageHeader } from '../../components/ui'
 import { toast } from '../../components/Toast'
@@ -9,7 +9,7 @@ import { useStore } from '../../lib/store'
 import { indiaDate } from '../../lib/businessDate'
 import { MONEY_KINDS } from '../../lib/billHtml'
 import { READ_KIND_LABEL, usePhonePhotoActions, usePhoneQueue, type PhonePhoto } from '../../lib/phonePhotos'
-import { compareDay, holdBack, type DayBookRow, type RegisterLine } from '../../lib/dayCheck'
+import { compareDay, holdBack, moneyOf, type DayBookRow, type RegisterLine } from '../../lib/dayCheck'
 import { useLive } from '../ledger/lib/cache'
 import { rupees } from '../ledger/lib/format'
 import { emptyBill, fillFromRead } from '../bills/BillBuilder'
@@ -28,11 +28,12 @@ import { checkPage, fromReading } from '../../../cash-web/src/pageCheck.js'
  *   2. The register. The day's pages of the paper cash register are added as
  *      photos; each is read (ai.readCashPage) and dated from the date written
  *      at its top, which can be put right here.
- *   3. The check. For each date, the Day Book's money is set against that
- *      date's register lines (lib/dayCheck.ts), and every disagreement is
- *      listed: on the register and not in the books, in the books and not on
- *      the register, an amount that differs, cash on one and online on the
- *      other, and the page's own sums that do not add up.
+ *   3. The check, by AI (owner: "make it AI flow"). For each date, the day's
+ *      register readings and its Day Book go to ai:checkDay, which matches
+ *      them as an accountant would (short and misspelt names, split payments,
+ *      a misread digit, the tea and staff lines that are never vouchers) and
+ *      writes every disagreement in plain words. The line-by-line pairing by
+ *      amount (lib/dayCheck.ts) is kept under it, folded, to check it against.
  *
  * Nothing in steps 2 and 3 writes anything: the photos are read and let go.
  */
@@ -48,6 +49,22 @@ type Page = {
   date: string
   lines: RegisterLine[]
   problems: string[]
+  /** The whole reading, as the AI check is sent it. */
+  reading?: ReturnType<typeof fromReading>
+}
+
+/** What ai:checkDay sends back (convex/lib/dayCheckAi.ts). */
+type AiFinding = { kind: string; expected: boolean; register: string; book: string; amount: number | null; what: string }
+type AiReport = { agrees: boolean; summary: string; findings: AiFinding[] }
+
+const KIND_LABEL: Record<string, string> = {
+  not_in_books: 'Not in the Day Book',
+  not_on_register: 'Not on the register',
+  amount_differs: 'Amount differs',
+  cash_or_online: 'Cash or online',
+  page_sum: 'Page sums',
+  misread: 'Looks misread',
+  other: 'Look at this',
 }
 
 const startOf = (day: string) => Date.parse(`${day}T00:00:00`)
@@ -282,7 +299,7 @@ function RegisterCheck() {
           if (!out.ok || !out.page) { patch(id, { status: 'failed', error: out.error || 'Could not be read' }); return }
           const page = fromReading(out.page)
           const { lines, problems } = linesOf(page, id)
-          patch(id, { status: 'ready', date: page.date, lines, problems })
+          patch(id, { status: 'ready', date: page.date, lines, problems, reading: page })
         })
         .catch((err: unknown) => patch(id, { status: 'failed', error: err instanceof Error ? err.message : String(err) }))
     }
@@ -361,6 +378,8 @@ function DateCheck({ date, pages }: { date: string; pages: Page[] }) {
   const lines = useMemo(() => pages.flatMap((p) => p.lines), [pages])
   const result = useMemo(() => (rows ? compareDay(rows, lines) : null), [rows, lines])
   const pageProblems = pages.flatMap((p) => p.problems)
+  const ai = useAiCheck(date, pages, rows)
+  const [open, setOpen] = useState(false)
 
   const issues = result ? result.onlyRegister.length + result.onlyBook.length + result.differ.length + result.matched.filter((m) => m.modeDiffers).length + pageProblems.length : 0
 
@@ -374,6 +393,17 @@ function DateCheck({ date, pages }: { date: string; pages: Page[] }) {
         <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Reading the Day Book</p>
       ) : (
         <>
+          <AiPanel ai={ai} />
+
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-stone-600 dark:text-stone-300"
+          >
+            <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} /> Line by line, by amount
+          </button>
+          {open && (<>
           <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
             <Figure label="In, Day Book" value={result.totals.bookIn} />
             <Figure label="In, register" value={result.totals.registerIn} other={result.totals.bookIn} />
@@ -433,8 +463,122 @@ function DateCheck({ date, pages }: { date: string; pages: Page[] }) {
               {pageProblems.map((text, i) => <li key={i}>{text}</li>)}
             </Issues>
           )}
+          </>)}
         </>
       )}
+    </div>
+  )
+}
+
+type ReadLine = { amount: number | null; note: string; online: boolean; struck: boolean; unsure: boolean }
+
+/**
+ * The AI check of one date: sent once the Day Book and every page of the date
+ * are in, and again only when what would be sent changes or Check again is
+ * pressed.
+ */
+function useAiCheck(date: string, pages: Page[], rows: DayBookRow[] | undefined) {
+  const checkDay = useAction(api.ai.checkDay)
+  const [state, setState] = useState<{ key: string; status: 'checking' | 'done' | 'failed'; report?: AiReport; error?: string } | null>(null)
+  const [again, setAgain] = useState(0)
+
+  const payload = useMemo(() => {
+    if (!rows || !pages.length || pages.some((p) => !p.reading)) return null
+    const line = (l: ReadLine) => ({
+      amount: l.amount, note: l.note,
+      ...(l.online ? { online: true } : {}), ...(l.struck ? { struck: true } : {}), ...(l.unsure ? { unsure: true } : {}),
+    })
+    const register = pages.map((p) => {
+      const r = p.reading!
+      return { opening: r.opening, in: (r.in as unknown as ReadLine[]).map(line), out: (r.out as unknown as ReadLine[]).map(line), written: r.written }
+    })
+    const daybook = rows.map((row) => {
+      const m = moneyOf(row)
+      return {
+        voucher: row.vchLabel, type: row.vchType, party: row.party, amount: row.amount,
+        ...(row.settled ? { settled: row.settled } : {}),
+        money: m ? m.side : 'none', ...(m ? { mode: m.mode } : {}),
+        ...(row.refNo ? { refNo: row.refNo } : {}), ...(row.narration ? { narration: row.narration } : {}),
+      }
+    })
+    return { date, register, daybook }
+  }, [date, pages, rows])
+  const key = payload ? `${JSON.stringify(payload)}#${again}` : ''
+
+  useEffect(() => {
+    if (!payload || state?.key === key) return undefined
+    let live = true
+    setState({ key, status: 'checking' })
+    checkDay(payload)
+      .then((res) => {
+        if (!live) return
+        const out = res as { ok: boolean; report?: AiReport; error?: string }
+        setState(out.ok && out.report ? { key, status: 'done', report: out.report } : { key, status: 'failed', error: out.error || 'The check did not come back' })
+      })
+      .catch((err: unknown) => { if (live) setState({ key, status: 'failed', error: err instanceof Error ? err.message : String(err) }) })
+    return () => { live = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { state, again: () => setAgain((n) => n + 1), waiting: !payload }
+}
+
+function AiPanel({ ai }: { ai: ReturnType<typeof useAiCheck> }) {
+  const { state } = ai
+  const report = state?.status === 'done' ? state.report : undefined
+  const look = report?.findings.filter((f) => !f.expected) ?? []
+  const expected = report?.findings.filter((f) => f.expected) ?? []
+  return (
+    <div className="rounded-lg border border-[#1673d6]/30 bg-[#f3f8fe] p-3 dark:border-white/10 dark:bg-white/5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-[#1257a8] dark:text-[#8bbcf0]">
+          <Sparkles className="h-4 w-4" /> AI check
+        </p>
+        {state && state.status !== 'checking' && (
+          <button type="button" onClick={ai.again} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1673d6]">
+            <RefreshCw className="h-3.5 w-3.5" /> Check again
+          </button>
+        )}
+      </div>
+      {ai.waiting || !state || state.status === 'checking' ? (
+        <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Going through the register and the Day Book</p>
+      ) : state.status === 'failed' ? (
+        <p className="text-sm text-shiv-red">The AI check did not work: {state.error}</p>
+      ) : report ? (
+        <div className="flex flex-col gap-3">
+          <p className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${report.agrees ? 'bg-[#e7f5ec] text-[#0b6b3a]' : 'bg-[#fff4cc] text-[#6b4e00]'}`}>
+            {report.agrees ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
+            <span>{report.summary}</span>
+          </p>
+          {look.length > 0 && <Findings title={`Needs a look (${look.length})`} list={look} />}
+          {expected.length > 0 && <Findings title={`Expected, not vouchers (${expected.length})`} list={expected} quiet />}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function Findings({ title, list, quiet = false }: { title: string; list: AiFinding[]; quiet?: boolean }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-bold uppercase tracking-wide text-stone-700 dark:text-stone-200">{title}</p>
+      <ul className="flex flex-col gap-1.5">
+        {list.map((f, i) => (
+          <li key={i} className={`rounded-lg border bg-white px-3 py-2 text-sm dark:bg-stone-900 ${quiet ? 'border-stone-200 text-stone-600 dark:border-white/10 dark:text-stone-300' : 'border-[#e8c96a]'}`}>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted">{KIND_LABEL[f.kind] ?? f.kind}</span>
+              {f.amount != null && <span className="font-bold tabular-nums">{rupees(f.amount)}</span>}
+            </div>
+            <p className="mt-0.5">{f.what}</p>
+            {(f.register || f.book) && (
+              <p className="mt-1 text-xs text-muted">
+                {f.register && <>Register: {f.register}</>}
+                {f.register && f.book && ' · '}
+                {f.book && <>Day Book: {f.book}</>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { internalAction } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CASH_PAGE_SYSTEM, CASH_PAGE_TOOL } from "./lib/cashPage";
+import { DAY_CHECK_SYSTEM, DAY_CHECK_TOOL } from "./lib/dayCheckAi";
 
 /**
  * Read through MeshAPI, which speaks Anthropic's own /v1/messages and fronts
@@ -282,6 +283,51 @@ export const readCashPage = action({
       const call = response.content.find((b) => b.type === "tool_use");
       if (!call) throw new Error("The reader did not fill the form in");
       return { ok: true, page: (call as Anthropic.ToolUseBlock).input };
+    } catch (err: any) {
+      const message =
+        err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
+          ? "No key on the deployment — run: npx convex env set MESH_API_KEY <key>"
+          : err?.message ?? String(err);
+      return { ok: false, error: message };
+    }
+  },
+});
+
+/**
+ * The Day Check's AI step (src/features/daycheck/DayCheck.tsx): one day's
+ * register pages, as already read, against the day's Day Book, as the screen
+ * already has it. Sent as text, no photos. Nothing is read from or written to
+ * the books here: it only says where the two disagree (lib/dayCheckAi.ts).
+ */
+export const checkDay = action({
+  args: { date: v.string(), register: v.any(), daybook: v.any() },
+  handler: async (_ctx, { date, register, daybook }): Promise<{ ok: boolean; report?: unknown; error?: string }> => {
+    try {
+      const apiKey = process.env.MESH_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) throw new Error("no api key");
+      const client = new Anthropic({ apiKey, baseURL: BASE_URL });
+      const response = await client.messages.create({
+        model: MODEL,
+        max_tokens: 6000,
+        system: DAY_CHECK_SYSTEM,
+        tools: [DAY_CHECK_TOOL as unknown as Anthropic.Tool],
+        tool_choice: { type: "tool", name: DAY_CHECK_TOOL.name },
+        messages: [{
+          role: "user",
+          content: `DATE: ${date}
+
+REGISTER:
+${JSON.stringify(register)}
+
+DAYBOOK:
+${JSON.stringify(daybook)}
+
+Check this day.`,
+        }],
+      });
+      const call = response.content.find((b) => b.type === "tool_use");
+      if (!call) throw new Error("The checker did not fill the form in");
+      return { ok: true, report: (call as Anthropic.ToolUseBlock).input };
     } catch (err: any) {
       const message =
         err?.status === 401 || /no api key|api[_ ]?key|authentication/i.test(err?.message ?? "")
