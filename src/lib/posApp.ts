@@ -35,14 +35,31 @@ export const inAndroidApp = typeof navigator !== 'undefined' && (
  * or the website, can be put in the Android app's touch mode: the tiles, the
  * big keys and boxes, the number pad and the sale bill, full screen. Kept on
  * this device until turned off; Exit POS on the tiles turns it off.
+ *
+ * A phone opens in it by itself (owner, 29 Nov 2026: "when counter is opened on
+ * phone that too make it fully POS, touch only"): the tiles, thumb-sized keys,
+ * and the number pad in place of the phone's keyboard for every number box.
+ * Exit POS on a phone is kept too, as "off" (the "POS" key in its bottom bar
+ * turns it back on).
  */
 const POS_KEY = 'shiv-counter:pos'
-const posChosen = () => {
-  try { return localStorage.getItem(POS_KEY) === '1' } catch { return false }
+const posChoice = () => {
+  try { return localStorage.getItem(POS_KEY) } catch { return null }
 }
 
-/** The Counter in its touch mode: the Android app, or the POS toggle on this device. */
-export const inPosApp = inAndroidApp || posChosen()
+/**
+ * A phone: a touch screen whose short side is phone-sized, whichever way it is
+ * held. A tablet (768 and up) or a PC with a touch screen is not one; either
+ * can still take the toggle.
+ */
+export const onPhone = typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(pointer: coarse)').matches) &&
+  Math.min(window.screen.width, window.screen.height) < 600
+
+const choice = posChoice()
+
+/** The Counter in its touch mode: the Android app, a phone, or the POS toggle on this device. */
+export const inPosApp = inAndroidApp || choice === '1' || (choice !== '0' && onPhone)
 
 /** Touch mode turned on by the toggle (so it can be turned off again here). */
 export const posByToggle = inPosApp && !inAndroidApp
@@ -54,8 +71,8 @@ export const posByToggle = inPosApp && !inAndroidApp
  */
 export function setPosMode(on: boolean) {
   try {
-    if (on) localStorage.setItem(POS_KEY, '1')
-    else localStorage.removeItem(POS_KEY)
+    // "0", not nothing: on a phone, nothing means POS.
+    localStorage.setItem(POS_KEY, on ? '1' : '0')
   } catch { /* private window: nothing to keep it in */ }
   if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
   history.replaceState(null, '', on ? '#/pos' : '#/quote-options')
