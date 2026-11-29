@@ -70,12 +70,43 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    (`possibleDuplicate`); or the kind cannot be decided from the paper. Leave it
    in the queue for the bill form.
 
-7. **Report to the owner.** What was posted (bill no., party, amount, date), every
-   new account opened, and every bill held back with the reason.
+7. **Check what was done.** List the queue again (only the held-back bills and the
+   register should be left), and read the new vouchers back
+   (`npx convex data vouchers --prod`): each with its date, kind, party, amount and
+   photo. Then the register: every line on it should now be in the Day Book; say
+   which are, and which are not and why.
+
+8. **Report to the owner.** What was posted (bill no., party, amount, date, paid
+   and how), every new account opened, every duplicate deleted and what it
+   duplicated, every bill held back with the reason, and the register check.
+
+## How a queue photo turns out to be a duplicate
+
+The queue's rows carry file ids (`npx convex data voucherInbox --prod`), and so do
+the vouchers' attachments. A row whose file is already on a voucher is a leftover:
+the voucher was posted with it and the row was never taken off. A different file
+of a bill already posted (the same slip photographed again) is a duplicate too.
+In both cases the queue row is discarded; in the first, the file stays, because
+the voucher holds it.
+
+On 29 Nov 2026, 6 of 19 queued bills were already in the books this way (order
+slips posted as advance, sale and receipt; multi-page slips with their photos),
+and one order slip (824) was a newer photo showing a payment the books did not
+have yet, posted as a receipt.
 
 ## Notes
 
 - Nothing is posted without a dry run first, and never more than one bill per call.
+- From a script, call the CLI through Node, not through a shell:
+  `node node_modules/convex/bin/main.js run --prod voucherInbox:postQueued '<json>'`
+  with the JSON as one argument (`execFileSync(process.execPath, [...])`). Through
+  `npx` with `shell: true` on Windows the quotes inside the JSON are stripped and
+  every call fails to parse (nothing is written).
+- A slip with no "online" written beside the payment is taken as cash, as the
+  earlier passes did; say so in `notes`.
+- An order slip (Order No., advance, delivery date) is usually posted in parts:
+  the advance on the order date, the sale and the receipt on delivery. Look for
+  each part in the party's vouchers before posting any of it.
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
