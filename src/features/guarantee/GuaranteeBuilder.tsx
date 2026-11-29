@@ -1014,17 +1014,20 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
         </div>
 
         {!editing && (
-          <div className="no-print sticky -bottom-3 z-10 -mx-3 -mb-3 mt-3 flex gap-2 border-t border-stone-200/90 bg-stone-100/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-stone-950/95 md:hidden">
-            <Button variant="outline" onClick={newCard} disabled={generating} aria-label="New card" className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-base font-semibold">
+          <div className="no-print sticky -bottom-3 z-10 -mx-3 -mb-3 mt-3 grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-2 border-t border-stone-200/90 bg-stone-100/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-stone-950/95 md:hidden">
+            {/* Four across in a phone's width, each button only as wide as its
+                share: as a row of growing buttons, in the touch look's bigger
+                lettering, Print ran off the right edge (29 Nov 2026). */}
+            <Button variant="outline" onClick={newCard} disabled={generating} aria-label="New card" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold">
               <FilePlus size={18} /> New
             </Button>
-            <Button variant="outline" onClick={saveCard} disabled={!hasRows || generating} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base font-semibold">
+            <Button variant="outline" onClick={saveCard} disabled={!hasRows || generating} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold">
               <Save size={18} /> Save
             </Button>
-            <Button variant="outline" onClick={generateCard} disabled={!hasRows || generating} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base font-semibold">
-              <Send size={18} /> {generating ? 'Saving…' : 'Generate'}
+            <Button variant="outline" onClick={generateCard} disabled={!hasRows || generating} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold">
+              <Send size={18} className="shrink-0" /> <span className="truncate">{generating ? 'Saving…' : 'Generate'}</span>
             </Button>
-            <Button onClick={printCard} disabled={!hasRows || generating} className="flex min-h-12 flex-[1.4] items-center justify-center gap-2 rounded-xl text-base font-semibold">
+            <Button onClick={printCard} disabled={!hasRows || generating} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold">
               <Printer size={18} /> Print
             </Button>
           </div>

@@ -74,7 +74,38 @@ function labelOf(el: NumberBox) {
   return (byFor || el.closest('label')?.textContent || '').trim()
 }
 
-const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
+/** The box's nearest ancestor that scrolls up and down, or the page's own. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let at = el.parentElement; at; at = at.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at
+  }
+  return document.scrollingElement as HTMLElement | null
+}
+
+/**
+ * Scrolls the box into the space above the pad, a third of the way down it,
+ * when any of it is out of that space. Asked again once the room under the
+ * page is in, since a box near the foot can only go up once there is room.
+ */
+function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pad: HTMLElement | null) {
+  const place = (smooth: boolean) => {
+    if (!scroller || !box.isConnected) return
+    const page = scroller === document.scrollingElement
+    const area = page ? null : scroller.getBoundingClientRect()
+    const top = Math.max(0, area?.top ?? 0)
+    // What can be seen ends at the pad, or sooner where the area itself ends.
+    const bottom = Math.min(pad?.getBoundingClientRect().top ?? window.innerHeight, area?.bottom ?? Infinity)
+    const at = box.getBoundingClientRect()
+    const margin = 12
+    if (at.top >= top + margin && at.bottom <= bottom - margin) return
+    const want = top + Math.max(margin, (bottom - top - at.height) / 3)
+    scroller.scrollBy({ top: at.top - want, behavior: smooth ? 'smooth' : 'auto' })
+  }
+  place(false)
+  window.requestAnimationFrame(() => place(true))
+}
+
+const KEYS = ['7','8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
 
 export function PosNumberPad() {
   const [box, setBox] = useState<NumberBox | null>(null)
@@ -127,12 +158,30 @@ export function PosNumberPad() {
   }, [])
 
   // Room under the page for the pad, and the box in hand brought into view above it.
+  //
+  // It used to be scrollIntoView({ block: 'center' }), which centres the box in
+  // the whole scrolling area, the part under the pad included. On an iPhone,
+  // with the notch's strip at the top and the home bar's under the pad, the
+  // centre fell under the pad and the box being typed in could not be seen
+  // (owner, 29 Nov 2026). So the box is put a third of the way down the space
+  // between the top of its scrolling area and the top of the pad. A screen that
+  // scrolls inside a box of its own (the guarantee card) gets the room under
+  // its last box there, as <main> gets it from counter-signs.css.
   useLayoutEffect(() => {
     const root = document.documentElement
     if (!box || !box.isConnected) { root.classList.remove('pos-pad-open'); return }
-    root.style.setProperty('--pos-pad-h', `${pad.current?.offsetHeight ?? 0}px`)
+    const padH = pad.current?.offsetHeight ?? 0
+    root.style.setProperty('--pos-pad-h', `${padH}px`)
     root.classList.add('pos-pad-open')
-    box.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const scroller = scrollerOf(box)
+    // Most inner areas end where <main> does, which the room above has already
+    // lifted clear of the pad; only one that still runs under it needs its own.
+    const padTop = pad.current?.getBoundingClientRect().top ?? window.innerHeight
+    const inner = scroller && scroller.tagName !== 'MAIN' && scroller !== document.scrollingElement &&
+      scroller.getBoundingClientRect().bottom > padTop + 1 ? scroller : null
+    if (inner) inner.style.paddingBottom = `${padH}px`
+    bringAbovePad(box, scroller, pad.current)
+    return () => { if (inner) inner.style.paddingBottom = '' }
   }, [box])
 
   if (!box || !box.isConnected) return null

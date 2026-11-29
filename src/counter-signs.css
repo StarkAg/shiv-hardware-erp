@@ -121,11 +121,17 @@ h2, h3 { font-weight: 700; }
 html.pos-app { font-size: 110%; --control-height: 56px; }
 .pos-app body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 .pos-app :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
-.pos-app :is(button, [role="button"], select, .panel-button, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden])):not(:is(.a4-page, .print-root, .print-doc) *) {
+.pos-app :is(button, [role="button"], select, .panel-button, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden])):not(.ui-toggle, :is(.a4-page, .print-root, .print-doc) *) {
   min-height: 3.5rem;
 }
 .pos-app :is(input, select, textarea):not(:is(.a4-page, .print-root, .print-doc) *) { font-size: 1.15rem; }
 .pos-app :is(input[type=checkbox], input[type=radio]):not(:is(.a4-page, .print-root, .print-doc) *) { width: 1.6rem; height: 1.6rem; }
+/* The on/off switch (ui.tsx Toggle) a size up, not stretched to a thumb-high
+ * square by the rule above: its row (the label round it) is the thumb's target. */
+.pos-app .ui-toggle { height: 2.25rem; width: 4rem; }
+.pos-app .ui-toggle-knob { height: 1.75rem; width: 1.75rem; }
+.pos-app .ui-toggle[aria-checked="true"] .ui-toggle-knob { transform: translateX(2rem); }
+.pos-app .ui-toggle[aria-checked="false"] .ui-toggle-knob { transform: translateX(0.25rem); }
 /* Room under the page for the number pad (PosNumberPad), so the last box can come up above it. */
 .pos-pad-open main { padding-bottom: var(--pos-pad-h, 0px); }
 

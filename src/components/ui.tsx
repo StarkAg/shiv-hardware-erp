@@ -140,12 +140,12 @@ export function Toggle({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-shiv-green/40 ${
+        className={`ui-toggle relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-shiv-green/40 ${
           checked ? 'bg-shiv-green' : 'bg-stone-300 dark:bg-stone-700'
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+          className={`ui-toggle-knob inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
             checked ? 'translate-x-[22px]' : 'translate-x-0.5'
           }`}
         />
