@@ -41,6 +41,29 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    as Save in the bill form (`billLedger.postBillWith`): the voucher, its lines,
    the bill, its photos, and takes the bill off the queue.
 
+   A round-off written under the total ("-56") goes as `"roundoff":-56`, with
+   `amount` the total before it; `phone` gives a new account its number.
+
+   **No name on the slip** (owner, 29 Nov 2026): look the phone number up in the
+   accounts (`npx convex data ledgers --prod`); if no account has it, post to the
+   account **No Name**, with the phone in `notes`.
+
+   **Already in the books?** Before posting, list the party's vouchers of the
+   last two weeks (`npx convex data vouchers --prod`). Order slips (advance on the
+   order date, sale and receipt on delivery) and multi-page slips are often
+   posted already, with their photos.
+
+   **Duplicates** may be deleted (owner, 29 Nov 2026): a queue photo whose file
+   is already on a voucher, a second photo of a bill already posted with its own
+   photos, or a second copy of the same paper.
+   `npx convex run --prod voucherInbox:discardQueued '{"groupId":"…","why":"…","confirm":true}'`
+   takes it off the queue; a file a voucher still holds is never deleted.
+
+   **The register** (the day's handwritten sheet listing purchases, payments and
+   amounts on account, dated at the top) is not a voucher: it is not posted. It is
+   what the day's entries are checked against once the queue is posted (Day Check,
+   `docs/day-check.md`): every line on it should be in the Day Book.
+
 6. **Hold back what is not clear, and report it.** Do not post a bill when:
    the amount cannot be read for certain; the party cannot be told apart from two
    accounts; it is a later page of another bill; it looks already entered

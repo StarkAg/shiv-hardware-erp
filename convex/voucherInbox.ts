@@ -380,6 +380,13 @@ export const postQueued = internalMutation({
     /** How the money moved: cash to the Cash account, upi or online to Bank. Default upi, as the bill form. */
     mode: v.optional(v.union(v.literal('cash'), v.literal('upi'), v.literal('online'))),
     notes: v.optional(v.string()),
+    /**
+     * The round-off written under a sale or purchase's total ("-56"): a Roundup
+     * line, as the bill form writes it. `amount` is the total before it.
+     */
+    roundoff: v.optional(v.number()),
+    /** The party's mobile number, for an account this opens. */
+    phone: v.optional(v.string()),
     confirm: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
@@ -390,14 +397,19 @@ export const postQueued = internalMutation({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) throw new Error('The date must be YYYY-MM-DD.')
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
     if (a.date > today) throw new Error(`The date ${a.date} is after today (${today}).`)
-    const amount = Math.round(a.amount * 100) / 100
-    if (!(amount > 0)) throw new Error('The amount must be more than 0.')
+    const gross = Math.round(a.amount * 100) / 100
+    if (!(gross > 0)) throw new Error('The amount must be more than 0.')
 
     const money = a.kind === 'receipt' || a.kind === 'payment'
+    const roundoff = money ? 0 : Math.round((a.roundoff ?? 0) * 100) / 100
+    if (Math.abs(roundoff) >= 100) throw new Error('A round-off of 100 or more is not a round-off.')
+    // What the voucher is for: the total after its round-off.
+    const amount = Math.round((gross + roundoff) * 100) / 100
     const paid = money ? 0 : Math.min(Math.max(0, a.paid ?? 0), amount)
     const attachments = rows.map((r) => ({ storageId: r.storageId, kind: money ? ('receipt' as const) : ('bill' as const) }))
     const id = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
     const blankLine = { id: `${id}-1`, description: '', qty: 1, unit: 'Pc', amount: 0 }
+    const roundLine = { id: `${id}-2`, description: 'Roundup', isRoundup: true, qty: 1, unit: 'Pc', amount: roundoff }
     // The same bill the bill form makes from a reading (BillBuilder fillFromRead).
     const bill = {
       id,
@@ -405,9 +417,11 @@ export const postQueued = internalMutation({
       ...(a.kind === 'sale' ? {} : { kind: a.kind }),
       date: a.date,
       customerName: party,
-      customerPhone: '',
+      customerPhone: (a.phone ?? '').replace(/\D/g, '').slice(-10),
       ref: (a.refNo ?? '').trim(),
-      items: money ? [blankLine] : [{ ...blankLine, description: 'Bill', amountOnly: true, amount }],
+      items: money
+        ? [blankLine]
+        : [{ ...blankLine, description: 'Bill', amountOnly: true, amount: gross }, ...(roundoff ? [roundLine] : [])],
       total: amount,
       ...(money ? { moneyAmount: amount } : {}),
       paid: money ? false : paid >= amount,
@@ -427,7 +441,7 @@ export const postQueued = internalMutation({
       : []
     const plan = {
       kind: a.kind, party, partyIs: account ? `the account ${account.name}` : 'NEW, an account will be opened',
-      date: a.date, amount, paid: money ? amount : paid, mode: bill.paymentMode, ref: bill.ref, pages: rows.length,
+      date: a.date, amount, ...(roundoff ? { roundoff, gross } : {}), paid: money ? amount : paid, mode: bill.paymentMode, ref: bill.ref, pages: rows.length,
       ...(near.length ? { possibleDuplicate: near.map((vch) => `${vch.refNo || vch.narration || vch._id} on ${new Date(vch.date).toISOString().slice(0, 10)}`) } : {}),
     }
     if (!a.confirm) return { dryRun: true, plan }
@@ -437,5 +451,28 @@ export const postQueued = internalMutation({
     for (const row of rows) await ctx.db.delete(row._id)
     await dropReadIfEmpty(ctx, a.groupId)
     return { posted: true, plan, number: res.number, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * A bill in the queue that is a duplicate (owner, 29 Nov 2026: "you can delete
+ * any duplicates"): the same photo again, or a bill already in the books with
+ * its own photos. Its rows come off the queue, and its files are deleted only
+ * where no voucher, bill or other row uses them. A dry run without
+ * `confirm: true` says, for each photo, whether a voucher already holds it.
+ *
+ *   npx convex run --prod voucherInbox:discardQueued '{"groupId":"…","why":"…"}'
+ */
+export const discardQueued = internalMutation({
+  args: { groupId: v.string(), why: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { groupId, why, confirm }) => {
+    const rows = await groupRows(ctx, groupId)
+    if (!rows.length) throw new Error('That bill is not in the voucher queue.')
+    if (!why.trim()) throw new Error('Say why it is a duplicate.')
+    if (!confirm) return { dryRun: true, pages: rows.length, why }
+    for (const row of rows) await ctx.db.delete(row._id)
+    await deleteUnreferencedFiles(ctx, rows.map((r) => r.storageId))
+    await dropReadIfEmpty(ctx, groupId)
+    return { discarded: rows.length, why }
   },
 })

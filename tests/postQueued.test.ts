@@ -17,6 +17,8 @@ describe('posting the voucher queue from the command line', () => {
     const buy = await ctx.db.insert('groups', { name: 'Purchase Accounts', nature: 'expense', normalSide: 'Dr', sort: 1 })
     await ctx.db.insert('ledgers', { name: 'Purchases', groupId: buy, openingBalance: 0, openingSide: 'Dr', openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
     await ctx.db.insert('voucherTypes', { name: 'Purchase', abbr: 'PUR', sort: 0 })
+    const bank = await ctx.db.insert('groups', { name: 'Bank Accounts', nature: 'asset', normalSide: 'Dr', sort: 2 })
+    await ctx.db.insert('ledgers', { name: 'Bank', groupId: bank, openingBalance: 0, openingSide: 'Dr', openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
     const photo = await ctx.storage.store(new Blob(['bill'], { type: 'image/jpeg' }))
     await ctx.db.insert('voucherInbox', { storageId: photo, groupId: 'g1', queueNo: 1, at: Date.now() })
     return photo
@@ -55,6 +57,36 @@ describe('posting the voucher queue from the command line', () => {
     })
     const out = await t.mutation(internal.voucherInbox.postQueued, { ...args, groupId: 'g2', date: '2026-11-29' })
     expect(out).toMatchObject({ dryRun: true, plan: { partyIs: 'the account M/s Example Pipes', possibleDuplicate: [expect.stringContaining('2026-11-28')] } })
+  })
+
+  it('posts the round-off as a Roundup line, and the total after it', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    const out = await t.mutation(internal.voucherInbox.postQueued, { ...args, amount: 13356, roundoff: -56, paid: 13300, confirm: true })
+    expect(out).toMatchObject({ posted: true, plan: { amount: 13300, roundoff: -56, gross: 13356, paid: 13300 } })
+    const [voucher] = await t.run(ctx => ctx.db.query('vouchers').collect())
+    expect(voucher.amount).toBe(13300)
+    const bill = (await t.query(api.bills.get, {}))?.bills[0]
+    expect(bill?.items).toEqual([
+      expect.objectContaining({ description: 'Bill', amount: 13356 }),
+      expect.objectContaining({ description: 'Roundup', isRoundup: true, amount: -56 }),
+    ])
+  })
+
+  it('takes a duplicate off the queue, and keeps a file a voucher still holds', async () => {
+    const t = convexTest(schema, modules)
+    const photo = await books(t)
+    // The same file is already on a posted voucher (left on the queue by mistake).
+    await t.run(async ctx => {
+      const type = (await ctx.db.query('voucherTypes').first())!._id
+      const party = (await ctx.db.query('ledgers').first())!._id
+      await ctx.db.insert('vouchers', { typeId: type, voucherNo: 9, date: 1, fy: '2026-27', partyLedgerId: party, amount: 1, status: 'final', attachments: [{ storageId: photo, kind: 'bill' }], createdAt: 1, updatedAt: 1 } as never)
+    })
+    expect(await t.mutation(internal.voucherInbox.discardQueued, { groupId: 'g1', why: 'already on BILL-9' })).toMatchObject({ dryRun: true })
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(1)
+    expect(await t.mutation(internal.voucherInbox.discardQueued, { groupId: 'g1', why: 'already on BILL-9', confirm: true })).toMatchObject({ discarded: 1 })
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(0)
+    expect(await t.run(ctx => ctx.db.system.get(photo))).not.toBeNull()
   })
 
   it('refuses a date after today and a bill not in the queue', async () => {
