@@ -6,8 +6,9 @@
  * gives the page a `ShivCounterAndroid` object for what a web view cannot do
  * itself. Inside it the Counter wears its touch look ("POS"): a home screen of
  * big tiles, thumb-sized buttons and boxes, and a number pad of its own
- * (counter-signs.css `.pos-app`, PosHome, PosNumberPad). The PC app and the
- * website are untouched: nothing here runs outside the Android app.
+ * (counter-signs.css `.pos-app`, PosHome, PosNumberPad). Elsewhere the same
+ * touch mode is turned on by the POS toggle (setPosMode); the phone's own
+ * sharing and printing stay the Android app's.
  */
 
 type AndroidBridge = {
@@ -20,12 +21,53 @@ declare global {
   interface Window { ShivCounterAndroid?: AndroidBridge }
 }
 
-export const inPosApp = typeof navigator !== 'undefined' && (
+/** Inside the Shiv Counter Android app, which is always POS. */
+export const inAndroidApp = typeof navigator !== 'undefined' && (
   /ShivCounterApp\//.test(navigator.userAgent) ||
   // Trying the POS look in a phone's browser against `npm run dev`:
   // http://<pc>:5180/counter.html?pos#/pos. Never in a build.
   (import.meta.env.DEV && /[?&]pos\b/.test(location.search))
 )
+
+/**
+ * The POS toggle (owner, 29 Nov 2026: "give the app a POS toggle, and make
+ * that option start a full POS touch mode"). Any Counter, the PC app, a tablet
+ * or the website, can be put in the Android app's touch mode: the tiles, the
+ * big keys and boxes, the number pad and the sale bill, full screen. Kept on
+ * this device until turned off; Exit POS on the tiles turns it off.
+ */
+const POS_KEY = 'shiv-counter:pos'
+const posChosen = () => {
+  try { return localStorage.getItem(POS_KEY) === '1' } catch { return false }
+}
+
+/** The Counter in its touch mode: the Android app, or the POS toggle on this device. */
+export const inPosApp = inAndroidApp || posChosen()
+
+/** Touch mode turned on by the toggle (so it can be turned off again here). */
+export const posByToggle = inPosApp && !inAndroidApp
+
+/**
+ * Turns touch mode on or off on this device. The screens and their routes are
+ * set up once as the page loads, so the page loads again, on the tiles or on
+ * the quotation chooser.
+ */
+export function setPosMode(on: boolean) {
+  try {
+    if (on) localStorage.setItem(POS_KEY, '1')
+    else localStorage.removeItem(POS_KEY)
+  } catch { /* private window: nothing to keep it in */ }
+  if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+  history.replaceState(null, '', on ? '#/pos' : '#/quote-options')
+  location.reload()
+}
+
+/** Fills the screen, where the browser allows it (it needs a tap to ask). */
+export function enterFullScreen() {
+  const page = document.documentElement
+  if (document.fullscreenElement || !page.requestFullscreen) return
+  void page.requestFullscreen().catch(() => undefined)
+}
 
 const bridge = () => (typeof window !== 'undefined' ? window.ShivCounterAndroid : undefined)
 
@@ -52,6 +94,13 @@ async function shareBlobs(files: { name: string; type: string; blob: Blob }[]) {
 export function startPosApp() {
   if (!inPosApp) return
   document.documentElement.classList.add('pos-app')
+
+  // Turned on by the toggle: full screen from the first touch, since a browser
+  // only fills the screen when a tap asks it to.
+  if (posByToggle) {
+    const first = () => { enterFullScreen(); removeEventListener('pointerdown', first, true) }
+    addEventListener('pointerdown', first, true)
+  }
 
   const android = bridge()
   if (!android) return

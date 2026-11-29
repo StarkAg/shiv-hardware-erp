@@ -58,8 +58,9 @@ export function showOnCustomerScreen(state: CustomerScreenState) {
   try { open()?.postMessage(state) } catch { /* closed */ }
   try { window.shivDesktop?.customerScreen?.send(state) } catch { /* old shell */ }
   // The phone POS has no screen of its own facing the customer: it sends the
-  // bill through the cloud to the counter's (convex/customerScreen.ts).
-  if (inPosApp) toCloud(state)
+  // bill through the cloud to the counter's (convex/customerScreen.ts). The PC
+  // app in POS mode has its own screen beside it, so it keeps to that.
+  if (inPosApp && !window.shivDesktop) toCloud(state)
 }
 
 /** How long a bill put in the cloud by the phone is still worth showing. */

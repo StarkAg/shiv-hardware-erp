@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { House } from 'lucide-react'
+import { House, TabletSmartphone } from 'lucide-react'
 import { ClaimsBadge } from '../features/guarantee/GuaranteeClaims'
-import { inPosApp } from '../lib/posApp'
+import { inPosApp, setPosMode } from '../lib/posApp'
 import { ALL_ROWS, NAV, owns } from './counterNav'
 import { Toaster } from './Toast'
 
@@ -80,7 +80,8 @@ export function CounterLayout() {
       className="flex h-[100dvh] overflow-hidden bg-stone-100"
       style={{ '--mobile-topbar-height': 'env(safe-area-inset-top, 0px)' } as CSSProperties}
     >
-      <aside className="no-print hidden w-56 shrink-0 flex-col border-r-2 border-stone-900 bg-white md:flex">
+      {/* In POS mode the tiles are the menu, so the side menu goes. */}
+      <aside className={`no-print hidden w-56 shrink-0 flex-col border-r-2 border-stone-900 bg-white ${inPosApp ? '' : 'md:flex'}`}>
         <div className="border-b-4 border-stone-900 px-4 py-4">
           <p className="font-[family-name:var(--sign)] text-2xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
             Shiv Hardware
@@ -112,6 +113,19 @@ export function CounterLayout() {
             </div>
           ))}
         </nav>
+
+        {/* The POS toggle (lib/posApp): the touch mode, full screen. */}
+        <button
+          type="button"
+          onClick={() => setPosMode(true)}
+          className="flex min-h-14 items-center gap-3 border-t-4 border-stone-900 px-4 text-lg font-bold uppercase text-stone-900 hover:bg-stone-100"
+        >
+          <TabletSmartphone size={20} strokeWidth={2.4} />
+          <span className="flex-1 text-left">POS mode</span>
+          <span className="relative inline-flex h-6 w-11 shrink-0 rounded-full bg-stone-300" aria-hidden>
+            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow" />
+          </span>
+        </button>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -125,7 +139,7 @@ export function CounterLayout() {
           part of that strip kept clear under their labels: the bar used to sit
           on an empty white band. */}
       {inPosApp ? (
-        // The Android app's foot: one big Home button back to the tiles
+        // The POS foot (the Android app, or POS mode): one big Home button back to the tiles
         // (PosHome), in place of the swipe bar. Not on the tiles themselves.
         pathname === '/pos' ? null : (
           <nav className="no-print flex flex-none border-t-4 border-stone-900 bg-white">
@@ -161,6 +175,16 @@ export function CounterLayout() {
             <span className="text-center">{item.label}</span>
           </NavLink>
         ))}
+        {/* The POS toggle, last in the swipe. */}
+        <button
+          type="button"
+          onClick={() => setPosMode(true)}
+          style={{ touchAction: 'manipulation' }}
+          className="flex min-h-[3.75rem] w-1/4 shrink-0 snap-start flex-col items-center justify-center gap-1 px-0.5 pb-[calc(env(safe-area-inset-bottom)*0.5)] text-xs font-bold uppercase leading-tight text-stone-900"
+        >
+          <TabletSmartphone size={22} strokeWidth={2.4} />
+          <span className="text-center">POS</span>
+        </button>
       </nav>
       )}
       </div>

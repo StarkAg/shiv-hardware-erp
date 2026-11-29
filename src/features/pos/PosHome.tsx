@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ReceiptIndianRupee } from 'lucide-react'
+import { LogOut, Maximize, ReceiptIndianRupee } from 'lucide-react'
+import { enterFullScreen, posByToggle, setPosMode } from '../../lib/posApp'
 import { ClaimsBadge } from '../guarantee/GuaranteeClaims'
 import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
 
@@ -11,6 +13,10 @@ import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
  * In the Signs look (DESIGN.md): the three jobs done for a waiting customer —
  * a quotation, a guarantee card, a slip — are blue, because blue is "do this".
  * The rest are quiet white keys in their groups, ruled in black.
+ *
+ * Turned on by the POS toggle (lib/posApp) rather than the Android app, the
+ * header also has Full screen, while the screen is not filled, and Exit POS.
+ * On a wide screen the tiles keep to the middle and run four and six across.
  */
 
 const MAKE = ['/quote-options', '/guarantee/card', '/slip']
@@ -23,24 +29,56 @@ function Badge({ item }: { item: NavItem }) {
   return 'badge' in item && item.badge && convexReady ? <ClaimsBadge /> : null
 }
 
+/** Whether the page fills the screen, kept up to date. */
+function useFullScreen() {
+  const [full, setFull] = useState(() => Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const seen = () => setFull(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', seen)
+    return () => document.removeEventListener('fullscreenchange', seen)
+  }, [])
+  return full
+}
+
+const KEY = 'flex min-h-14 items-center gap-2 border-2 border-stone-900 bg-white px-3 font-[family-name:var(--sign)] text-lg font-bold uppercase text-stone-900 active:translate-y-0.5'
+
 export function PosHome() {
+  const full = useFullScreen()
+  const canFill = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen)
   return (
     <div className="mobile-panel-screen flex flex-col overflow-y-auto bg-white">
-      <header className="border-b-4 border-stone-900 px-4 pb-3 pt-4">
-        <p className="font-[family-name:var(--sign)] text-3xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
-          Shiv Hardware
-        </p>
-        <p className="mt-1 font-[family-name:var(--sign)] text-lg font-bold uppercase leading-none tracking-[0.18em] text-muted">
-          Counter
-        </p>
+      <header className="flex items-center justify-between gap-3 border-b-4 border-stone-900 px-4 pb-3 pt-4">
+        <div>
+          <p className="font-[family-name:var(--sign)] text-3xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
+            Shiv Hardware
+          </p>
+          <p className="mt-1 font-[family-name:var(--sign)] text-lg font-bold uppercase leading-none tracking-[0.18em] text-muted">
+            Counter
+          </p>
+        </div>
+        {posByToggle && (
+          <div className="flex shrink-0 gap-2">
+            {canFill && !full && (
+              <button type="button" onClick={enterFullScreen} style={{ touchAction: 'manipulation' }} className={KEY}>
+                <Maximize size={22} strokeWidth={2.4} />
+                <span className="hidden sm:inline">Full screen</span>
+              </button>
+            )}
+            <button type="button" onClick={() => setPosMode(false)} style={{ touchAction: 'manipulation' }} className={KEY}>
+              <LogOut size={22} strokeWidth={2.4} />
+              Exit POS
+            </button>
+          </div>
+        )}
       </header>
 
-      <div className="grid grid-cols-3 gap-2 p-3">
+      <div className="mx-auto w-full max-w-6xl">
+      <div className="grid grid-cols-3 gap-2 p-3 md:gap-3">
         {/* The sale bill: the PC's own bill form, saving to the same books (counter.tsx). */}
         <Link
           to="/bills?new=sale"
           style={{ touchAction: 'manipulation' }}
-          className="col-span-3 flex min-h-[7rem] items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5"
+          className="col-span-3 flex min-h-[7rem] md:min-h-[9rem] items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5"
         >
           <ReceiptIndianRupee size={48} strokeWidth={2.4} />
           <span className="font-[family-name:var(--sign)] text-4xl font-extrabold uppercase leading-none tracking-wide">Bill</span>
@@ -50,7 +88,7 @@ export function PosHome() {
             key={item.to}
             to={item.to}
             style={{ touchAction: 'manipulation' }}
-            className="flex aspect-square flex-col items-center justify-center gap-2 bg-shiv-green text-white active:translate-y-0.5"
+            className="flex aspect-square flex-col items-center justify-center gap-2 bg-shiv-green md:aspect-auto md:min-h-[11rem] text-white active:translate-y-0.5"
           >
             <item.icon size={40} strokeWidth={2.4} />
             <span className="font-[family-name:var(--sign)] text-xl font-extrabold uppercase leading-none tracking-wide">{item.label}</span>
@@ -66,7 +104,7 @@ export function PosHome() {
             <h2 className="border-b-2 border-stone-900 pb-1 text-sm font-bold uppercase tracking-[0.14em] text-muted">
               {area.label}
             </h2>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
               {rest.map((item) => (
                 <Link
                   key={item.to}
@@ -83,6 +121,7 @@ export function PosHome() {
           </section>
         )
       })}
+      </div>
     </div>
   )
 }

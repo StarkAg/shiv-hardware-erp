@@ -27,8 +27,12 @@ The app is only a frame. **A change to the Counter's screens goes out with
 `npm run deploy -- --only counter` and reaches the phone at once, with no new
 APK.** Only a change inside `shiv-counter/` needs a new build.
 
-Nothing in the touch look reaches the PC app or the website: it switches on
-only when the user agent has `ShivCounterApp/`.
+The touch look switches on by itself when the user agent has `ShivCounterApp/`.
+Anywhere else (the PC app, a tablet, the website) it is the **POS mode** toggle,
+at the foot of the Counter's side menu (on a phone, last in the bottom bar):
+kept on that device in localStorage (`shiv-counter:pos`), full screen from the
+first tap, and turned off with **Exit POS** on the tiles (`src/lib/posApp.ts`).
+The phone's own sharing and printing stay the Android app's.
 
 ## What the app does that the website cannot
 
