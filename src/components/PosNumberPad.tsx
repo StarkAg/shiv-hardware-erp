@@ -14,7 +14,9 @@ import { enterFlowAdvance } from '../lib/enterFlow'
  *   - Done puts the pad away.
  *
  * A box opts out with data-pos-pad="off". The phone's keyboard is kept away
- * from every number box as soon as it is on the screen (silence()).
+ * from every number box as soon as it is on the screen (silence()). A box with
+ * data-pos-next moves on by itself once it has its figures (fullAfter), as the
+ * quotation's size boxes do.
  */
 
 type NumberBox = HTMLInputElement
@@ -103,6 +105,25 @@ function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pad: HTML
   }
   place(false)
   window.requestAnimationFrame(() => place(true))
+}
+
+/**
+ * Whether a box with data-pos-next has all its figures, so the pad moves on
+ * to the next box by itself (owner, 29 Nov 2026: two figures in inches, one
+ * in the soot or in feet):
+ *   "in"  two figures (72, 84, 36), or three when the first is 1 (108, 120:
+ *         a window can be that wide), so a 1 never moves on alone
+ *   "ft"  one figure (8, 7, 6), or two when the first is 1 (10, 12)
+ *   "1"   that many figures (the soot, 0 to 7)
+ * Next still moves on at any time, for an 18-inch side.
+ */
+function fullAfter(el: NumberBox, typed: string) {
+  const rule = el.dataset.posNext
+  if (!rule || !/^\d+$/.test(typed)) return false
+  if (rule === 'in') return typed.length >= (typed.startsWith('1') ? 3 : 2)
+  if (rule === 'ft') return typed.length >= (typed.startsWith('1') ? 2 : 1)
+  const n = Number(rule)
+  return n > 0 && typed.length >= n
 }
 
 const KEYS = ['7','8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
@@ -210,6 +231,7 @@ export function PosNumberPad() {
       return
     }
     write(start === '0' ? key : start + key)
+    if (fullAfter(box, typed.current)) enterFlowAdvance(box, 1)
   }
 
   // A key must not take the focus from the box, or the pad would close.

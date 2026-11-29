@@ -555,7 +555,8 @@ function RateCardBuilder() {
         <div ref={sizeCardRef} className="shrink-0">
           <div className="rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100 md:p-4">
             <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted md:mb-3">Size</h2>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-10 md:items-end md:gap-3">
+            {/* A row each on a phone, so the boxes are wide enough for 108 and its soot. */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-10 md:items-end md:gap-3">
               <DimInput label="Height" dim={h} onChange={setH} onKeyDown={focusNextSizeEntry} feet={foot} className="min-w-0 md:col-span-5" />
               <DimInput label="Width" dim={w} onChange={setW} onKeyDown={focusNextSizeEntry} feet={foot} className="min-w-0 md:col-span-5" />
             </div>
