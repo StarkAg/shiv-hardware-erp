@@ -387,6 +387,12 @@ export const postQueued = internalMutation({
     roundoff: v.optional(v.number()),
     /** The party's mobile number, for an account this opens. */
     phone: v.optional(v.string()),
+    /**
+     * Goods delivered with no price on the slip (a challan): with `amount` 0 on a
+     * purchase, the server files it as Goods Received (GRN, under Bills to Come),
+     * as Save does with an unpriced purchase, to be priced when the bill comes.
+     */
+    goods: v.optional(v.array(v.object({ description: v.string(), qty: v.number(), unit: v.string() }))),
     confirm: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
@@ -397,6 +403,26 @@ export const postQueued = internalMutation({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) throw new Error('The date must be YYYY-MM-DD.')
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
     if (a.date > today) throw new Error(`The date ${a.date} is after today (${today}).`)
+    const goods = (a.goods ?? []).filter((g) => g.description.trim() && g.qty > 0)
+    if (goods.length && a.kind !== 'purchase') throw new Error('Goods without a price are a delivery from a supplier: kind must be purchase.')
+    if (goods.length && a.amount !== 0) throw new Error('Goods received are filed without an amount: give amount 0.')
+    if (goods.length) {
+      const account = await findParty(ctx, party)
+      if (!account) throw new Error(`"${party}" is not an account in the books: a delivery is filed only against a supplier already there.`)
+      const id = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+      const attachments = rows.map((r) => ({ storageId: r.storageId, kind: 'bill' as const }))
+      const bill = {
+        id, number: '', kind: 'purchase', date: a.date, customerName: party, customerPhone: '', ref: (a.refNo ?? '').trim(),
+        items: goods.map((g, i) => ({ id: `${id}-${i + 1}`, description: g.description.trim(), qty: g.qty, unit: g.unit.trim() || 'Pc', amount: 0 })),
+        total: 0, paid: false, paymentMode: a.mode ?? 'upi', upiRef: '', notes: (a.notes ?? '').trim(), attachments,
+      }
+      const plan = { kind: 'goods received (GRN)', party, partyIs: `the account ${account.name}`, date: a.date, goods: goods.map((g) => `${g.qty} ${g.unit} ${g.description}`), ref: bill.ref, pages: rows.length }
+      if (!a.confirm) return { dryRun: true, plan }
+      const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
+      for (const row of rows) await ctx.db.delete(row._id)
+      await dropReadIfEmpty(ctx, a.groupId)
+      return { posted: true, plan, number: res.number, voucherId: res.voucherId, kind: res.bill?.kind }
+    }
     const gross = Math.round(a.amount * 100) / 100
     if (!(gross > 0)) throw new Error('The amount must be more than 0.')
 

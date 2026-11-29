@@ -3,7 +3,7 @@ import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { readBills, writeBills } from "./lib/billRows";
 import { properText } from "./lib/text";
-import { v, ConvexError } from "convex/values";
+import { v, ConvexError, type ObjectType } from "convex/values";
 import { record, money } from "./lib/history";
 import { round2 } from "./lib/money";
 import { fold } from "./lib/parties";
@@ -119,8 +119,7 @@ export const createLedger = mutation({
   },
 });
 
-export const updateLedger = mutation({
-  args: {
+const LEDGER_PATCH = {
     id: v.id("ledgers"),
     name: v.optional(v.string()),
     place: v.optional(v.string()),
@@ -137,8 +136,35 @@ export const updateLedger = mutation({
     monthly: v.optional(v.number()),
     payee: v.optional(v.string()),
     active: v.optional(v.boolean()),
+};
+
+export const updateLedger = mutation({
+  args: LEDGER_PATCH,
+  handler: (ctx, args) => updateLedgerWith(ctx, args),
+});
+
+/**
+ * An account put right from the command line (docs/post-all.md): a name the
+ * photo reader got wrong when it opened the account. The same change as Edit
+ * account in the panel, so the new name goes onto its bills too. A dry run
+ * without confirm says what it would rename and what is posted to it.
+ *
+ *   npx convex run --prod masters:renameLedger '{"from":"…","to":"…"}'
+ */
+export const renameLedger = internalMutation({
+  args: { from: v.string(), to: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { from, to, confirm }) => {
+    const ledger = (await ctx.db.query("ledgers").collect()).find((l) => l.name === from.trim());
+    if (!ledger) throw new ConvexError(`No account is called "${from}".`);
+    const posted = (await ctx.db.query("voucherEntries").collect()).filter((e) => e.ledgerId === ledger._id).length;
+    if (!confirm) return { dryRun: true, account: ledger.name, to: to.trim(), entries: posted };
+    await updateLedgerWith(ctx, { id: ledger._id, name: to.trim() });
+    const after = await ctx.db.get(ledger._id);
+    return { renamed: true, from: ledger.name, to: after?.name };
   },
-  handler: async (ctx, { id, ...patch }) => {
+});
+
+async function updateLedgerWith(ctx: MutationCtx, { id, ...patch }: ObjectType<typeof LEDGER_PATCH>) {
     const before = await ctx.db.get(id);
     if (patch.aadhaar !== undefined) {
       patch.aadhaar = patch.aadhaar.replace(/\D/g, "") || undefined;
@@ -186,8 +212,7 @@ export const updateLedger = mutation({
       `Changed ${before?.name ?? "ledger"}${changed.length ? `: ${changed.join(", ")}` : ""}${carried}`,
       { entity: "ledger", entityId: id, detail: patch }
     );
-  },
-});
+}
 
 /**
  * How much is posted to each account.

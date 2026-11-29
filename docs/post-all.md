@@ -59,6 +59,15 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    `npx convex run --prod voucherInbox:discardQueued '{"groupId":"…","why":"…","confirm":true}'`
    takes it off the queue; a file a voucher still holds is never deleted.
 
+   **Goods with no price** (a challan) are filed as Goods Received (GRN), to be
+   priced when the bill comes: ,
+   against a supplier already in the books.
+
+   **An account the reader got wrong** (opened under a misread name, like "Amar
+   Hardware, Kuju" for "Amar Handloom, Rmg") is renamed, not moved:
+   ,
+   the same rename as the panel's, which carries the name onto its bills.
+
    **The register** (the day's handwritten sheet listing purchases, payments and
    amounts on account, dated at the top) is not a voucher: it is not posted. It is
    what the day's entries are checked against once the queue is posted (Day Check,

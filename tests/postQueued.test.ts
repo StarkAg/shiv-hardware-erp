@@ -89,6 +89,34 @@ describe('posting the voucher queue from the command line', () => {
     expect(await t.run(ctx => ctx.db.system.get(photo))).not.toBeNull()
   })
 
+  it('files goods with no price as Goods Received, against a supplier in the books', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    await t.run(async ctx => {
+      const sup = (await ctx.db.query('groups').filter(q => q.eq(q.field('name'), 'Sundry Creditors')).first())!._id
+      await ctx.db.insert('ledgers', { name: 'M/s Example Trading, RNC', groupId: sup, openingBalance: 0, openingSide: 'Cr', openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
+      await ctx.db.insert('voucherTypes', { name: 'Goods Received', abbr: 'GRN', sort: 9 })
+    })
+    const grn = { groupId: 'g1', kind: 'purchase' as const, party: 'M/s Example Trading, RNC', date: '2026-11-28', amount: 0, goods: [{ description: '0° Auto Hinges', qty: 50, unit: 'Set' }] }
+    expect(await t.mutation(internal.voucherInbox.postQueued, grn)).toMatchObject({ dryRun: true, plan: { kind: 'goods received (GRN)' } })
+    const out = await t.mutation(internal.voucherInbox.postQueued, { ...grn, confirm: true })
+    expect(out).toMatchObject({ posted: true, kind: 'grn' })
+    const [voucher] = await t.run(ctx => ctx.db.query('vouchers').collect())
+    expect(voucher.amount ?? 0).toBe(0)
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(0)
+    await expect(t.mutation(internal.voucherInbox.postQueued, { ...grn, groupId: 'g1', party: 'Nobody Known' })).rejects.toThrow()
+  })
+
+  it('renames an account the reader got wrong, and its bill with it', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    await t.mutation(internal.voucherInbox.postQueued, { ...args, confirm: true })
+    expect(await t.mutation(internal.masters.renameLedger, { from: 'M/s Example Pipes', to: 'M/s Example Pipes Co, Ramgarh' })).toMatchObject({ dryRun: true })
+    expect(await t.mutation(internal.masters.renameLedger, { from: 'M/s Example Pipes', to: 'M/s Example Pipes Co, Ramgarh', confirm: true })).toMatchObject({ renamed: true })
+    const bill = (await t.query(api.bills.get, {}))?.bills[0]
+    expect(bill?.customerName).toBe('M/s Example Pipes Co, Ramgarh')
+  })
+
   it('refuses a date after today and a bill not in the queue', async () => {
     const t = convexTest(schema, modules)
     await books(t)
