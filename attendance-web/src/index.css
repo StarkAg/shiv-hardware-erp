@@ -45,6 +45,19 @@ input, select { font: inherit; color: inherit; border-radius: 0; }
 .todaybtn:disabled { opacity: 1; color: var(--dim); text-decoration: none; }
 
 .banner { margin-bottom: 12px; padding: 10px 12px; background: var(--wait); color: var(--ink); font-weight: 600; text-align: center; }
+.banner.notice { font-size: 18px; line-height: 1.45; }
+
+/* A day still to come: open or shut, in big letters, and the one thing to do. */
+.futurestate { padding: 22px 12px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); text-align: center; }
+.futurebig { font: 800 34px/1.1 var(--sign); text-transform: uppercase; color: var(--safe); }
+.futurestate.shut .futurebig { color: var(--dim); }
+.futuresub { margin-top: 6px; color: var(--dim); font-size: 16px; }
+
+/* The shop notice that pops up on the days it covers. */
+.noticesheet { border-color: var(--wait); }
+.noticeicon { display: flex; justify-content: center; margin-bottom: 8px; color: var(--ink); }
+.noticesheet .sheettitle { text-align: center; }
+.noticetext { margin-top: 12px; padding: 14px 12px; background: var(--wait); color: #0e1318; font-size: 21px; font-weight: 700; line-height: 1.5; text-align: center; }
 
 /* The staff, a row each: the name, then the three marks. */
 .rows { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }

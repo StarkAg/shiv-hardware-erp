@@ -364,3 +364,5 @@ html.ck-root body { background: transparent; }
   .ck .card, .ck .card::before, .ck .card::after, .ck .segb.sel, .ck .tabitem[data-on], .ck-who, .ck-table-row, .ck-chase-ball, .ck-ticker-run, .ck-floods, .ck-count { animation: none; }
   .ck-stamp b::after, .ck-stamp.six::before { display: none; }
 }
+.ck .futurestate { border-top-color: var(--wait); }
+.ck .futurestate:not(.shut) .futurebig { color: var(--print-safe); }

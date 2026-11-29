@@ -19,6 +19,7 @@ import { ThemeSwitch } from './cricket/ThemeSwitch.jsx'
 import { CricketKey, CricketLayer, CricketTabIcon, PointsTable } from './cricket/lazy.jsx'
 import { monthScores } from './cricket/score.js'
 import { monthPay } from './pay.js'
+import { noticeFor } from './notices.js'
 
 const api = anyApi
 const EDIT_PASSWORD = '262003'
@@ -215,7 +216,7 @@ export default function App() {
   useEffect(() => {
     const cache = readCache(MONTH_CACHE_KEY, {})
     setDays(cache[month])
-    if (cache[month] && month !== currentMonth) return // past month cached → skip the read
+    if (cache[month] && month < currentMonth) return // past month cached → skip the read
     let off = false
     convex.query(api.attendance.getMonth, { month }).then((rows) => {
       if (off || !rows) return
@@ -366,6 +367,9 @@ export default function App() {
   }
 
   const loading = days === undefined
+  // The shop notice for today, if there is one, pops up each time the app opens.
+  const [noticeShut, setNoticeShut] = useState(false)
+  const todayNotice = noticeFor(todayKey)
 
   return (
     <WordsProvider on={theme.on}>
@@ -422,6 +426,7 @@ export default function App() {
             cricketEvent('rain')
             setDayAll(dateKey(cursor), marks)
           }}
+          onShopOpen={() => setDayAll(dateKey(cursor), {})}
           onSave={() => {
             const marks = {}
             for (const s of staff) marks[s] = statusFor(cursor, s) || 'P'
@@ -466,6 +471,7 @@ export default function App() {
       {pw.open && (
         <PasswordModal error={pw.error} onSubmit={submitPw} onClose={closePw} />
       )}
+      {todayNotice && !noticeShut && <NoticeModal text={todayNotice.text} onClose={() => setNoticeShut(true)} />}
       {historyOpen && <HistoryModal log={log} onClose={() => setHistoryOpen(false)} />}
       {openingsOpen && <OpeningLogModal openings={openings} onClose={() => setOpeningsOpen(false)} />}
     </div>
@@ -473,15 +479,18 @@ export default function App() {
   )
 }
 
-function DailyView({ cursor, setCursor, staff, statusFor, loading, todayKey, isSaved, editable, unlockThen, onLockAgain, onMark, onAllPresent, onAllClosed, onSave }) {
+function DailyView({ cursor, setCursor, staff, statusFor, loading, todayKey, isSaved, editable, unlockThen, onLockAgain, onMark, onAllPresent, onAllClosed, onShopOpen, onSave }) {
   const step = (n) => {
     const d = new Date(cursor)
     d.setDate(d.getDate() + n)
-    if (dateKey(d) > todayKey) return // no future dates
     setCursor(d)
   }
   const isToday = dateKey(cursor) === todayKey
+  // A day still to come can only be marked Shop closed, ahead of a holiday.
+  const ahead = dateKey(cursor) > todayKey
+  const shut = staff.length > 0 && staff.every((name) => statusFor(cursor, name) === 'C')
   const tue = isTue(cursor)
+  const notice = noticeFor(dateKey(cursor))
   const words = useWords()
 
   const guarded = (fn) => () => { if (editable) fn(); else unlockThen(fn, dateKey(cursor)) }
@@ -496,9 +505,13 @@ function DailyView({ cursor, setCursor, staff, statusFor, loading, todayKey, isS
             {isToday ? 'Today' : 'Go to today'}
           </button>
         </div>
-        <button onClick={() => step(1)} aria-label="Next day" disabled={isToday}>›</button>
+        <button onClick={() => step(1)} aria-label="Next day">›</button>
       </div>
 
+      {notice && <div className="banner notice" lang="hi">{notice.text}</div>}
+      {ahead ? (
+        <FutureDay staff={staff} tue={tue} shut={shut} loading={loading} onClose={onAllClosed} onOpen={onShopOpen} />
+      ) : (<>
       {tue && <div className="banner">Shop closed (Tuesday) — mark only if it was open</div>}
       {!editable && (
         <button className="lockbar" onClick={() => unlockThen(undefined, dateKey(cursor))}>
@@ -551,6 +564,44 @@ function DailyView({ cursor, setCursor, staff, statusFor, loading, todayKey, isS
           <Summary staff={staff} statusFor={statusFor} cursor={cursor} />
         </>
       )}
+      </>)}
+    </div>
+  )
+}
+
+/** A day still to come: the shop is open or shut, and nobody is marked yet. */
+function FutureDay({ staff, tue, shut, loading, onClose, onOpen }) {
+  if (loading) return <div className="muted center">Loading…</div>
+  const closed = shut || tue
+  return (
+    <>
+      <div className={`futurestate ${closed ? 'shut' : ''}`}>
+        <div className="futurebig">{closed ? 'Shop closed' : 'Shop open'}</div>
+        <div className="futuresub">
+          {tue ? 'Tuesday, the weekly day off' : shut ? `All ${staff.length} staff marked Closed` : 'Staff are marked on the day'}
+        </div>
+      </div>
+      {!tue && (
+        shut
+          ? <button className="allbtn ghost" onClick={onOpen}>Shop open after all</button>
+          : <button className="allbtn" onClick={onClose}>Mark shop closed</button>
+      )}
+    </>
+  )
+}
+
+/** The shop notice, when the app is opened on a day it covers. */
+function NoticeModal({ text, onClose }) {
+  return (
+    <div className="modal" onClick={onClose}>
+      <div className="sheet noticesheet" role="alertdialog" aria-labelledby="noticetitle" onClick={(e) => e.stopPropagation()}>
+        <div className="noticeicon"><StoreIcon /></div>
+        <div className="sheettitle" id="noticetitle">Shop notice</div>
+        <div className="noticetext" lang="hi">{text}</div>
+        <div className="sheetbtns">
+          <button className="primbtn" onClick={onClose} autoFocus>OK</button>
+        </div>
+      </div>
     </div>
   )
 }
@@ -993,6 +1044,12 @@ function TabBar({ mode, setMode, cricket }) {
 function HistoryIcon() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5" /><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" /><path d="M12 7v5l4 2" /></svg>
+  )
+}
+
+function StoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l1.5-5h15L21 9" /><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" /><path d="M5 13.5V21h14v-7.5" /><path d="M10 21v-5h4v5" /></svg>
   )
 }
 
