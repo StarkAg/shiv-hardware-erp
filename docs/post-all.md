@@ -60,13 +60,15 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    takes it off the queue; a file a voucher still holds is never deleted.
 
    **Goods with no price** (a challan) are filed as Goods Received (GRN), to be
-   priced when the bill comes: ,
-   against a supplier already in the books.
+   priced when the bill comes, against a supplier already in the books:
+   `"kind":"purchase","amount":0,"goods":[{"description":"…","qty":50,"unit":"Set"}]`
+   in the `postQueued` call.
 
    **An account the reader got wrong** (opened under a misread name, like "Amar
    Hardware, Kuju" for "Amar Handloom, Rmg") is renamed, not moved:
-   ,
-   the same rename as the panel's, which carries the name onto its bills.
+   `npx convex run --prod masters:renameLedger '{"from":"…","to":"…","confirm":true}'`
+   (dry run first, without confirm). It is the same rename as the panel's Edit
+   account, which carries the new name onto the account's bills.
 
    **The register** (the day's handwritten sheet listing purchases, payments and
    amounts on account, dated at the top) is not a voucher: it is not posted. It is
