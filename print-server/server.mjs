@@ -609,7 +609,7 @@ function publicUrlFromRequest(req) {
 // URL the printed guarantee QR encodes: the online card view. `req` is optional
 // (absent for cloud print jobs), in which case only GUARANTEE_PUBLIC_URL applies.
 // When GUARANTEE_PUBLIC_URL is set it is the full path prefix (e.g.
-// https://www.shivhardware.store/Gaurantee) and the number is appended directly.
+// https://www.shivhardwarestore.in/Gaurantee) and the number is appended directly.
 // Otherwise the shop LAN address + the print server's /g/<number> route is used.
 function guaranteeCardUrl(number, req) {
   if (!number) return ''

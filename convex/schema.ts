@@ -223,6 +223,29 @@ export default defineSchema({
     .index('by_created_at', ['createdAt']),
 
   /**
+   * One scan of a guarantee card's QR (convex/guaranteeScans.ts): written by the
+   * QR short link (qr-redirect/middleware.js) and by the shop site's guarantee page
+   * when an older card's QR opens it directly. Link previews and bots are left out.
+   */
+  guaranteeScans: defineTable({
+    cardId: v.id('guaranteeDocuments'),
+    /** The card's localId, which is its id in every device's Guarantee History. */
+    localId: v.string(),
+    number: v.string(),
+    at: v.number(),
+    /** short = the QR short link; site = the shop site's page, opened straight from an older QR. */
+    via: v.union(v.literal('short'), v.literal('site')),
+    /** android | iphone | other */
+    device: v.string(),
+    /** Where the scan came from, as Vercel's edge places it. Never the IP. */
+    city: v.optional(v.string()),
+    region: v.optional(v.string()),
+    country: v.optional(v.string()),
+  })
+    .index('by_card', ['cardId', 'at'])
+    .index('by_at', ['at']),
+
+  /**
    * A customer's claim on a guarantee card, sent from the card's page (the QR).
    * Only someone holding the card's secret can file one; the shop reviews it in
    * the panel and the customer sees its status on the same page.

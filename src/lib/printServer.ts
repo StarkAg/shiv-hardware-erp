@@ -500,7 +500,7 @@ export async function pullGuaranteesFromServer(): Promise<GuaranteeDocument[] | 
 }
 
 /** The hosted Shiv Hardware site's guarantee page — what every printed QR opens. */
-const GUARANTEE_SITE_URL = 'https://www.shivhardware.store/Gaurantee'
+const GUARANTEE_SITE_URL = 'https://www.shivhardwarestore.in/Gaurantee'
 /** The QR short link, printed on every card (qr-redirect/, Vercel project gcvf). */
 export const GUARANTEE_SHORT_URL = 'https://gcvf.vercel.app'
 

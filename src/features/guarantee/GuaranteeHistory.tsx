@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useAction, useConvex } from 'convex/react'
-import { CloudDownload, ExternalLink, Eye, MessageCircle, Pencil, Printer, Trash2, X } from 'lucide-react'
+import { useAction, useConvex, useQuery } from 'convex/react'
+import { CloudDownload, ExternalLink, Eye, MessageCircle, Pencil, Printer, ScanLine, Trash2, X } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../lib/store'
 import { Button, Card, Input, Page, PageHeader } from '../../components/ui'
@@ -12,6 +12,53 @@ import { formatSize } from '../../lib/pricing'
 import { guaranteeOnlineUrl } from '../../lib/printServer'
 import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
+import { useLive } from '../ledger/lib/cache'
+
+const shortDate = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+/**
+ * How often a card's QR has been scanned, and when last (convex/guaranteeScans.ts).
+ * Every row reads the same live query; Convex holds one subscription for them all.
+ */
+function ScanCount({ id }: { id: string }) {
+  const all = useLive(api.guaranteeScans.summary, {}, 'guarantee:scans')
+  const s = all?.[id]
+  if (!s) return <span className="text-muted">—</span>
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap" title={`Scanned ${s.count} time${s.count === 1 ? '' : 's'}, last ${new Date(s.last).toLocaleString('en-GB')}`}>
+      <ScanLine size={14} className="text-muted" />
+      <span className="font-semibold">{s.count}</span>
+      <span className="text-xs text-muted">· {shortDate(s.last)}</span>
+    </span>
+  )
+}
+
+/** Each scan of one card: when, where, on what. */
+function ScanList({ id }: { id: string }) {
+  const scans = useQuery(api.guaranteeScans.forCard, { localId: id })
+  return (
+    <>
+      <h3 className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-muted">Scans{scans?.length ? ` (${scans.length})` : ''}</h3>
+      {scans === undefined ? (
+        <div className="text-xs text-muted">Loading</div>
+      ) : !scans.length ? (
+        <div className="text-xs text-muted">Not scanned yet.</div>
+      ) : (
+        <table className="w-full text-sm">
+          <tbody>
+            {scans.map((x) => (
+              <tr key={x._id} className="border-t border-line first:border-t-0 dark:border-white/10">
+                <td className="py-1 pr-2 whitespace-nowrap">{new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                <td className="py-1 pr-2">{[x.city, x.region].filter(Boolean).join(', ') || '—'}</td>
+                <td className="py-1 text-right capitalize text-muted">{x.device === 'iphone' ? 'iPhone' : x.device}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  )
+}
 
 /**
  * Show = look at a saved card, nothing to change. The card face as it prints
@@ -93,6 +140,7 @@ function ShowGuaranteeModal({ doc, onClose }: { doc: GuaranteeDocument; onClose:
               </Button>
               {!doc.token && <span className="text-xs text-danger">No QR secret saved — this card won't open online.</span>}
             </div>
+            {Boolean(import.meta.env.VITE_CONVEX_URL) && <ScanList id={doc.id} />}
           </div>
         </div>
       </div>
@@ -300,7 +348,10 @@ export function GuaranteeHistory() {
                 {x.customer?.name || '—'}
                 {x.customer?.mobile && <span className="text-muted"> · {x.customer.mobile}</span>}
               </div>
-              <div className="mt-0.5 text-xs text-muted">{itemSummary(x)}</div>
+              <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
+                <span>{itemSummary(x)}</span>
+                {convexReady && <ScanCount id={x.id} />}
+              </div>
               <div className="mt-2 flex flex-wrap gap-1 border-t border-line pt-2 dark:border-white/10">{actionsFor(x, true)}</div>
             </Card>
           ))}
@@ -315,6 +366,7 @@ export function GuaranteeHistory() {
                 <th className="px-4 py-2">Date</th>
                 <th className="px-4 py-2">Customer</th>
                 <th className="px-4 py-2">Products</th>
+                {convexReady && <th className="px-4 py-2">Scans</th>}
                 <th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -328,6 +380,7 @@ export function GuaranteeHistory() {
                     <div className="text-xs text-muted">{x.customer?.mobile}</div>
                   </td>
                   <td className="px-4 py-2">{itemSummary(x)}</td>
+                  {convexReady && <td className="px-4 py-2"><ScanCount id={x.id} /></td>}
                   <td className="px-4 py-2">
                     <div className="flex justify-end gap-1">{actionsFor(x, false)}</div>
                   </td>
@@ -335,7 +388,7 @@ export function GuaranteeHistory() {
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={convexReady ? 6 : 5} className="px-4 py-8 text-center text-muted">
                     No guarantee cards yet.
                   </td>
                 </tr>

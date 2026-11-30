@@ -69,7 +69,7 @@ const CFG = {
   cloudKey: appEnv.VITE_CLOUD_API_KEY || '',
   // This PC's server key from the trusted-device list (convex/devices.ts).
   deviceToken: appEnv.SHIV_DEVICE_TOKEN || '',
-  site: (psEnv.GUARANTEE_PUBLIC_URL || appEnv.VITE_GUARANTEE_PUBLIC_URL || 'https://www.shivhardware.store/Gaurantee').replace(/\/+$/, ''),
+  site: (psEnv.GUARANTEE_PUBLIC_URL || appEnv.VITE_GUARANTEE_PUBLIC_URL || 'https://www.shivhardwarestore.in/Gaurantee').replace(/\/+$/, ''),
   // The short link (qr-redirect/) printed on every card: <short>/<number>/<token>.
   short: (psEnv.GUARANTEE_SHORT_URL ?? appEnv.VITE_GUARANTEE_SHORT_URL ?? 'https://gcvf.vercel.app').replace(/\/+$/, ''),
   printer: printerArg || psEnv.COLOR_PRINTER || 'EPSON L8050 Series',
