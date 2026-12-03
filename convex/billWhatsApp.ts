@@ -110,9 +110,11 @@ export const due = query({
     // A person may choose one waiting bill to go now without enabling the
     // automatic sender. The request lives in the same one-row-per-voucher log
     // that records an actual send, so every device and the service see it.
-    const requested = new Set((await ctx.db.query('billWhatsApp').collect())
-      .filter((row) => row.status === 'requested')
-      .map((row) => String(row.voucherId)))
+    const requests = (await ctx.db.query('billWhatsApp').collect()).filter((row) => row.status === 'requested')
+    const requested = new Set(requests.map((row) => String(row.voucherId)))
+    // One asked for ahead of time waits for its hour (the service asks again
+    // every half minute, so no computer in the shop has to be on for it).
+    const ready = requests.filter((row) => (row.notBefore ?? 0) <= Date.now())
     // Quotations asked for by hand go first, in the order they were asked.
     const quoteAsks = (await ctx.db.query('quoteWhatsApp').collect())
       .filter((row) => row.status === 'requested')
@@ -149,7 +151,7 @@ export const due = query({
     // Asked for by hand: looked up one by one, so a sale from before the
     // sending was switched on can go too, and a receipt (Older bills on the
     // panel's page).
-    const asked = (await Promise.all([...requested].map((id) => ctx.db.get(id as Id<'vouchers'>))))
+    const asked = (await Promise.all(ready.map((row) => ctx.db.get(row.voucherId))))
       .filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? ''))
       .sort((a, b) => a.createdAt - b.createdAt)
     // The automatic queue: only sales made after it was switched on, read by when
@@ -306,6 +308,7 @@ export const queue = query({
           tries: done?.attempts ?? 0,
           lastError: done?.status === 'failed' ? done.reason ?? '' : '',
           requested: done?.status === 'requested',
+          notBefore: done?.status === 'requested' ? done.notBefore ?? null : null,
         })
       }
     }
@@ -387,8 +390,8 @@ export const sendAgain = mutation({
  * WhatsApp bills. The linked service picks this request up immediately.
  */
 export const requestNow = mutation({
-  args: { voucherId: v.id('vouchers'), phone: v.optional(v.string()), newNumber: v.optional(v.boolean()) },
-  handler: async (ctx, { voucherId, phone, newNumber }) => {
+  args: { voucherId: v.id('vouchers'), phone: v.optional(v.string()), newNumber: v.optional(v.boolean()), notBefore: v.optional(v.number()) },
+  handler: async (ctx, { voucherId, phone, newNumber, notBefore }) => {
     // Any sale or receipt, however old: a person asked for this one. Only the
     // automatic sender is held to the sales made after it was switched on.
     const voucher = await ctx.db.get(voucherId)
@@ -407,7 +410,7 @@ export const requestNow = mutation({
     if (row?.status === 'requested') throw new Error('This bill is already being sent.')
     // A bill already sent goes again only when asked: an older bill picked
     // from its party's list is asked for on purpose, so the earlier row gives way.
-    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, ...(shared ? { requestedPhone } : {}) }
+    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, ...(shared ? { requestedPhone } : {}) }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
   },

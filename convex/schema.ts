@@ -880,6 +880,8 @@ export default defineSchema({
     // The counter said this is a number the owner has not written to yet: the
     // smile, folded hands and visiting card go before the bill.
     greet: v.optional(v.boolean()),
+    // Asked for ahead of time: not sent before this moment.
+    notBefore: v.optional(v.number()),
     attempts: v.number(),
     at: v.number(),
   })

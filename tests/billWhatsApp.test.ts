@@ -137,6 +137,19 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     expect((await t.query(api.billWhatsApp.older, { partyLedgerId: sanjay })).find((o) => o.voucherId === receipt)).toMatchObject({ label: 'RCT-0193', kind: 'Receipt', hasPicture: true })
     await t.mutation(api.billWhatsApp.requestNow, { voucherId: receipt })
     expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items.map((x) => [x.label, x.kind])).toEqual([['RCT-0193', 'Receipt']])
+    // Asked for ahead of time: it waits for its hour, then goes, greeted if asked.
+    const timed = await voucher(sale, sanjay, 49, now - 20 * MIN, { attachments: [await photo()] })
+    await t.mutation(api.billWhatsApp.record, { voucherId: receipt, status: 'sent' })
+    await t.mutation(api.billWhatsApp.requestNow, { voucherId: timed, newNumber: true, notBefore: Date.now() + 60 * MIN })
+    expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items).toEqual([])
+    expect((await t.query(api.billWhatsApp.queue, {})).waiting.find((w) => w.voucherId === timed)).toMatchObject({ requested: true, notBefore: expect.any(Number) })
+    // Nor does switching the automatic sender on send it early.
+    await t.run(async (ctx) => { await ctx.db.patch((await ctx.db.query('settings').first())!._id, { billWhatsAppOn: true, billWhatsAppFrom: now - 90 * MIN }) })
+    expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items.map((x) => x.voucherId)).not.toContain(timed)
+    await t.mutation(api.billWhatsApp.setOn, { on: false })
+    await t.mutation(api.billWhatsApp.sendAgain, { voucherId: timed })
+    await t.mutation(api.billWhatsApp.requestNow, { voucherId: timed, newNumber: true, notBefore: Date.now() - MIN })
+    expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items.map((x) => [x.label, x.newChat])).toEqual([['SAL-0049', true]])
     // A purchase is never sendable, old or new.
     const bought = await voucher(purchase, supplier, 8, now - 90 * MIN)
     await expect(t.mutation(api.billWhatsApp.requestNow, { voucherId: bought })).rejects.toThrow('bill or receipt')

@@ -43,6 +43,8 @@ function byDay<T extends { savedAt: number }>(waiting: T[], now = Date.now()) {
   if (older.length) lists.push({ title: lists.length ? 'To send: older' : 'To send', bills: older })
   return lists.length ? lists : [{ title: 'To send', bills: waiting }]
 }
+/** When a bill asked for ahead of time goes, India time. */
+const sendTime = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
 const rupees = (n: number | null) => (n == null ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`)
 const STATUS: Record<string, string> = { sent: 'Sent', skipped: 'Not sent', failed: 'Failed' }
 
@@ -396,6 +398,7 @@ export function WhatsAppBills() {
                     <td className="ref" data-label="Saved">{when(w.savedAt)}</td>
                     <td data-label="Waiting">
                       {w.held ? <span className="warn">{w.held}</span>
+                        : w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
                         : w.requested ? (open ? <span className="credit">Sending now</span> : <span className="warn">Goes at 9 am</span>)
                         : w.tries ? <span className="warn">Trying again ({w.tries} of 3): {w.lastError}</span>
                         : !queue.on ? 'Sending is off'
