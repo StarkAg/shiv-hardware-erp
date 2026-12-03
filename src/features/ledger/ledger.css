@@ -1557,6 +1557,7 @@ to{transform: scale(1); color: #fff}}
    customer's name and number never wrap into the next button. */
 .ledger-root .sendto-choices{display: flex; flex-direction: column; gap: 8px; margin-top: 14px;}
 .ledger-root .sendto-choices .btn{justify-content: center; width: 100%; overflow-wrap: anywhere;}
+.ledger-root .sendbills-bar{width: 100%; height: 10px; accent-color: var(--brass);}
 
 /* Day Book checking marks: a dot at the head of each line, one click per colour. */
 .ledger-root .ledger th.w-mark, .ledger-root .ledger td.w-mark { width: 34px; padding-left: 8px; padding-right: 0; }

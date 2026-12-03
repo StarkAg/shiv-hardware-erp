@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronLeft, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { ChevronLeft, Images, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
 import { shareFile } from '../../../lib/shareImage'
 import { sendWhatsAppDocument } from '../../../lib/printServer'
 import { statementPdf } from '../lib/pdf'
@@ -7,6 +7,8 @@ import { WhatsAppSent } from '../../../components/WhatsAppSent'
 import { useStore } from '../../../lib/store'
 import { toast } from '../../../components/Toast'
 import VoucherBillPreview from './VoucherBillPreview'
+import SendBillsDialog from './SendBillsDialog'
+import { isRunning, sendBillsJob } from '../lib/sendBills'
 import { photoStrip } from './BillViewer'
 import { billFor as findBill } from '../lib/billFor'
 import { recentLines } from '../lib/recent'
@@ -140,6 +142,10 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
    */
   const [sharing, setSharing] = useState('');
   const [choosing, setChoosing] = useState(false);
+  // The bills as JPGs to a number that is asked for. One sending at a time for
+  // the whole panel, so this button shows it on whichever account is open.
+  const [sendingBills, setSendingBills] = useState(false);
+  const billsJob = useSyncExternalStore(sendBillsJob.subscribe, sendBillsJob.get);
   const settle = (state) => { setSharing(state); setTimeout(() => setSharing(''), 4000); };
   const photoCount = [...(data?.rows ?? []), ...(data?.pending ?? [])]
     .reduce((n, r) => n + (r.attachmentUrls?.length ?? 0), 0);
@@ -436,6 +442,19 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                 : sharing === 'saved' ? 'Saved to Downloads'
                 : 'WhatsApp PDF'}
             </button>
+            <button
+              className="btn ghost"
+              onClick={() => setSendingBills(true)}
+              disabled={!data}
+              title="Send this account's bills to a WhatsApp number, one JPG at a time"
+            >
+              <Images size={16} aria-hidden="true" />
+              {billsJob?.phase === 'preparing' ? `Preparing ${billsJob.done} of ${billsJob.of}`
+                : isRunning(billsJob) ? `Sent ${billsJob.done} of ${billsJob.of}`
+                : billsJob?.phase === 'sent' ? 'Bills sent'
+                : billsJob ? 'Not all sent'
+                : 'Send bills'}
+            </button>
             {/* No Delete here: an account is removed only from the backend
                 (masters:removeLedger), by the owner's decision of 27 Nov 2026. */}
           </div>
@@ -468,6 +487,16 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
             </div>
           </div>
         </div>
+      )}
+
+      {sendingBills && account && (
+        <SendBillsDialog
+          ledgerId={ledgerId}
+          data={data}
+          bills={bills}
+          job={billsJob}
+          onClose={() => setSendingBills(false)}
+        />
       )}
 
       <div className="toolbar">
