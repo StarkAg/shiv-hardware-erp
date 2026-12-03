@@ -1,6 +1,7 @@
 /**
- * An account's bills into one WhatsApp chat, each page a JPG, oldest bill
- * first, ten seconds apart ("Send bills" on the party page, lib beside
+ * An account's bills into one WhatsApp chat, one JPG a bill, oldest first, ten
+ * seconds apart. A bill's pages are laid one under another on its one picture,
+ * as the Bill Shooter does it ("Send bills" on the party page:
  * SendBillsDialog). They go from the Shop number, as WhatsApp PDF does.
  *
  * Only photos that were taken of a bill go. A computer-made bill never does
@@ -9,11 +10,16 @@
  * open stops it with nothing half sent.
  */
 import { isPdfAttachment } from '../../../lib/attachments';
+import { SHEET, layout } from '../../../../billshoot-web/src/crop.js';
 
 export const GAP_MS = 10_000;
 
 /** Long side of a picture sent, in pixels: handwriting still reads, and it uploads quickly. */
 const MAX_SIDE = 2400;
+
+/** The most a joined picture is drawn at, and weighs: as billshoot-web/src/pipeline.js. */
+const MAX_PIXELS = 14e6;
+const MAX_BYTES = 9e6;
 
 /** Money papers: sent only when "Receipts too" is ticked. */
 const MONEY = new Set(['Receipt', 'Payment', 'Refund', 'Advance', 'Contra', 'Journal', 'Discount', 'Expense']);
@@ -55,9 +61,9 @@ export function billsToSend(data, { receipts = false } = {}) {
 
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-const toJpeg = (canvas) =>
+const toJpeg = (canvas, quality = 0.9) =>
   new Promise((done, fail) =>
-    canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('could not make the JPG'))), 'image/jpeg', 0.9)
+    canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('could not make the JPG'))), 'image/jpeg', quality)
   );
 
 async function photoJpeg(url) {
@@ -76,7 +82,34 @@ async function photoJpeg(url) {
   return toJpeg(canvas);
 }
 
-/** Every bill's pages as JPGs, in order. */
+/**
+ * A bill's pages one under another on one JPG, all at the widest one's width.
+ * A single page goes as it is.
+ */
+async function onePicture(blobs) {
+  if (blobs.length === 1) return blobs[0];
+  const shots = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
+  const column = Math.max(...shots.map((shot) => shot.width));
+  const plan = layout(shots.map((shot) => ({ w: shot.width, h: shot.height })), { ...SHEET, column });
+  const s = Math.min(1, Math.sqrt(MAX_PIXELS / (plan.width * plan.height)));
+  const canvas = canvasOf(Math.round(plan.width * s), Math.round(plan.height * s));
+  const context = canvas.getContext('2d');
+  context.fillStyle = SHEET.background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
+  shots.forEach((shot, i) => {
+    const at = plan.spots[i];
+    context.drawImage(shot, at.x * s, at.y * s, at.w * s, at.h * s);
+    shot.close();
+  });
+  for (const quality of [0.88, 0.8, 0.7]) {
+    const blob = await toJpeg(canvas, quality);
+    if (blob.size <= MAX_BYTES) return blob;
+  }
+  return toJpeg(canvas, 0.6);
+}
+
+/** Every bill as its one JPG, in order. */
 async function pagesOf(entries, onDone, stopped) {
   const pages = [];
   for (const [i, entry] of entries.entries()) {
@@ -84,11 +117,7 @@ async function pagesOf(entries, onDone, stopped) {
     try {
       const blobs = [];
       for (const shot of entry.shots) blobs.push(await photoJpeg(shot.url));
-      blobs.forEach((blob, n) => pages.push({
-        blob,
-        label: entry.label,
-        name: `${entry.label}${blobs.length > 1 ? `-${n + 1}` : ''}.jpg`,
-      }));
+      pages.push({ blob: await onePicture(blobs), label: entry.label, name: `${entry.label}.jpg` });
     } catch (err) {
       throw new Error(`${entry.label}: ${err?.message ?? err}`);
     }
