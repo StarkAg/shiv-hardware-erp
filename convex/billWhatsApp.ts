@@ -152,10 +152,10 @@ export const due = query({
     const asked = (await Promise.all([...requested].map((id) => ctx.db.get(id as Id<'vouchers'>))))
       .filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? ''))
       .sort((a, b) => a.createdAt - b.createdAt)
-    // The automatic queue: only sales made after it was switched on. A bill's
-    // date can be set back a day or two from when it was typed.
+    // The automatic queue: only sales made after it was switched on, read by when
+    // they were typed: a slip can carry a date weeks old.
     const automatic = on && from ? (
-      await ctx.db.query('vouchers').withIndex('by_date', (q) => q.gte('date', from - 7 * DAY)).collect()
+      await ctx.db.query('vouchers').withIndex('by_creation_time', (q) => q.gte('_creationTime', from - DAY)).collect()
     ).filter((vch) => vch.typeId === sale._id && vch.createdAt >= from &&
       !requested.has(String(vch._id)) && Math.max(vch.createdAt, vch.updatedAt) <= before)
       .sort((a, b) => a.createdAt - b.createdAt) : []
@@ -275,7 +275,7 @@ export const queue = query({
     const waiting = []
     if (sale) {
       const recent = from ? (
-        await ctx.db.query('vouchers').withIndex('by_date', (q) => q.gte('date', from - 7 * DAY)).collect()
+        await ctx.db.query('vouchers').withIndex('by_creation_time', (q) => q.gte('_creationTime', from - DAY)).collect()
       ).filter((vch) => vch.typeId === sale._id && vch.createdAt >= from) : []
       // An older bill asked for by hand waits here too until it has gone.
       const seen = new Set(recent.map((vch) => String(vch._id)))

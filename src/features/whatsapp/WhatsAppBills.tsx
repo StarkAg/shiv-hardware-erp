@@ -23,6 +23,26 @@ const inHours = (hours: number[] = [9, 21]) => {
   const hour = new Date(Date.now() + 19_800_000).getUTCHours()
   return hour >= hours[0] && hour < hours[1]
 }
+const IST = 19_800_000
+const DAY = 86_400_000
+/** The India day a moment falls on, counted from 1970. */
+const indiaDay = (ms: number) => Math.floor((ms + IST) / DAY)
+/** The bills saved today and the two days before keep a list of their own, a day each. */
+const FRESH_DAYS = 3
+
+/** The waiting bills in the lists they are shown in: each fresh day, then all the older ones. */
+function byDay<T extends { savedAt: number }>(waiting: T[], now = Date.now()) {
+  const today = indiaDay(now)
+  const lists: { title: string; bills: T[] }[] = []
+  for (let back = 0; back < FRESH_DAYS; back++) {
+    const bills = waiting.filter((w) => (back ? indiaDay(w.savedAt) === today - back : indiaDay(w.savedAt) >= today))
+    const date = new Date((today - back) * DAY).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+    if (bills.length) lists.push({ title: `To send: saved ${back === 0 ? 'today, ' : back === 1 ? 'yesterday, ' : ''}${date}`, bills })
+  }
+  const older = waiting.filter((w) => indiaDay(w.savedAt) <= today - FRESH_DAYS)
+  if (older.length) lists.push({ title: lists.length ? 'To send: older' : 'To send', bills: older })
+  return lists.length ? lists : [{ title: 'To send', bills: waiting }]
+}
 const rupees = (n: number | null) => (n == null ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`)
 const STATUS: Record<string, string> = { sent: 'Sent', skipped: 'Not sent', failed: 'Failed' }
 
@@ -361,13 +381,14 @@ export function WhatsAppBills() {
         </div>
         {error && <p className="error" role="alert">{error}</p>}
 
-        <h2 className="sectiontitle">To send</h2>
-        {queue === undefined ? <TableSkeleton cols={6} rows={3} wide={1} /> : (
+        {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : byDay(queue.waiting).map((list) => (
+          <Fragment key={list.title}>
+          <h2 className="sectiontitle">{list.title} ({list.bills.length})</h2>
           <div className="table-wrap"><div className="scroller">
             <table className="ledger">
               <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>Saved</th><th>Waiting</th><th className="w-acts" /></tr></thead>
               <tbody>
-                {queue.waiting.map((w) => (
+                {list.bills.map((w) => (
                   <tr key={w.voucherId} className={w.held ? 'unpriced' : undefined}>
                     <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/voucher/${w.voucherId}`} title={`Open ${w.label}`}>{w.label}</Link></td>
                     <td className="particulars" data-label="Party"><Link className="link plain" to={`/ledger/customers/${w.partyLedgerId}`} title={`Open ${w.name}'s ledger`}>{w.name}</Link><div className="ref">{w.needsRecipient ? 'Ask for WhatsApp number when sending' : w.phone || 'No phone'}</div></td>
@@ -400,11 +421,12 @@ export function WhatsAppBills() {
                     </td>
                   </tr>
                 ))}
-                {queue.waiting.length === 0 && <tr><td colSpan={6} className="particulars">Nothing waiting.</td></tr>}
+                {list.bills.length === 0 && <tr><td colSpan={6} className="particulars">Nothing waiting.</td></tr>}
               </tbody>
             </table>
           </div></div>
-        )}
+          </Fragment>
+        ))}
 
         <Quotations linked={linked} open={open} onError={setError} />
 
