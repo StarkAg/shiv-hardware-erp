@@ -20,29 +20,9 @@ import { defineRailway, project, service, volume } from "railway/iac";
 export default defineRailway(() => {
   const alerts = { usage: { "100": {}, "80": {}, "95": {} } };
   const disk = { alerts, allowOnlineResize: true, region: "europe-west4-drams3a", sizeMB: 5000 };
-  const convexBackupsVolume = volume("convex-backups-volume", disk);
   const whatsappBillsVolume = volume("whatsapp-bills-volume", disk);
-  const backupsVolume = volume("backups-volume", disk);
   const whatsappRemindersVolume = volume("whatsapp-reminders-volume", disk);
   const whatsappBridgeVolume = volume("whatsapp-bridge-volume", disk);
-
-  // backup-job/: the nightly backups, always running (`serve`).
-  const backups = service("backups", {
-    build: { builder: "NIXPACKS", buildEnvironment: "V3" },
-    start: "node backup.mjs serve",
-    deploy: { restartPolicyType: "ALWAYS" },
-    replicas: { "europe-west4-drams3a": 1 },
-    volumeMounts: { "/data": backupsVolume },
-  });
-
-  // team-backup-job/: the Convex team backup, once a night at 21:30 UTC (3 am India).
-  const convexBackups = service("convex-backups", {
-    build: { builder: "NIXPACKS", buildEnvironment: "V3" },
-    start: "node backup.mjs run",
-    deploy: { cronSchedule: "30 21 * * *", restartPolicyType: "NEVER" },
-    replicas: { "europe-west4-drams3a": 1 },
-    volumeMounts: { "/data": convexBackupsVolume },
-  });
 
   // bis-lookup/: asleep when idle, in Asia, near the BIS site.
   const bisLookup = service("bis-lookup", {
@@ -101,8 +81,8 @@ export default defineRailway(() => {
   return project("shiv-hardware", {
     variables: { managed: false },
     resources: [
-      backups, convexBackups, bisLookup, whatsappBills, whatsappReminders, cloudApi, shivPanel, whatsappBridge,
-      convexBackupsVolume, whatsappBillsVolume, backupsVolume, whatsappRemindersVolume, whatsappBridgeVolume,
+      bisLookup, whatsappBills, whatsappReminders, cloudApi, shivPanel, whatsappBridge,
+      whatsappBillsVolume, whatsappRemindersVolume, whatsappBridgeVolume,
     ],
   });
 });

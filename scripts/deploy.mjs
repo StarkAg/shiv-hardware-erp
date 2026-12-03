@@ -54,9 +54,7 @@ const site = (id, dir, project, domain, label) => ({ id, kind: 'vercel', dir, pr
 const TARGETS = [
   { id: 'convex', kind: 'convex', label: 'Convex (cloud database + functions)', paths: ['convex'] },
   { id: 'cloud-api', kind: 'railway', service: 'cloud-api', upload: '.', label: 'Cloud API (Railway)', paths: ['cloud-api'] },
-  { id: 'backups', kind: 'railway', service: 'backups', upload: 'backup-job', label: 'Nightly backups (Railway)', paths: ['backup-job'] },
   { id: 'bis', kind: 'railway', service: 'bis-lookup', upload: 'bis-lookup', label: 'BIS lookup (Railway)', paths: ['bis-lookup'] },
-  { id: 'team-backups', kind: 'railway', service: 'convex-backups', upload: 'team-backup-job', label: 'Convex team backups (Railway)', paths: ['team-backup-job'] },
   // Sale bills to the customer's WhatsApp, from the owner's own WhatsApp. It
   // draws a typed bill with the shop PC's template, so that and the
   // letterhead go up beside it (`stage`).
