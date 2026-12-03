@@ -280,7 +280,7 @@ async function autoReply(msg) {
 /* ── the WhatsApp link ───────────────────────────────────────────────────── */
 async function startWhatsApp() {
   const baileys = await import('@whiskeysockets/baileys')
-  const { makeWASocket, DisconnectReason, makeCacheableSignalKeyStore, fetchLatestBaileysVersion, downloadMediaMessage } = baileys
+  const { makeWASocket, DisconnectReason, makeCacheableSignalKeyStore, fetchLatestBaileysVersion, fetchLatestWaWebVersion, downloadMediaMessage } = baileys
   const qrcode = await import('qrcode')
   await mkdir(DATA_DIR, { recursive: true })
   // The login in AUTH_DIR/session.db (auth-store.mjs), taken over from the old files.
@@ -334,8 +334,12 @@ async function startWhatsApp() {
         if (sock === s) sock = null
         const code = lastDisconnect?.error?.output?.statusCode
         state.status = code === DisconnectReason.loggedOut ? 'logged_out' : 'reconnecting'
-        if (!version && (code === 405 || /connection failure/i.test(String(lastDisconnect?.error?.message)))) {
-          version = (await fetchLatestBaileysVersion().catch(() => null))?.version ?? null
+        // WhatsApp refused the client version: the newest is asked for at every
+        // refusal. Asked only once, it went stale and the 405s never ended (1 Dec 2026).
+        if (code === 405 || /connection failure/i.test(String(lastDisconnect?.error?.message))) {
+          const web = await fetchLatestWaWebVersion().catch(() => null)
+          const latest = web?.isLatest ? web : await fetchLatestBaileysVersion().catch(() => null)
+          if (latest?.isLatest) version = latest.version
         }
         log(`[whatsapp] closed code=${code}`)
         if (state.status !== 'logged_out') {
