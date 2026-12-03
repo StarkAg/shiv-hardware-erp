@@ -8,17 +8,17 @@ import {
 const about = (seconds) => (seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} min`);
 
 /**
- * "Send bills": asks for a WhatsApp number and sends it this account's bills
- * as JPGs, oldest first, ten seconds apart. Open while one is going, it shows
+ * "Send bills": asks for a WhatsApp number and sends it the photos of this
+ * account's bills as JPGs, oldest first, ten seconds apart. Open while one is going, it shows
  * how far it has got instead.
  */
-export default function SendBillsDialog({ ledgerId, data, bills, job, onClose }) {
+export default function SendBillsDialog({ ledgerId, data, job, onClose }) {
   const account = data?.account;
   const [number, setNumber] = useState('');
   const [receipts, setReceipts] = useState(false);
   const [error, setError] = useState('');
-  const entries = billsToSend(data, bills, { receipts });
-  const pictures = entries.reduce((n, e) => n + Math.max(1, e.shots.length), 0);
+  const entries = billsToSend(data, { receipts });
+  const pictures = entries.reduce((n, e) => n + e.shots.length, 0);
   const own = mobileOf(account?.phone);
 
   const submit = (e) => {
@@ -76,8 +76,8 @@ export default function SendBillsDialog({ ledgerId, data, bills, job, onClose })
         <h2>Send bills</h2>
         <p className="note">
           {entries.length
-            ? `${entries.length} ${entries.length === 1 ? 'bill' : 'bills'} of ${account?.name}, as JPG, oldest first, ${GAP_MS / 1000} seconds apart. About ${about(Math.max(5, pictures * (GAP_MS / 1000 + 3) - GAP_MS / 1000))}.`
-            : `${account?.name} has no bills to send.`}
+            ? `${entries.length} ${entries.length === 1 ? 'bill' : 'bills'} of ${account?.name}, ${pictures} ${pictures === 1 ? 'photo' : 'photos'} as JPG, oldest first, ${GAP_MS / 1000} seconds apart. About ${about(Math.max(5, pictures * (GAP_MS / 1000 + 3) - GAP_MS / 1000))}.`
+            : `${account?.name} has no bill photos to send.`}
         </p>
         <label>
           WhatsApp number

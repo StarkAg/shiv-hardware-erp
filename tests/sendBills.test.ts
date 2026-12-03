@@ -12,20 +12,18 @@ describe('the bills sent to a number', () => {
       pending: [{ _id: 's2', date: 3, vchType: 'Sale', vchLabel: 's2', attachmentUrls: [photo('b')] }],
       received: [row('g', 4, 'Goods Received', [photo('g')])],
     }
-    const got = billsToSend(data, [])
+    const got = billsToSend(data)
     expect(got.map((e: any) => [e.label, e.shots.map((s: any) => s.storageId)])).toEqual([['s1', ['a']], ['s2', ['b']], ['s3', ['c']]])
-    const all = billsToSend(data, [], { receipts: true })
+    const all = billsToSend(data, { receipts: true })
     expect(all.flatMap((e: any) => e.shots.map((s: any) => s.storageId))).toEqual(['a', 'slip', 'r', 'b', 'c'])
   })
   test('a sale paid on the spot, and a photo on two vouchers, go once', () => {
     const data = { rows: [row('s1', 1, 'Sale', [photo('a')], { side: 'Dr' }), row('s1', 1, 'Sale', [photo('a')], { side: 'Cr' }), row('s2', 2, 'Sale', [photo('a')])] }
-    expect(billsToSend(data, []).map((e: any) => e.id)).toEqual(['s1'])
+    expect(billsToSend(data).map((e: any) => e.id)).toEqual(['s1'])
   })
-  test('a typed bill with no photo is drawn; one with nothing is left out', () => {
-    const bill = { id: 'b1', voucherId: 's1' }
-    const got = billsToSend({ rows: [row('s1', 1, 'Sale'), row('s2', 2, 'Sale')] }, [bill])
-    expect(got).toHaveLength(1)
-    expect(got[0].bill).toBe(bill)
+  test('only photos: a computer-made bill and a PDF are left out', () => {
+    const data = { rows: [row('s1', 1, 'Sale', [], { refNo: 'BILL-546' }), row('s2', 2, 'Sale', [{ ...photo('p'), contentType: 'application/pdf' }]), row('s3', 3, 'Sale', [photo('a')])] }
+    expect(billsToSend(data).map((e: any) => e.id)).toEqual(['s3'])
   })
   test('the number as it may be typed', () => {
     for (const typed of ['79790 70317', '+91 79790-70317', '079790 70317']) expect(mobileOf(typed)).toBe('7979070317')

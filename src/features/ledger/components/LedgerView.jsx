@@ -446,7 +446,7 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
               className="btn ghost"
               onClick={() => setSendingBills(true)}
               disabled={!data}
-              title="Send this account's bills to a WhatsApp number, one JPG at a time"
+              title="Send the photos of this account's bills to a WhatsApp number, one JPG at a time"
             >
               <Images size={16} aria-hidden="true" />
               {billsJob?.phase === 'preparing' ? `Preparing ${billsJob.done} of ${billsJob.of}`
@@ -493,7 +493,6 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
         <SendBillsDialog
           ledgerId={ledgerId}
           data={data}
-          bills={bills}
           job={billsJob}
           onClose={() => setSendingBills(false)}
         />
