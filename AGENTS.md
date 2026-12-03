@@ -46,5 +46,8 @@ copy of the tool there).
 - Which WhatsApp number sends what: `docs/whatsapp-numbers.md`.
 - When the owner says "post all": post every bill in the voucher queue into the books,
   carefully, one at a time, looking at each photo first, as `docs/post-all.md` lays out.
+- Any job that runs longer than about a minute or goes through many items (posting bills,
+  backups, imports, deploys): always open a live progress page for it in the browser pane as
+  it starts, without being asked. How: `docs/live-progress.md` (`scripts/live-progress.mjs`).
 - When a confusion gets solved, write the answer into a `.md` in `docs/` and commit
   it, without being asked.
