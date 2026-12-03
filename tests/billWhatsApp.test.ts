@@ -38,32 +38,47 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     await voucher(sale, nophone, 42, at(2 * MIN), { attachments: [await photo()] })
     await voucher(purchase, supplier, 7, at(3 * MIN), { attachments: [await photo()] })
     await voucher(sale, sanjay, 43, at(4 * MIN), { status: 'pending', amount: undefined, attachments: [await photo()] })
-    // Typed in the panel, no photo: it goes as the printed bill.
-    const typed = await voucher(sale, sanjay, 44, at(5 * MIN))
-    await t.run((ctx) => ctx.db.insert('bills', { billId: 'b44', number: '44', updatedAt: at(5 * MIN), bill: { voucherId: typed, number: '44', total: 4500 } }))
+    const last = await voucher(sale, sanjay, 44, at(5 * MIN), { attachments: [await photo()] })
+    // Typed in the panel with no photo, or only a PDF: computer-made, never sent.
+    const typed = await voucher(sale, sanjay, 47, at(5 * MIN))
+    const pdfFile = await t.run(async (ctx) => {
+      const id = await ctx.storage.store(new Blob(['pdf'], { type: 'application/pdf' }))
+      // convex-test does not keep a stored file's type.
+      await ctx.db.patch(id as never, { contentType: 'application/pdf' } as never)
+      return id
+    })
+    const pdf = await voucher(sale, sanjay, 48, at(5 * MIN), { attachments: [pdfFile] })
+    await t.run((ctx) => ctx.db.insert('bills', { billId: 'b47', number: '47', updatedAt: at(5 * MIN), bill: { voucherId: typed, number: '47', total: 4500 } }))
 
     // Not yet rested: a bill saved a moment ago waits.
     expect((await t.query(api.billWhatsApp.due, { before: at(30 * 1000) })).items).toEqual([])
-    // Rested: only the final sales to a customer with a phone, the oldest first.
+    // Rested: the sales to a customer with a phone, priced or not, the oldest first.
     let due = await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })
     expect(due.items.map((i) => [i.label, i.name, i.photos.length, i.bill ? 'printed' : 'photo'])).toEqual([
       ['SAL-0041', 'Sanjay Mahto Ji', 1, 'photo'],
-      ['SAL-0044', 'Sanjay Mahto Ji', 0, 'printed'],
+      ['SAL-0043', 'Sanjay Mahto Ji', 1, 'photo'],
+      ['SAL-0044', 'Sanjay Mahto Ji', 1, 'photo'],
     ])
     expect(due.items.map((i) => i.voucherId)).not.toContain(before)
     // The automatic sender never greets: only a Send now ticked New number does.
     expect(due.items.every((i) => !i.newChat)).toBe(true)
 
+    // Nor by hand: a bill with no photo is refused, and there is nothing to see.
+    for (const id of [typed, pdf]) await expect(t.mutation(api.billWhatsApp.requestNow, { voucherId: id })).rejects.toThrow('no photo')
+    expect(await t.query(api.billWhatsApp.preview, { voucherId: typed })).toEqual({ photos: [] })
+    const unpriced = (await t.query(api.billWhatsApp.queue, {})).waiting.find((w) => w.label === 'SAL-0043')!
+    await t.mutation(api.billWhatsApp.markSent, { voucherId: unpriced.voucherId })
+
     // Sent once. A failure is tried again, three times in all.
     await t.mutation(api.billWhatsApp.record, { voucherId: withPhoto, status: 'sent', to: '918340785465@s.whatsapp.net' })
     for (let i = 0; i < 2; i++) {
-      await t.mutation(api.billWhatsApp.record, { voucherId: typed, status: 'failed', reason: 'timed out' })
+      await t.mutation(api.billWhatsApp.record, { voucherId: last, status: 'failed', reason: 'timed out' })
       expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items.map((x) => x.label)).toEqual(['SAL-0044'])
     }
-    await t.mutation(api.billWhatsApp.record, { voucherId: typed, status: 'failed', reason: 'timed out' })
+    await t.mutation(api.billWhatsApp.record, { voucherId: last, status: 'failed', reason: 'timed out' })
     due = await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })
     expect(due.items).toEqual([])
-    expect(due.sentToday).toBe(1)
+    expect(due.sentToday).toBe(2)
 
     // An edit makes it wait again before it goes.
     const edited = await voucher(sale, sanjay, 45, at(6 * MIN), { updatedAt: at(19 * MIN), attachments: [await photo()] })
@@ -74,10 +89,11 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     const q = await t.query(api.billWhatsApp.queue, {})
     expect(q.waiting.map((w) => [w.label, w.held])).toEqual([
       ['SAL-0045', null],
-      ['SAL-0043', 'Waiting for its amount'],
+      ['SAL-0047', 'No photo of the bill'],
+      ['SAL-0048', 'No photo of the bill'],
       ['SAL-0042', 'No mobile number on the account'],
     ])
-    expect(q.recent.map((r) => [r.label, r.status])).toEqual([['SAL-0044', 'failed'], ['SAL-0041', 'sent']])
+    expect(q.recent.map((r) => [r.label, r.status])).toEqual([['SAL-0044', 'failed'], ['SAL-0041', 'sent'], ['SAL-0043', 'sent']])
     await t.mutation(api.billWhatsApp.sendAgain, { voucherId: withPhoto })
     expect((await t.query(api.billWhatsApp.due, { before: at(20 * MIN), limit: 10 })).items.map((x) => x.label)).toContain('SAL-0041')
 

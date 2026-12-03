@@ -13,7 +13,7 @@ import type { Doc, Id } from './_generated/dataModel'
  * how it went.
  *
  * - Only sales, priced or not: a bill not priced yet goes as it is, its
- *   photo or the bill typed so far (the owner asked for that). A
+ *   photo (the owner asked for that). A
  *   supplier's bill came from the supplier; it stays in the books.
  * - Only bills made after the sending was switched on: older ones are shared
  *   by hand, a party at a time (Share all bills in Shiv Accounts), because
@@ -21,8 +21,10 @@ import type { Doc, Id } from './_generated/dataModel'
  * - A bill waits a while after it was last saved (the shop PC says how long),
  *   so one typed wrong can be put right or deleted before it goes. A deleted
  *   bill is in the trash, not in the vouchers, and is never sent.
- * - The bill's own photos go as they are. A bill typed in the panel with no
- *   photo goes as a picture of the printed bill, drawn on the shop PC.
+ * - Only the photos taken of a bill go, as they are. A computer-made bill is
+ *   never sent (the owner, 3 Dec 2026): not one typed in the panel and drawn,
+ *   nor a PDF. A sale with no photo waits until one is attached. Quotations
+ *   are the exception: they are made here and only sent when asked for.
  *
  * Sent once: a row here per bill says it went, or why it did not (no mobile,
  * not on WhatsApp), and a failed one is tried again a few times.
@@ -70,6 +72,12 @@ async function photosOf(ctx: QueryCtx, docs: Attachment[]) {
   }
   return out
 }
+
+/** The photos taken of a bill: what is sent of a voucher. A PDF is computer-made. */
+async function takenPhotos(ctx: QueryCtx, vch: Doc<'vouchers'>) {
+  return (await photosOf(ctx, vch.attachments)).filter((p) => !/pdf/i.test(p.contentType ?? ''))
+}
+const NO_PHOTO = 'No photo of the bill'
 
 /**
  * The papers a customer can be sent by hand: a sale and the receipts, refunds
@@ -154,7 +162,6 @@ export const due = query({
     // A specifically requested bill comes before the automatic queue.
     const candidates = [...asked, ...automatic]
 
-    let snapshots: Map<string, unknown> | null = null
     for (const vch of candidates) {
       if (items.length >= limit) break
       const done = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', vch._id)).unique()
@@ -165,14 +172,10 @@ export const due = query({
       // A shared walk-in account is never sent automatically. Its one-off
       // request has the actual buyer's number supplied from the panel.
       if (!party || (needsRecipient(party.name) && !onDemand) || !/\d{10}/.test(mobile(phone))) continue
-      const photos = await photosOf(ctx, vch.attachments)
-      // A bill typed in the panel has no photo: the shop PC draws the bill itself.
-      let bill: unknown = null
-      if (!photos.length) {
-        snapshots ??= new Map((await ctx.db.query('bills').collect()).map((row) => [String((row.bill as { voucherId?: string })?.voucherId ?? ''), row.bill]))
-        bill = snapshots.get(String(vch._id)) ?? null
-        if (!bill) continue
-      }
+      const photos = await takenPhotos(ctx, vch)
+      // With no photo a sale waits for one. Asked for by hand, it is handed over
+      // with nothing to send, and the sender records that it was not sent.
+      if (!photos.length && !onDemand) continue
       const type = types.get(String(vch.typeId))!
       items.push({
         voucherId: vch._id,
@@ -184,7 +187,7 @@ export const due = query({
         name: bare(party.name),
         phone,
         photos,
-        bill,
+        bill: null,
         tries: done?.attempts ?? 0,
         onDemand,
         // Only when the counter said so for this send: the sender cannot see
@@ -297,7 +300,8 @@ export const queue = query({
           amount: vch.amount ?? null,
           savedAt: Math.max(vch.createdAt, vch.updatedAt),
           // Why it is not going yet, when something stops it.
-          held: !shared && !hasMobile ? 'No mobile number on the account' : null,
+          held: !shared && !hasMobile ? 'No mobile number on the account'
+            : !(await takenPhotos(ctx, vch)).length ? NO_PHOTO : null,
           needsRecipient: shared,
           tries: done?.attempts ?? 0,
           lastError: done?.status === 'failed' ? done.reason ?? '' : '',
@@ -324,20 +328,13 @@ export const queue = query({
   },
 })
 
-/**
- * What one bill will go as, to look at before pressing Send: its own photos,
- * or for a bill typed in the panel the bill itself, drawn as it prints.
- */
+/** What one bill will go as, to look at before pressing Send: the photos taken of it. */
 export const preview = query({
   args: { voucherId: v.id('vouchers') },
   handler: async (ctx, { voucherId }) => {
     const vch = await ctx.db.get(voucherId)
     if (!vch) return null
-    const photos = await photosOf(ctx, vch.attachments)
-    const bill = photos.length ? null
-      : (await ctx.db.query('bills').collect())
-          .find((row) => String((row.bill as { voucherId?: string })?.voucherId ?? '') === String(voucherId))?.bill ?? null
-    return { photos, bill }
+    return { photos: await takenPhotos(ctx, vch) }
   },
 })
 
@@ -354,11 +351,6 @@ export const older = query({
     const papers = (await ctx.db.query('vouchers').withIndex('by_party', (q) => q.eq('partyLedgerId', partyLedgerId)).collect())
       .filter((vch) => SENDABLE.has(types.get(String(vch.typeId))?.name ?? ''))
       .sort((a, b) => b.date - a.date || b.createdAt - a.createdAt)
-    // A paper typed in the panel goes as the bill drawn; one with neither that
-    // nor a photo has nothing to send.
-    const drawn = papers.some((vch) => !vch.attachments.length)
-      ? new Set((await ctx.db.query('bills').collect()).map((row) => String((row.bill as { voucherId?: string })?.voucherId ?? '')))
-      : new Set<string>()
     return await Promise.all(papers.map(async (vch) => {
       const done = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', vch._id)).unique()
       const type = types.get(String(vch.typeId))!
@@ -366,7 +358,7 @@ export const older = query({
         voucherId: vch._id,
         label: label(type.abbr, vch.voucherNo),
         kind: type.name,
-        hasPicture: vch.attachments.length > 0 || drawn.has(String(vch._id)),
+        hasPicture: (await takenPhotos(ctx, vch)).length > 0,
         date: vch.date,
         amount: vch.amount ?? null,
         name: bare(party?.name),
@@ -408,6 +400,8 @@ export const requestNow = mutation({
     const recipient = shared ? requestedPhone : mobile(party?.phone)
     if (shared && !/\d{10}/.test(requestedPhone)) throw new Error('Enter this customer\'s 10-digit WhatsApp number.')
     if (!shared && !/\d{10}/.test(recipient)) throw new Error('Add the customer\'s mobile number before sending this bill.')
+
+    if (!(await takenPhotos(ctx, voucher)).length) throw new Error('This bill has no photo. Only a photo of the bill is sent on WhatsApp.')
 
     const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
     if (row?.status === 'requested') throw new Error('This bill is already being sent.')

@@ -41,8 +41,7 @@ const VoucherBillPreview = VoucherBillPreviewUntyped as unknown as (props: {
 type Waiting = { voucherId: Id<'vouchers'>; label: string; name: string; amount: number | null; needsRecipient: boolean; canSend: boolean }
 
 /**
- * The bill as it will go: its own photos, or the typed bill drawn as it
- * prints. Send from here asks the same question as Send in the row.
+ * The bill as it will go: the photos taken of it. Send from here asks the same question as Send in the row.
  */
 function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend: () => void; onClose: () => void }) {
   const what = useQuery(api.billWhatsApp.preview, { voucherId: row.voucherId })
@@ -61,9 +60,8 @@ function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend: () => void; o
       />
     )
   }
-  if (what?.bill) return <VoucherBillPreview bill={what.bill as Bill} onClose={onClose} actions={send} />
   return (
-    <Confirm title={`${row.label} has nothing to show`} body="No photo and no typed bill: it would not be sent." confirmLabel="Close" onClose={onClose} onConfirm={onClose} />
+    <Confirm title={`${row.label} has nothing to show`} body="No photo of the bill. Only a photo is sent, never a computer-made bill." confirmLabel="Close" onClose={onClose} onConfirm={onClose} />
   )
 }
 
