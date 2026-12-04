@@ -15,8 +15,8 @@ const PHOTO_MAX = 500
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // gallery-stacks-v1 is the joined bill pictures (src/stack.js), kept too.
-    const keep = new Set([SHELL, PHOTOS, 'gallery-stacks-v1'])
+    // gallery-stacks-v2 is the joined bill pictures (src/stack.js), kept too; v1 goes.
+    const keep = new Set([SHELL, PHOTOS, 'gallery-stacks-v2'])
     for (const k of await caches.keys()) if (!keep.has(k)) await caches.delete(k)
     await self.clients.claim()
   })())

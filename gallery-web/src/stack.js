@@ -7,7 +7,7 @@
  * billcrop.js is a copy of billshoot-web/src/billcrop.js: change that one and
  * copy it here, so the two apps always cut alike.
  */
-const CACHE = 'gallery-stacks-v1'
+const CACHE = 'gallery-stacks-v2' // v2: cut again after the crop fix of 4 Dec 2026
 const keyOf = (bill) => `https://gallery.stack/${bill.pages.map((p) => p.storageId).join('+')}.jpg`
 
 const done = new Map()    // key -> Promise<{ url, blob }>
