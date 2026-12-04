@@ -15,7 +15,7 @@
  * day of fifty bills does not pull fifty full-size photos over the shop wifi.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { rupees, timeOf } from './format.js'
+import { rupees } from './format.js'
 
 export default function Viewer({ bills, start, title, onClose }) {
   const dialog = useRef(null)
@@ -119,13 +119,6 @@ export default function Viewer({ bills, start, title, onClose }) {
           <div className="foot-line">
             <b>{bill.filed === 'inbox' ? 'Not filed yet' : bill.party}</b>
             {bill.amount != null && <span className="money">{rupees(bill.amount)}</span>}
-          </div>
-          <div className="foot-small">
-            {bill.caption ?? <>Shot {timeOf(here.shot.at)}</>}
-            {bill.labels.length > 0 && <> · {bill.labels.join(', ')}</>}
-            {bill.refNo && <> · Bill {bill.refNo}</>}
-            {bill.filed === 'trash' && <> · <span className="gone">deleted</span></>}
-            {bill.note && bill.filed !== 'trash' && <> · {bill.note}</>}
           </div>
         </div>
       )}
