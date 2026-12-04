@@ -49,16 +49,14 @@ button:disabled { cursor: default; }
 .tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0;
   background: var(--key); overflow: hidden; }
 .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tile-tag { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
-  padding: 4px 6px; background: var(--ink); color: #fff; text-align: left; }
-.tile-tag b { font: 700 15px/1.1 var(--sign); font-variant-numeric: tabular-nums; }
-/* The whole name, on two lines if it needs them (owner's ask, 4 Dec 2026). */
-.tile-tag .tile-name { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere;
-  /* Always room for two lines, so every tile's label is the same height. */
-  min-height: 2.3em; }
-.tile-tag .tile-top { display: flex; justify-content: space-between; gap: 4px; overflow: visible; }
-.tile-tag span { font: 600 13px/1.2 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-tag { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px;
+  padding: 6px 7px 7px; background: var(--ink); color: #fff; text-align: left; }
+/* The whole name, on two lines if it needs them (owner's ask, 4 Dec 2026); always room for two,
+   so every tile's label is the same height. */
+.tile-tag .tile-name { font: 700 15px/1.12 var(--sign); text-transform: uppercase; letter-spacing: .02em;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow-wrap: anywhere; min-height: 2.24em; }
+.tile-tag .tile-amt { font: 600 15px/1.1 var(--text); font-variant-numeric: tabular-nums; color: #c9cfd5; }
 .tile-tag.inbox { background: var(--wait); color: var(--ink); }
 .tile-tag.trash { background: var(--stop); }
 
@@ -134,3 +132,9 @@ button:disabled { cursor: default; }
 .sent.ok { color: #7fe0a8; }
 .ahead { margin: 6px 0 0; font: 600 16px/1.3 var(--text); color: var(--wait); }
 .ahead.off { color: #ffb4b8; }
+/* The greeting tick: a big square box, white on the black foot. */
+.greet-tick { display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 40px; font: 600 17px/1.25 var(--text); color: #fff; cursor: pointer; }
+.greet-tick input { appearance: none; flex: none; width: 30px; height: 30px; margin: 0; border: 3px solid #fff; border-radius: 0; background: transparent; display: grid; place-content: center; cursor: pointer; }
+.greet-tick input:checked { background: var(--safe); border-color: var(--safe); }
+.greet-tick input:checked::after { content: ""; width: 14px; height: 8px; border: solid #fff; border-width: 0 0 4px 4px; transform: translateY(-2px) rotate(-45deg); }
+.greet-tick input:focus-visible { outline: 3px solid var(--must); outline-offset: 2px; }

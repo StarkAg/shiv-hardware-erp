@@ -730,7 +730,7 @@ async function deviceTrusted(token) {
   return true
 }
 
-async function sendPicture({ mobile, data, kind, name, date, amount }) {
+async function sendPicture({ mobile, data, kind, name, date, amount, greet: tick }) {
   if (!sock || state.status !== 'ready') throw new Error("Tony's WhatsApp is not linked right now.")
   if (!inHours()) throw new Error(`Nothing goes to a customer at night: try after ${HOURS[0]} am.`)
   const jid = jidOf(mobile)
@@ -739,7 +739,8 @@ async function sendPicture({ mobile, data, kind, name, date, amount }) {
   if (!image.length) throw new Error('Nothing to send.')
   const [check] = await sock.onWhatsApp(jid).catch(() => [])
   if (check && check.exists === false) throw new Error(`${mobile} is not on WhatsApp.`)
-  if (!(await chatKnown(jid))) {
+  // The phone's tick decides; with none, a chat never written to is greeted.
+  if (tick === true || (tick !== false && !(await chatKnown(jid)))) {
     await greet(jid)
     await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
   }

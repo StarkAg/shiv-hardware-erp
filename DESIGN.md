@@ -109,6 +109,14 @@ the stack takes the same width, as wide as the longest, so each box starts at
 the same place and ends at the same place, the same size. A box never starts
 where its own label happens to end.
 
+Picture tiles (a grid of photos, as in Bill Photos) carry a black label across
+the foot of the picture, laid out the same way every time (Tony, 4 Dec 2026,
+"note this design i want for future"): the name first, in white uppercase
+Barlow, up to two lines; then the amount on its own line under it, at the left,
+in light grey; every label in the grid the same height, whether the name takes
+one line or two. No time on the tile. Example: `gallery-web/src/App.jsx`
+(`.tile-tag` in `gallery-web/src/index.css`).
+
 Sizes that do not change: tap targets at least 44px (main buttons 56 to
 64px), 12px side margins, app column at most 640px wide on a big screen.
 

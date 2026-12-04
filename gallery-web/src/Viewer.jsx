@@ -100,6 +100,9 @@ export default function Viewer({ bills, start, title, onClose }) {
   // and visiting card first (a chat the sender has never written to), and
   // whether Tony's WhatsApp is linked at all (owner's ask, 4 Dec 2026).
   const [ahead, setAhead] = useState(null) // { greet, linked } for `for`
+  // The tick for the greeting: set by the check (new number ticked, a chat
+  // already talked to unticked), and the owner's to change (4 Dec 2026).
+  const [greetTick, setGreetTick] = useState(false)
   useEffect(() => {
     const digits = mobile.replace(/\D/g, '')
     setAhead(null)
@@ -114,7 +117,7 @@ export default function Viewer({ bills, start, title, onClose }) {
           signal: AbortSignal.timeout(15_000),
         })
         const body = await res.json()
-        if (!gone && body.ok && body.valid) setAhead({ greet: body.greet, linked: body.linked, for: digits })
+        if (!gone && body.ok && body.valid) { setAhead({ greet: body.greet, linked: body.linked, for: digits }); setGreetTick(!!body.greet) }
       } catch { /* no hint; Send still says what happened */ }
     }, 400)
     return () => { gone = true; clearTimeout(t) }
@@ -151,6 +154,7 @@ export default function Viewer({ bills, start, title, onClose }) {
             mobile: digits, data,
             kind: kindOf(bill), name: bill.filed === 'inbox' ? '' : (bill.party ?? '').replace(/^\s*m\/s\.?\s*/i, ''),
             date: bill.pages[0]?.at, amount: bill.amount,
+            greet: ahead ? greetTick : undefined,
           }),
           signal: AbortSignal.timeout(90_000),
         })
@@ -247,11 +251,13 @@ export default function Viewer({ bills, start, title, onClose }) {
           </form>
           {sent ? <p className={`sent${sent.ok ? ' ok' : ''}`} role="status">{sent.text}</p>
             : ahead && ahead.for === mobile.replace(/\D/g, '') && (
-              <p className={`ahead${ahead.linked ? '' : ' off'}`} role="status">
-                {!ahead.linked ? "Tony's WhatsApp is not linked now: Send will not go until it is."
-                  : ahead.greet ? 'New number: the greeting and visiting card go first, then the bill.'
-                    : 'Talked to before: no greeting, just the bill.'}
-              </p>
+              <>
+                {!ahead.linked && <p className="ahead off" role="status">Tony's WhatsApp is not linked now: Send will not go until it is.</p>}
+                <label className="greet-tick">
+                  <input type="checkbox" checked={greetTick} onChange={(e) => setGreetTick(e.target.checked)} />
+                  <span>Greeting and visiting card first{ahead.greet ? ' (new number)' : ' (talked to before)'}</span>
+                </label>
+              </>
             )}
           <button className="key ghost share" onClick={share} disabled={sharing}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"

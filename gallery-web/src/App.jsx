@@ -25,7 +25,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
-import { timeOf } from './format.js'
 import { drawDayPaper } from './dayPaper.js'
 
 const DAYS = 3
@@ -290,12 +289,13 @@ export default function App() {
                 <button className="tile" onClick={() => setOpen(i)} aria-label={`Open bill ${i + 1} of ${list.length}`}>
                   <img src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
                   {b.pages.length > 1 && <span className="pages-n">{b.pages.length} pages</span>}
+                  {/* The name (up to two lines), then the amount under it on the left; every
+                      label one height; no time. The owner's tile label, 4 Dec 2026 (DESIGN.md). */}
                   <span className={`tile-tag ${b.isPaper ? 'paper' : b.filed}`}>
-                    <span className="tile-top">
-                      <b>{b.isPaper ? 'DAY PAPER' : timeOf(b.at)}</b>
-                      {b.amount != null && <b className="tile-amt">{Number(b.amount).toLocaleString('en-IN')}</b>}
+                    <span className="tile-name">
+                      {b.isPaper ? 'Day Paper' : b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : shortName(b.party)}
                     </span>
-                    <span className="tile-name">{b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : shortName(b.party)}</span>
+                    <b className="tile-amt">{b.amount != null ? `Rs ${Number(b.amount).toLocaleString('en-IN')}` : ' '}</b>
                   </span>
                 </button>
               </li>
