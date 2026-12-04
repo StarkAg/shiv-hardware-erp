@@ -26,6 +26,7 @@ import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
 import { timeOf } from './format.js'
+import { drawDayPaper } from './dayPaper.js'
 
 const DAYS = 3
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -133,6 +134,8 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now())
   const [day, setDay] = useState(0)
   const [folder, setFolder] = useState(false)
+  // The day's Day Paper as a picture, for the folder: { day, url }.
+  const [paper, setPaper] = useState(null)
   const [open, setOpen] = useState(null)
 
   const load = useCallback(async () => {
@@ -172,11 +175,35 @@ export default function App() {
   }, [shots, days])
 
   const dayBills = byDay[day] ?? []
-  const folderBills = dayBills.filter(inFolder)
+  const paperBill = paper && paper.day === days[day] ? {
+    key: 'day-paper', isPaper: true,
+    pages: [{ storageId: 'day-paper', url: paper.url, at: days[day] }],
+    at: days[day], filed: 'voucher', party: 'Day Paper', amount: null, refNo: '', note: '',
+    labels: [], caption: `From the books, ${dayName(days[day], day).date}`,
+  } : null
+  // The Day Paper first, then the day's purchase, payment and GRN papers.
+  const folderBills = [...(paperBill ? [paperBill] : []), ...dayBills.filter(inFolder)]
   const loose = dayBills.filter((b) => !inFolder(b))
   // Inside the folder, its bills are the grid and what the viewer turns through.
   const list = folder ? folderBills : loose
   const pickDay = (i) => { setDay(i); setFolder(false) }
+
+  // Drawn again whenever the day or the list changes (a fresh load is a new
+  // `now`), so today's sheet keeps up with what was entered since.
+  useEffect(() => {
+    if (!shots) return undefined
+    let gone = false
+    const from = days[day]
+    convex.query(anyApi.reports.dayBook, { from, to: from + 86_399_999 })
+      .then(async (vouchers) => {
+        if (gone || !vouchers?.length) return
+        const url = await drawDayPaper(vouchers, `${dayName(from, day).top}, ${new Date(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`)
+        if (gone) { URL.revokeObjectURL(url); return }
+        setPaper((old) => { if (old) URL.revokeObjectURL(old.url); return { day: from, url } })
+      })
+      .catch(() => { /* the folder still has its photos */ })
+    return () => { gone = true }
+  }, [convex, shots, days, day])
   const name = dayName(days[day], day)
 
   return (
@@ -226,14 +253,16 @@ export default function App() {
               <li>
                 <button className="tile folder" onClick={() => setFolder(true)}
                   aria-label={`Open ${FOLDER}, ${folderBills.length} bills`}>
-                  <span className="folder-pics">
-                    {folderBills.slice(0, 4).map((b) => (
-                      <img key={b.key} src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
-                    ))}
+                  <span className="folder-sign" aria-hidden="true">
+                    <svg viewBox="0 0 100 80" width="78%">
+                      <path d="M4 10 H38 L46 20 H96 V76 H4 Z" fill="#0e1318" />
+                      <rect x="4" y="28" width="92" height="48" fill="#ffcc00" />
+                    </svg>
+                    <b className="folder-count">{folderBills.length}</b>
                   </span>
                   <span className="tile-tag folder-tag">
                     <b>{FOLDER}</b>
-                    <span>{folderBills.length} purchase, payment, GRN</span>
+                    <span>{paperBill ? 'Day Paper, ' : ''}purchase, payment, GRN</span>
                   </span>
                 </button>
               </li>
@@ -243,9 +272,9 @@ export default function App() {
                 <button className="tile" onClick={() => setOpen(i)} aria-label={`Open bill ${i + 1} of ${list.length}`}>
                   <img src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
                   {b.pages.length > 1 && <span className="pages-n">{b.pages.length} pages</span>}
-                  <span className={`tile-tag ${b.filed}`}>
+                  <span className={`tile-tag ${b.isPaper ? 'paper' : b.filed}`}>
                     <span className="tile-top">
-                      <b>{timeOf(b.at)}</b>
+                      <b>{b.isPaper ? 'DAY PAPER' : timeOf(b.at)}</b>
                       {b.amount != null && <b className="tile-amt">{Number(b.amount).toLocaleString('en-IN')}</b>}
                     </span>
                     <span>{b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : b.party}</span>

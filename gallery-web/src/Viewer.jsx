@@ -121,7 +121,7 @@ export default function Viewer({ bills, start, title, onClose }) {
             {bill.amount != null && <span className="money">{rupees(bill.amount)}</span>}
           </div>
           <div className="foot-small">
-            Shot {timeOf(here.shot.at)}
+            {bill.caption ?? <>Shot {timeOf(here.shot.at)}</>}
             {bill.labels.length > 0 && <> · {bill.labels.join(', ')}</>}
             {bill.refNo && <> · Bill {bill.refNo}</>}
             {bill.filed === 'trash' && <> · <span className="gone">deleted</span></>}
