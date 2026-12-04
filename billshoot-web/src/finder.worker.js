@@ -7,9 +7,14 @@
  * onnxruntime-web on this phone, no internet needed once the app is
  * installed. Should neither load, the plain light-and-edges finder in crop.js
  * stands in.
+ *
+ * A photo taken is cut the owner's way first (billcrop.js, 4 Dec 2026): the
+ * page's own paper edge with a strip of counter round it, made level. The
+ * finders cut it only when that finds no writing.
  */
 import * as ort from 'onnxruntime-web/wasm'
 import { WHOLE, findPage, makePage } from './crop.js'
+import { cropBill } from './billcrop.js'
 import { DOCALIGNER_MODEL, SCANIC_MODEL, bestOf, docAlignerCorners, scanicCorners } from './finders.js'
 
 ort.env.wasm.numThreads = 1 // threads need special site headers; one is fast enough for these small inputs
@@ -47,6 +52,15 @@ self.onmessage = async ({ data: msg }) => {
       const corners = await findLive(msg.input)
       self.postMessage({ id: msg.id, corners, ms: performance.now() - t0 })
     } else if (msg.type === 'shot') {
+      const own = cropBill(msg.photo)
+      if (own) {
+        const px = own.page.getContext('2d').getImageData(0, 0, own.page.width, own.page.height)
+        const page = { data: px.data, width: px.width, height: px.height }
+        // For the corners screen: where the cut lies, on the photo itself.
+        const corners = own.corners.map((p) => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) }))
+        self.postMessage({ id: msg.id, corners, page }, [page.data.buffer])
+        return
+      }
       const corners = await findShot(msg)
       const page = makePage(msg.photo, corners ?? WHOLE)
       self.postMessage({ id: msg.id, corners, page }, [page.data.buffer])

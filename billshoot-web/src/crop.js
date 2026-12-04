@@ -366,17 +366,17 @@ export function makePage(photo, corners) {
 
 /* ── the pages, one under another ─────────────────────────────────────── */
 
-export const SHEET = { column: 1080, gap: 14, margin: 0, background: '#ffffff' }
+// Touching, as if laid on the counter one under another (the owner, 4 Dec 2026).
+export const SHEET = { column: 1080, gap: 0, margin: 0, background: '#ffffff' }
 
 /**
- * Where each page goes on the shared picture. Up to three pages run down one
- * column, as a bill's pages are laid on the counter; more go into two columns
- * (three past eight), read down the first column, then the next — so the
- * picture stays a shape a phone screen and WhatsApp show well.
+ * Where each page goes on the shared picture: one under another in one
+ * column, as a bill's pages are laid on the counter (the owner, 4 Dec 2026).
+ * Past six pages they go into two columns, read down the first, then the next.
  */
 export function layout(sizes, sheet = SHEET) {
   const n = sizes.length
-  const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3
+  const cols = n <= 6 ? 1 : 2
   const per = Math.ceil(n / cols)
   const { column: cw, gap, margin } = sheet
   const spots = []

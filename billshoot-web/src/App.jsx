@@ -66,6 +66,25 @@ const newId = () => Math.random().toString(36).slice(2, 9)
 
 const RETRY_EVERY = 30_000 // ms between tries while a bill is waiting to go
 
+/** The picture as it will go, full screen: every page, one under another. */
+function Preview({ blob, onClose }) {
+  const [url, setUrl] = useState(null)
+  useEffect(() => {
+    const u = URL.createObjectURL(blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [blob])
+  return (
+    <div className="preview" role="dialog" aria-label="Preview">
+      <div className="fix-top">
+        <span className="title">As it will go</span>
+        <button type="button" className="glass" onClick={onClose}>Close</button>
+      </div>
+      <div className="preview-pic">{url && <img src={url} alt="The bill as it will go" />}</div>
+    </div>
+  )
+}
+
 export default function App() {
   const view = useRef(null)
   const video = useRef(null)
@@ -76,6 +95,7 @@ export default function App() {
   const [pages, setPages] = useState([]) // { id, photo (canvas), corners, page (canvas), blob, url, busy, turns }
   const [sheet, setSheet] = useState(null) // { blob, key }
   const [fixing, setFixing] = useState(null)
+  const [previewing, setPreviewing] = useState(false)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [outbox, setOutbox] = useState([]) // bills saved on this phone, still to go
@@ -353,6 +373,9 @@ export default function App() {
         <header className="top">
           <img className="logo" src="/icon.svg" alt="" />
           <span className="title">Bill Shoot</span>
+          {count > 0 && (
+            <button type="button" className="glass" disabled={!ready || sending} onClick={() => setPreviewing(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>Preview</button>
+          )}
           {torch !== null && (
             <button type="button" className={`glass icon${torch ? ' on' : ''}`} aria-label="Light" onClick={() => void switchTorch()}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7z" /></svg></button>
           )}
@@ -442,6 +465,8 @@ export default function App() {
           }}
         />
       )}
+
+      {previewing && sheet && <Preview blob={sheet.blob} onClose={() => setPreviewing(false)} />}
 
       {toast && (
         <div className="toast" role="status">

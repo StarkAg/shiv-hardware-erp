@@ -38,7 +38,7 @@ button { touch-action: manipulation; }
 .outline { position: absolute; inset: 0; pointer-events: none; }
 .outline polygon { fill: rgba(255, 255, 255, .14); stroke: #fff; stroke-width: 3; transition: all .18s ease-out; }
 .flash { position: absolute; inset: 0; background: #fff; opacity: .55; pointer-events: none; }
-.top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: rgba(14, 19, 24, .82); color: #fff; }
+.top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: rgba(14, 19, 24, .82); color: #fff; }
 .logo { width: 32px; height: 32px; }
 .title { flex: 1; min-width: 0; font: 800 24px/1 var(--sign); text-transform: uppercase; letter-spacing: .01em; }
 .nocam { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; color: #fff; font-size: 17px; font-weight: 600; }
@@ -109,3 +109,9 @@ button { touch-action: manipulation; }
   .fix-bar .glass { padding: 0 8px; font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .glass:active:not(:disabled), .primary:active:not(:disabled), .shutter:active:not(:disabled) { transform: none; } .thumb.busy::after { animation: none; } }
+
+/* Preview: the picture as it will go, scrolled through full screen. */
+.preview { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--wall); }
+.preview .fix-top .title { text-align: left; }
+.preview-pic { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+.preview-pic img { display: block; width: 100%; height: auto; }

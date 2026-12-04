@@ -22,9 +22,12 @@
  * The queue is the books themselves (what is due and not yet recorded as
  * sent), so a restart loses nothing; and a restart waits for a bill being
  * sent to finish and be recorded, so none goes twice.
- * The bill's own photos go as they are; a bill typed in the panel goes as a
- * picture of the printed bill, drawn here with the shop PC's own template.
- * The pages go first, then one message saying which bill they are.
+ * All of a customer's bills due at the time go as ONE picture: every page cut
+ * out the owner's way (his paper's edge with a strip of counter round it, made
+ * level: bill-stack.mjs, the same cut as Billshoot) and laid one under
+ * another, touching (the owner, 4 Dec 2026; docs/bill-crop.md). A bill typed
+ * in the panel is drawn with the shop PC's own template and laid in as it is.
+ * Then, for a sale, one line saying it is only for records.
  *
  * A customer who writes "hi" (hello, namaste...) to this number for the first
  * time gets the greeting and visiting card at once, the same as a new bill's
@@ -55,6 +58,7 @@ import { keepSentMessages, memoryCache, useSqliteAuthState } from './auth-store.
 import { createLinkWatch } from './link-watch.mjs'
 import { createGroupPrinter } from './group-print.mjs'
 import { isBillSlip } from './slip-check.mjs'
+import { stackPicture } from './bill-stack.mjs'
 
 const PORT = Number(process.env.PORT || 8080)
 const AUTH_DIR = process.env.AUTH_DIR || '/data/auth'
@@ -284,8 +288,8 @@ async function books() {
 
 /* ── a typed bill, drawn as it prints ────────────────────────────────────── */
 let browser = null
-async function billPicture(bill) {
-  const { buildBillHtml } = await import('./print-server/template.mjs')
+/** The service's Chromium: it draws typed bills and cuts the photos out. */
+async function chromium() {
   if (!browser?.connected) {
     const puppeteer = await import('puppeteer-core')
     browser = await puppeteer.default.launch({
@@ -293,7 +297,11 @@ async function billPicture(bill) {
       args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
     })
   }
-  const page = await browser.newPage()
+  return browser
+}
+async function billPicture(bill) {
+  const { buildBillHtml } = await import('./print-server/template.mjs')
+  const page = await (await chromium()).newPage()
   try {
     await page.setViewport({ width: 559, height: 793, deviceScaleFactor: 2 })
     await page.setContent(buildBillHtml(bill), { waitUntil: 'networkidle0', timeout: 30_000 })
@@ -496,60 +504,85 @@ async function sendDue() {
   const db = await books().catch(() => null)
   if (!db) return
   busy = true
-  let item = null
+  let group = []
   // A quotation has no voucher: its sending is recorded against its bill.
-  const record = (status, extra = {}) => db.mutation(anyApi.billWhatsApp.record,
-    { ...(item.billId ? { billId: item.billId } : { voucherId: item.voucherId }), status, ...extra })
+  const record = (it, status, extra = {}) => db.mutation(anyApi.billWhatsApp.record,
+    { ...(it.billId ? { billId: it.billId } : { voucherId: it.voucherId }), status, ...extra })
   try {
-    const due = await db.query(anyApi.billWhatsApp.due, { before: Date.now() - REST_MS, limit: 1 })
+    const due = await db.query(anyApi.billWhatsApp.due, { before: Date.now() - REST_MS, limit: 30 })
     if (!due?.items?.length || due.sentToday >= DAILY_MAX) return
-    item = due.items[0]
+    const item = due.items[0]
     // A person pressing Send now is intentional: it can go while the regular
     // schedule is off and without waiting for its gap, but in the hours only.
     if (!item.onDemand && (!due.on || Date.now() < nextAt)) return
+    group = [item]
     const jid = jidOf(item.phone)
-    if (!jid) { await record('skipped', { reason: `not a mobile number: ${item.phone}` }); return }
+    if (!jid) { await record(item, 'skipped', { reason: `not a mobile number: ${item.phone}` }); return }
+    // The customer's other bills due now go with it, in the same picture (the
+    // owner, 4 Dec 2026). Only ones that may go now: asked for, or the regular
+    // sending is on. A quotation goes on its own.
+    if (item.kind !== 'Quotation') {
+      group = due.items.filter((o) => o.kind !== 'Quotation' && jidOf(o.phone) === jid && (o.onDemand || due.on))
+        .slice(0, Math.max(1, DAILY_MAX - due.sentToday))
+    }
     try {
       const [check] = await sock.onWhatsApp(jid)
-      if (check && check.exists === false) { await record('skipped', { to: jid, reason: 'not on WhatsApp' }); return }
+      if (check && check.exists === false) {
+        for (const it of group) await record(it, 'skipped', { to: jid, reason: 'not on WhatsApp' })
+        return
+      }
     } catch { /* the check failed: send anyway */ }
 
-    const media = []
-    for (const photo of item.photos) {
-      const res = await fetch(photo.url)
-      if (!res.ok) throw new Error(`a photo could not be fetched (${res.status})`)
-      const data = Buffer.from(await res.arrayBuffer())
-      media.push(/pdf/i.test(photo.contentType ?? '')
-        ? { document: data, mimetype: 'application/pdf', fileName: `${item.label}.pdf` }
-        : { image: data })
+    // Every page of every bill, in queue order: a photo is cut out, a typed
+    // bill is drawn; a PDF goes as a document of its own.
+    const pages = [], documents = [], sending = []
+    for (const it of group) {
+      const had = pages.length + documents.length
+      for (const photo of it.photos) {
+        const res = await fetch(photo.url)
+        if (!res.ok) throw new Error(`a photo of ${it.label} could not be fetched (${res.status})`)
+        const data = Buffer.from(await res.arrayBuffer())
+        if (/pdf/i.test(photo.contentType ?? '')) documents.push({ document: data, mimetype: 'application/pdf', fileName: `${it.label}.pdf` })
+        else pages.push({ data, crop: true })
+      }
+      if (pages.length + documents.length === had && it.bill) pages.push({ data: await billPicture(it.bill), crop: false })
+      if (pages.length + documents.length === had) { await record(it, 'skipped', { reason: 'nothing to send' }); continue }
+      sending.push(it)
     }
-    if (!media.length && item.bill) media.push({ image: await billPicture(item.bill) })
-    if (!media.length) { await record('skipped', { reason: 'nothing to send' }); return }
+    if (!sending.length) return
+
+    // One picture. Should making it fail, the pages go as they are rather than not at all.
+    let picture = null
+    if (pages.length) {
+      try { picture = await stackPicture(await chromium(), pages) } catch (err) { log('[bills] the one picture could not be made, the pages go as they are:', err?.message ?? err) }
+    }
+    const media = [...(picture ? [{ image: picture.image }] : pages.map((p) => ({ image: p.data }))), ...documents]
 
     // A new number is greeted, when the counter ticked it and the chat is
     // really empty: never a customer already greeted or already written to.
-    if (item.newChat && (await chatKnown(jid))) log(`[bills] ${item.label}: ${item.name} already has a chat, not greeted`)
-    else if (item.newChat) {
-      await greet(jid)
-      await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
+    if (sending.some((it) => it.newChat)) {
+      if (await chatKnown(jid)) log(`[bills] ${item.name} already has a chat, not greeted`)
+      else {
+        await greet(jid)
+        await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
+      }
     }
 
-    // Every page of the bill, then (a refund or a return only) the line saying
-    // what it is, as its own message after them: a note on the first photo
-    // read as being about that page alone.
+    // The picture, then the line saying what the bills are, once each, as
+    // its own message: a note on the picture read as being about it alone.
     for (const m of media) {
       await sock.sendMessage(jid, m)
       await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
     }
-    const note = caption(item)
-    if (note) await sock.sendMessage(jid, { text: note })
-    await record('sent', { to: jid })
-    state.lastSent = { at: new Date().toISOString(), label: item.label, name: item.name }
-    log(`[bills] sent ${item.label} to ${item.name}, ${media.length} ${media.length === 1 ? 'page' : 'pages'}`)
+    for (const note of new Set(sending.map(caption).filter(Boolean))) await sock.sendMessage(jid, { text: note })
+    for (const it of sending) await record(it, 'sent', { to: jid })
+    const labels = sending.map((it) => it.label).join(', ')
+    state.lastSent = { at: new Date().toISOString(), label: labels, name: item.name }
+    log(`[bills] sent ${labels} to ${item.name}: ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}${picture ? ' in one picture' : ''}${picture?.whole ? ` (${picture.whole} not cut: no writing found)` : ''}${documents.length ? `, ${documents.length} PDF` : ''}`)
     nextAt = Date.now() + GAP_MS[0] + Math.random() * (GAP_MS[1] - GAP_MS[0])
   } catch (err) {
-    log(`[bills] ${item?.label ?? 'check'} failed:`, err?.message ?? err)
-    if (item) await record('failed', { reason: String(err?.message ?? err) }).catch(() => {})
+    log(`[bills] ${group.map((it) => it.label).join(', ') || 'check'} failed:`, err?.message ?? err)
+    for (const it of group) await record(it, 'failed', { reason: String(err?.message ?? err) }).catch(() => {})
     nextAt = Date.now() + 5 * 60_000
   } finally {
     busy = false

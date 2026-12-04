@@ -1,0 +1,58 @@
+# How a bill photo is cut, and how a customer's pages go out
+
+One file, `billshoot-web/src/billcrop.js`, cuts every photo of a paper bill.
+Billshoot uses it in the phone (its worker, `finder.worker.js`), and the
+WhatsApp bill service (`whatsapp-bills/bill-stack.mjs`) runs the same file in
+its Chromium page. A bill shot in Billshoot and one sent by Tony are cut alike.
+`npm run deploy` copies the file into the whatsapp-bills upload (the `stage`
+list in `scripts/deploy.mjs`). After changing it, deploy both:
+`npm run deploy -- --only billshoot` and `npm run deploy -- --only whatsapp-bills`.
+
+## The owner's rule (4 Dec 2026)
+
+The rule was learnt from the owner's own hand crops of 10 bill photos, made on
+a teaching page. What the owner asked for:
+
+- The edge of the paper shows on every side, every time. Nothing of the paper
+  is cut off.
+- Not cropped tight: a thin band of the counter shows around the paper.
+- A torn page has no extra flap or empty space above it.
+- The pages of one customer sit one under another, touching, with no white
+  line between them.
+
+## How the cut works
+
+No AI. It is plain pixel rules over the photo, about 100 ms a photo.
+
+1. The writing is found: blue or red pen, and black ink with paper on both sides.
+2. The paper colour is read inside the writing, and the counter colour from
+   the photo's outer ring. When the page fills the photo and the two are
+   close, a slate counter colour is assumed.
+3. From the writing outward, along 150 rows and columns, the paper is followed
+   to its edge. Gaps up to 1.5% are stepped over. A bluish counter is not paper.
+4. A flap that sticks out past the rest of an edge (4% top and bottom, 2.5% at
+   the sides) is left out.
+5. A margin of 2.5% of the page width is added on every side.
+6. The writing is never cut: the crop always covers all of it plus 1%.
+7. Edge check: a cut line that still runs through paper (more than 20% of it)
+   is moved outward until it does not.
+8. A leaning page is turned level, if its left and right edges agree on the lean.
+
+Against the owner's 10 hand crops it comes out about 1.4% wider on average,
+always on the outside, because of the margin. When no writing is found,
+`cropBill` returns nothing and the photo goes whole.
+
+## One picture per customer (whatsapp-bills)
+
+- All of a customer's due bills are sent together as ONE picture: every page
+  cut as above, one under another (`stackPages`, 1080 px wide).
+- A bill typed in the panel (no photo) is drawn and added as it is, not cut.
+- The greeting goes once, only to a number new to Tony, never once per bill.
+- Each bill's caption goes once after the picture (the same caption is not repeated).
+- A quotation always goes alone, never stacked with bills.
+- PDFs go as documents after the picture.
+- If the picture cannot be made, the pages go one by one as before.
+
+Billshoot builds its own picture the same way (`pipeline.js`, at the widest
+page's width, two columns past six pages). Its **Preview** button at the top
+shows the finished picture before Send.
