@@ -174,7 +174,17 @@ async function startWhatsApp() {
     // Saved contact names, so a supplier's one-to-one chat is found by its name (group-print.mjs).
     s.ev.on('contacts.upsert', (list) => groupPrint.noteContacts(list))
     s.ev.on('contacts.update', (list) => groupPrint.noteContacts(list))
-    s.ev.on('messaging-history.set', ({ contacts }) => groupPrint.noteContacts(contacts))
+    // Every chat the phone already has, sent over when this device is linked:
+    // a customer the owner has ever written to is never greeted again.
+    s.ev.on('messaging-history.set', ({ chats, contacts, messages }) => {
+      groupPrint.noteContacts(contacts)
+      void loadKnown.then(() => {
+        const before = known.size
+        remember(...(chats ?? []).map((chat) => chat.id).filter(personal), ...(messages ?? []).map((msg) => msg.key).filter(Boolean))
+        log(`[hi] ${known.size - before} chats from the phone's history, ${known.size} known`)
+      })
+    })
+    s.ev.on('chats.upsert', (list) => { void loadKnown.then(() => remember(...list.map((chat) => chat.id).filter(personal))) })
     s.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
       if (mine !== gen) return
       if (qr) {
@@ -304,9 +314,12 @@ function caption(item) {
   const amount = item.amount != null ? ` · ₹${Math.round(item.amount).toLocaleString('en-IN')}` : ''
   // The walk-in account's name is the shop's own word for it, not the buyer's.
   const to = item.shared ? '' : `, ${item.name}`
-  // A bill, a receipt or a quotation goes as its pages alone, no text: the
+  // A receipt or a quotation goes as its pages alone, no text: the
   // owner asked for that. A refund or a return still says what it is.
-  if (!item.kind || item.kind === 'Sale' || item.kind === 'Receipt' || item.kind === 'Quotation') return ''
+  // A sale says it is only for records: a bill on its own read as asking to be
+  // paid, and customers on account started paying (the owner, 4 Dec 2026).
+  if (!item.kind || item.kind === 'Sale') return 'Your bill only for records.'
+  if (item.kind === 'Receipt' || item.kind === 'Quotation') return ''
   return `Namaste${to}.\nHere is the ${item.kind.toLowerCase()} copy for online records.\n\n${item.kind} dated ${day}${amount}\nShiv Hardware Store`
 }
 
@@ -346,6 +359,23 @@ const chatKey = (jid) => {
   const [user = '', server = ''] = String(jid ?? '').split('@')
   const id = user.split(':')[0]
   return id ? (server === 'lid' ? `${id}@lid` : id) : ''
+}
+/** A one-to-one chat, not a group, a channel or a status. */
+const personal = (jid) => /@(s\.whatsapp\.net|lid)$/.test(jid ?? '')
+/**
+ * Whether this chat already has anything in it, as far as this device has
+ * seen: greeted before (a bill, Shiv Intro, a hi), written to by the owner
+ * since the link, or a chat the phone sent over when it was linked. WhatsApp
+ * may know the chat by its number or by its private id (lid), so both are tried.
+ */
+async function chatKnown(jid) {
+  await loadKnown
+  const ids = [chatKey(jid)]
+  try {
+    const lid = await sock?.signalRepository?.lidMapping?.getLIDForPN?.(jid)
+    if (lid) ids.push(chatKey(lid))
+  } catch { /* no lid known: the number alone */ }
+  return ids.some((id) => id && known.has(id))
 }
 /** A personal chat's ids: WhatsApp may name it by number or by its private id (lid), or both. */
 const keysOf = (key) => [key?.remoteJid, key?.remoteJidAlt]
@@ -490,8 +520,10 @@ async function sendDue() {
     if (!media.length && item.bill) media.push({ image: await billPicture(item.bill) })
     if (!media.length) { await record('skipped', { reason: 'nothing to send' }); return }
 
-    // A number this sender has not written to before is greeted.
-    if (item.newChat) {
+    // A new number is greeted, when the counter ticked it and the chat is
+    // really empty: never a customer already greeted or already written to.
+    if (item.newChat && (await chatKnown(jid))) log(`[bills] ${item.label}: ${item.name} already has a chat, not greeted`)
+    else if (item.newChat) {
       await greet(jid)
       await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
     }

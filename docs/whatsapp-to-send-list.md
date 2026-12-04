@@ -9,8 +9,13 @@
   time. The 137 bills before it are not marked sent; each can still be sent from
   "Older bills".
 - Switching automatic sending on moves the start to that moment, so it empties the list.
-- "New number" (smile, folded hands, visiting card first) is decided by whoever asks for
-  the send: `greet` is not checked again by the service.
+- "New number" (smile, folded hands, visiting card first) is ticked by whoever asks for
+  the send, and the service still skips it for a chat that already has anything in it:
+  greeted before, written to by the owner since the link, or sent over by the phone when
+  it was linked (the service reads the phone's chat list only at a fresh link). Before
+  4 Dec 2026 it greeted whenever ticked, and customers got it twice.
+- Every sale bill is followed by one line: "Your bill only for records." A bill on its own
+  read as asking to be paid, and customers on account started paying (the owner, 4 Dec 2026).
 - A send for later: `billWhatsApp:requestNow` with `notBefore` (ms). The Railway service
   sends it at that time by itself, in the sending hours, with no shop computer on. To
   take one back, `billWhatsApp:sendAgain` with its voucherId.
