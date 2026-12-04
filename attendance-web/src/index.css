@@ -275,6 +275,9 @@ input, select { font: inherit; color: inherit; border-radius: 0; }
 .paytotals b { font: 800 30px/1 var(--sign); font-variant-numeric: tabular-nums; }
 .paytotals [data-kind="due"] b { color: var(--must); }
 .paytotals span { margin-left: auto; color: var(--dim); font-size: 14px; font-weight: 600; }
+.paytotals.payextra { margin-top: 4px; }
+.paytotals.payextra b { font-size: 24px; }
+.paytopay .bnguards { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .paylist { margin-top: 12px; border-top: 2px solid var(--ink); }
 .spitem { border-bottom: 1px solid var(--line); }
 .spitem[data-open] { border-bottom: 2px solid var(--ink); }
@@ -287,6 +290,8 @@ input, select { font: inherit; color: inherit; border-radius: 0; }
 .spname { font: 800 23px/1 var(--sign); text-transform: uppercase; letter-spacing: .02em; }
 .spmain[aria-expanded]::after { content: none; }
 .spsub { color: var(--dim); font-size: 14px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.spextra { display: block; margin-top: 2px; color: var(--ink); }
+.spextra[data-on] { color: var(--safe); }
 .spfig { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .spfig small { color: var(--dim); font: 700 12px/1 var(--sign); text-transform: uppercase; letter-spacing: .05em; }
 .spfig b { font: 800 26px/1 var(--sign); font-variant-numeric: tabular-nums; }

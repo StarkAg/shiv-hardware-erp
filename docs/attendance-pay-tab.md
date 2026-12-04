@@ -102,3 +102,19 @@ half day.
   (PIN) shows the three steps with rupees.
 - Run on May to Oct 2026 marks, before the week-by-week change: Tuesday pay
   unchanged (₹19,620), bonus ₹3,000 in all, ₹1,500 of it in October.
+
+## Everything to pay on the Pay screen (4 Dec 2026, owner's ask)
+
+So no payment is missed, Pay now lists Tuesday pay and the bonus as money to
+pay, beside the register's wages, still worked out by `pay.js` and still not
+written into the register:
+
+- At the top, a second line under the register totals: Tuesday pay for all
+  staff (and how many Tuesdays), the bonus, and "Everything to pay" (wages owed
+  + Tuesday pay + bonus). In a month still running it says "so far".
+- Each worker's row has a line such as "Tuesdays 3 of 4 x 500 = 1,500 · Bonus
+  300", or how many more days Tuesday pay needs.
+- Tapping a name opens "Everything to pay": wages owed, Tuesday pay (N of M
+  Tuesdays x the day's rate, with each Tuesday shown kept, lost or ahead), the
+  bonus and why, and the total. An advance left is not cut from it; that stays
+  the shop's call in Cashier.
