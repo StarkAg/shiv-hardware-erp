@@ -714,7 +714,8 @@ async function linkPage(error) {
  * the Bearer and checked with the shop's database (devices:me) before anything
  * goes; a pass that checks out is trusted for ten minutes.
  */
-const GALLERY_ORIGINS = new Set(['https://shivhardware-gallery.vercel.app', 'http://localhost:5190'])
+// Bill Shoot sends to a typed number through here too (owner's ask, 4 Dec 2026).
+const GALLERY_ORIGINS = new Set(['https://shivhardware-gallery.vercel.app', 'http://localhost:5190', 'https://shivhardware-billshoot.vercel.app', 'http://localhost:5182'])
 const passed = new Map() // token -> checked until
 async function deviceTrusted(token) {
   if (!token || token.length > 4000) return false

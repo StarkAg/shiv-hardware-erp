@@ -39,3 +39,37 @@ export async function sendToGroup(blob, fileName) {
   const said = body.errorData
   throw new Error((typeof said === 'string' ? said : said?.message) || body.errorMessage || `The shop did not answer (${res.status}).`)
 }
+
+/**
+ * The picture to a typed number, from Tony's WhatsApp (whatsapp-bills on
+ * Railway, the same way Bill Photos sends; owner's ask, 4 Dec 2026). A number
+ * never written to before gets the shop's greeting and visiting card first,
+ * unless the tick says otherwise; then the picture, then the panel's sale line
+ * ("Your bill only for records."). The phone's shop-PIN pass is checked there.
+ */
+export const BILLS_SENDER = 'https://whatsapp-bills-production.up.railway.app'
+
+async function toSender(query, payload) {
+  let res
+  try {
+    res = await fetch(`${BILLS_SENDER}/send-picture${query}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deviceToken()}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(90_000),
+    })
+  } catch {
+    throw new Error("No connection to Tony's WhatsApp. Check the signal and try again.")
+  }
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.ok) throw new Error(body.error || `Tony's WhatsApp did not answer (${res.status}).`)
+  return body
+}
+
+export async function sendToNumber(blob, mobile, greet) {
+  const data = await base64Of(blob)
+  return toSender('', { mobile, data, kind: 'Sale', name: '', date: Date.now(), greet })
+}
+
+/** Before sending: { valid, greet (a new number), linked }. */
+export const greetAhead = (mobile) => toSender('?check=1', { mobile })

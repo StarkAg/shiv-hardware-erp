@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { canvasOf, cutPage, findIn, sheetOf, shotPage, toBlob, turnRight } from './pipeline.js'
 import Fix from './Fix.jsx'
-import { sendToGroup } from './send.js'
+import { sendToGroup, sendToNumber } from './send.js'
+import SendTo from './SendTo.jsx'
 import { removeBill, saveBill, savedBills } from './outbox.js'
 
 /**
@@ -189,8 +190,15 @@ export default function App() {
     const v = video.current
     if (!v?.videoWidth || shooting.current) return
     shooting.current = true
-    const photo = canvasOf(v.videoWidth, v.videoHeight)
-    photo.getContext('2d').drawImage(v, 0, 0)
+    // Only what the screen shows: the camera fills its box (cover), so the frame's
+    // edges are off screen, and a paper lying there must not pull the crop.
+    const seen = box.w > 0 && box.h > 0 ? box : { w: v.videoWidth, h: v.videoHeight }
+    const r = shownRect(v, seen)
+    const s = r.w / v.videoWidth
+    const sx = Math.max(0, -r.x / s), sy = Math.max(0, -r.y / s)
+    const sw = Math.min(v.videoWidth - sx, seen.w / s), sh = Math.min(v.videoHeight - sy, seen.h / s)
+    const photo = canvasOf(Math.round(sw), Math.round(sh))
+    photo.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, Math.round(sw), Math.round(sh))
     shooting.current = false
     setFlash(true)
     setTimeout(() => setFlash(false), 140)
@@ -232,9 +240,11 @@ export default function App() {
       setOutbox(bills)
       while (bills.length) {
         setOutboxError('')
-        await sendToGroup(bills[0].blob, bills[0].name)
-        await removeBill(bills[0].id)
-        setToast({ text: 'Sent to the group' })
+        const b = bills[0]
+        if (b.to) await sendToNumber(b.blob, b.to, b.greet)
+        else await sendToGroup(b.blob, b.name)
+        await removeBill(b.id)
+        setToast({ text: b.to ? `Sent to ${b.to}` : 'Sent to the group' })
         bills = await savedBills()
         setOutbox(bills)
       }
@@ -260,18 +270,22 @@ export default function App() {
   }, [flush])
 
   /** Safe on this phone first, then on its way; the camera is free for the next bill at once. */
-  const send = async () => {
+  // Send asks where first: a typed number (Tony's WhatsApp) or the shop group.
+  const [asking, setAsking] = useState(false)
+  const send = async ({ to = '', greet } = {}) => {
+    setAsking(false)
     if (!sheet || sending) return
     setSendError('')
     try {
-      await saveBill(sheet.blob, sheetName())
+      await saveBill(sheet.blob, sheetName(), to, greet)
     } catch {
       // This phone would not keep it: send it here and now, with the pages held until it has gone.
       setSending(true)
       try {
-        await sendToGroup(sheet.blob, sheetName())
+        if (to) await sendToNumber(sheet.blob, to, greet)
+        else await sendToGroup(sheet.blob, sheetName())
         setPages([])
-        setToast({ text: 'Sent to the group' })
+        setToast({ text: to ? `Sent to ${to}` : 'Sent to the group' })
       } catch (err) {
         setSendError(err?.message || 'It did not send.')
       } finally {
@@ -431,7 +445,7 @@ export default function App() {
       <footer className="bar">
         <button type="button" className="glass side" onClick={() => gallery.current?.click()} aria-label="Add from photos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg></button>
         <button type="button" className="shutter" onClick={shoot} disabled={camera !== 'on' || sending} aria-label="Shoot a page" />
-        <button type="button" className="primary side share" disabled={!ready || sending} onClick={send}>
+        <button type="button" className="primary side share" disabled={!ready || sending} onClick={() => setAsking(true)}>
           {sending || (count > 0 && !ready) ? '…' : sendError ? 'Retry' : count > 1 ? `Send ${count}` : 'Send'}
         </button>
       </footer>
@@ -468,6 +482,8 @@ export default function App() {
           }}
         />
       )}
+
+      {asking && sheet && <SendTo onSend={send} onClose={() => setAsking(false)} />}
 
       {previewing && sheet && <Preview blob={sheet.blob} onClose={() => setPreviewing(false)} />}
 

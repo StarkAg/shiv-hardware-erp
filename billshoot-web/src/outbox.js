@@ -27,10 +27,11 @@ function inStore(mode, work) {
 }
 
 /** Writes the bill; only once this has finished is it safe to let the pages go. */
-export async function saveBill(blob, name) {
+/** `to`: a typed mobile number (Tony's WhatsApp), or none for the shop group. */
+export async function saveBill(blob, name, to = '', greet) {
   const bytes = await blob.arrayBuffer()
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  await inStore('readwrite', (store) => store.put({ id, name, type: blob.type || 'image/jpeg', bytes, at: Date.now() }))
+  await inStore('readwrite', (store) => store.put({ id, name, type: blob.type || 'image/jpeg', bytes, at: Date.now(), to, greet }))
   return id
 }
 
@@ -39,7 +40,7 @@ export async function savedBills() {
   const rows = await inStore('readonly', (store) => store.getAll())
   return rows
     .sort((a, b) => a.at - b.at)
-    .map(({ id, name, type, bytes, at }) => ({ id, name, at, blob: new Blob([bytes], { type }) }))
+    .map(({ id, name, type, bytes, at, to, greet }) => ({ id, name, at, to: to || '', greet, blob: new Blob([bytes], { type }) }))
 }
 
 export const removeBill = (id) => inStore('readwrite', (store) => store.delete(id))
