@@ -120,6 +120,25 @@ Sizes that do not change: tap targets at least 44px (main buttons 56 to
 - Sentence case in lines, UPPERCASE only through the condensed lettering.
 - No emojis (`npm run check:emoji`). Icons are inline SVG, 2px stroke, one set.
 
+## App icons
+
+Every app's icon is a sign too (Tony, 4 Dec 2026: "always use this type of
+icons"). A new app gets one as part of being made, never a placeholder:
+
+- A square in the blue `#0054b4`, edge to edge, with one simple white sign
+  for what the app does (a rupee for Cashier, a printer for Shiv Print).
+  Blue may cut into the white for detail. Square corners, no gradients, no
+  shadows, no lettering, no emojis.
+- Clearly different from every other app's icon at phone size: look at the
+  home-screen grid at the top of the catalog before choosing.
+- Drawn once, in `design/icons/icons.mjs` (add to `ICONS` and `APPS`), then
+  `node scripts/make-app-icons.mjs <key>` writes the app's `icon.svg` and its
+  PNGs (`icon-192`, `icon-512`, `icon-maskable-512` with the sign at 80%,
+  `apple-touch-icon`; create empty ones first for a new app so they get written).
+- `node scripts/make-app-icons.mjs --catalog design/icons/catalog.html`
+  rebuilds the catalog of every icon, old beside new.
+- The manifest's `theme_color` and `background_color` stay `#ffffff`.
+
 ## Must pass before shipping
 
 - Every text passes contrast (4.5 to 1). Grey print `#4c5660` is the lightest allowed on white.
