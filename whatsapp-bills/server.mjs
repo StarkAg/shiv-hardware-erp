@@ -775,7 +775,14 @@ http.createServer(async (req, res) => {
         req.on('end', () => resolve(t))
         req.on('error', reject)
       })
-      return answer(200, { ok: true, ...(await sendPicture(JSON.parse(text))) })
+      const body = JSON.parse(text)
+      // Asked before sending: would this number get the greeting first?
+      if (url.searchParams.get('check') === '1') {
+        const jid = jidOf(body.mobile)
+        if (!jid) return answer(200, { ok: true, valid: false })
+        return answer(200, { ok: true, valid: true, greet: !(await chatKnown(jid)), linked: !!sock && state.status === 'ready' })
+      }
+      return answer(200, { ok: true, ...(await sendPicture(body)) })
     } catch (err) {
       log('[gallery] send failed:', err?.message ?? err)
       return answer(400, { ok: false, error: String(err?.message ?? err) })

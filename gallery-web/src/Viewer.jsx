@@ -96,6 +96,30 @@ export default function Viewer({ bills, start, title, onClose }) {
   const [sent, setSent] = useState(null) // { ok, text }
   useEffect(() => { setSent(null) }, [at])
 
+  // Said before Send is pressed: whether this number gets the shop's greeting
+  // and visiting card first (a chat the sender has never written to), and
+  // whether Tony's WhatsApp is linked at all (owner's ask, 4 Dec 2026).
+  const [ahead, setAhead] = useState(null) // { greet, linked } for `for`
+  useEffect(() => {
+    const digits = mobile.replace(/\D/g, '')
+    setAhead(null)
+    if (digits.length < 10) return undefined
+    let gone = false
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`${BILLS_SENDER}/send-picture?check=1`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deviceToken()}` },
+          body: JSON.stringify({ mobile: digits }),
+          signal: AbortSignal.timeout(15_000),
+        })
+        const body = await res.json()
+        if (!gone && body.ok && body.valid) setAhead({ greet: body.greet, linked: body.linked, for: digits })
+      } catch { /* no hint; Send still says what happened */ }
+    }, 400)
+    return () => { gone = true; clearTimeout(t) }
+  }, [mobile])
+
   const pictureOf = async (b) => (b.isPaper ? await (await fetch(b.pages[0].url)).blob() : (await stackOf(b)).blob)
   const fileNameOf = (b) => `${(b.party || 'bill').replace(/^\s*m\/s\.?\s*/i, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`
 
@@ -221,7 +245,14 @@ export default function Viewer({ bills, start, title, onClose }) {
               {sending ? 'Sending...' : 'Send'}
             </button>
           </form>
-          {sent && <p className={`sent${sent.ok ? ' ok' : ''}`} role="status">{sent.text}</p>}
+          {sent ? <p className={`sent${sent.ok ? ' ok' : ''}`} role="status">{sent.text}</p>
+            : ahead && ahead.for === mobile.replace(/\D/g, '') && (
+              <p className={`ahead${ahead.linked ? '' : ' off'}`} role="status">
+                {!ahead.linked ? "Tony's WhatsApp is not linked now: Send will not go until it is."
+                  : ahead.greet ? 'New number: the greeting and visiting card go first, then the bill.'
+                    : 'Talked to before: no greeting, just the bill.'}
+              </p>
+            )}
           <button className="key ghost share" onClick={share} disabled={sharing}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -54,7 +54,9 @@ button:disabled { cursor: default; }
 .tile-tag b { font: 700 15px/1.1 var(--sign); font-variant-numeric: tabular-nums; }
 /* The whole name, on two lines if it needs them (owner's ask, 4 Dec 2026). */
 .tile-tag .tile-name { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; }
+  -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere;
+  /* Always room for two lines, so every tile's label is the same height. */
+  min-height: 2.3em; }
 .tile-tag .tile-top { display: flex; justify-content: space-between; gap: 4px; overflow: visible; }
 .tile-tag span { font: 600 13px/1.2 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-tag.inbox { background: var(--wait); color: var(--ink); }
@@ -130,3 +132,5 @@ button:disabled { cursor: default; }
 .send .key { min-height: 52px; }
 .sent { margin: 6px 0 0; font: 600 16px/1.3 var(--text); color: #ffb4b8; }
 .sent.ok { color: #7fe0a8; }
+.ahead { margin: 6px 0 0; font: 600 16px/1.3 var(--text); color: var(--wait); }
+.ahead.off { color: #ffb4b8; }
