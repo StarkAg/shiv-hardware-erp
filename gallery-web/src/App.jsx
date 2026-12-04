@@ -26,7 +26,7 @@ import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
 import { drawDayPaper } from './dayPaper.js'
-import { prepare } from './stack.js'
+import { onReady, prepare, stackNow } from './stack.js'
 
 const DAYS = 3
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -179,6 +179,10 @@ export default function App() {
     return lists.map(toBills)
   }, [shots, days])
 
+  // A tile shows its bill's joined picture once it is made (owner's ask, 4 Dec 2026).
+  const [, setMade] = useState(0)
+  useEffect(() => onReady(() => setMade((n) => n + 1)), [])
+
   // Every bill of the three days joined ahead, the day on screen first, so
   // opening one shows it at once (src/stack.js prepare).
   useEffect(() => {
@@ -295,7 +299,10 @@ export default function App() {
             {list.map((b, i) => (
               <li key={b.key}>
                 <button className="tile" onClick={() => setOpen(i)} aria-label={`Open bill ${i + 1} of ${list.length}`}>
-                  <img src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
+                  {(() => {
+                    const joined = b.isPaper ? null : stackNow(b)
+                    return <img className={joined ? 'joined' : undefined} src={joined ?? b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
+                  })()}
                   {b.pages.length > 1 && <span className="pages-n">{b.pages.length} pages</span>}
                   {/* The name (up to two lines), then the amount under it on the left; every
                       label one height; no time. The owner's tile label, 4 Dec 2026 (DESIGN.md). */}

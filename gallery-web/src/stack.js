@@ -47,6 +47,7 @@ export function stackOf(bill) {
       }
       const s = { url: URL.createObjectURL(blob), blob }
       ready.set(key, s)
+      for (const fn of listeners) fn()
       return s
     })()
     // A failure is not kept, so the next look tries again.
@@ -55,6 +56,10 @@ export function stackOf(bill) {
   }
   return done.get(key)
 }
+
+const listeners = new Set()
+/** Calls fn each time a bill's joined picture is ready; returns the undo. */
+export function onReady(fn) { listeners.add(fn); return () => listeners.delete(fn) }
 
 /** The joined picture's url if it is already made, else null. */
 export const stackNow = (bill) => ready.get(keyOf(bill))?.url ?? null
