@@ -54,17 +54,18 @@ function submitButton(): HTMLButtonElement | null {
  * DropDown list) can hand the next step back once they've taken a value.
  * A no-op unless the flow is running, so the panel's own chains are untouched.
  */
-export function enterFlowAdvance(from: HTMLElement | null, dir: 1 | -1 = 1) {
-  if (!started || !from) return
+export function enterFlowAdvance(from: HTMLElement | null, dir: 1 | -1 = 1): HTMLElement | null {
+  if (!started || !from) return null
   const all = fields()
   const i = all.indexOf(from)
   if (dir === 1 && i === all.length - 1) {
     // Past the last box is Accept.
     const accept = submitButton()
-    if (accept && !accept.disabled) { accept.focus(); return }
+    if (accept && !accept.disabled) { accept.focus(); return accept }
   }
   const next = all[i === -1 ? 0 : i + dir]
   if (next) focusField(next)
+  return next ?? null
 }
 
 export function startEnterFlow() {

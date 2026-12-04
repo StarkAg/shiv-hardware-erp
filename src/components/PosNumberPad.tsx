@@ -136,6 +136,11 @@ export function PosNumberPad() {
   const typed = useRef('')
   const fresh = useRef(true)
   const pad = useRef<HTMLDivElement>(null)
+  // When the pad itself moved on (Next, or a box full): a moment in which a
+  // lost focus does not close it. On an iPhone, focus moved from code can
+  // leave nothing focused for a moment, and the pad closed after the inches
+  // (owner, 4 Dec 2026).
+  const movedAt = useRef(0)
 
   useEffect(() => {
     // Touch comes before focus: shut the keyboard out before it opens.
@@ -150,6 +155,7 @@ export function PosNumberPad() {
       setBox(el)
     }
     const leave = () => {
+      if (Date.now() - movedAt.current < 600) return
       // Focus moves after focusout; look once it has landed.
       window.setTimeout(() => {
         if (!isNumberBox(document.activeElement)) setBox(null)
@@ -207,6 +213,23 @@ export function PosNumberPad() {
 
   if (!box || !box.isConnected) return null
 
+  /** On to the next box, the pad going with it even if the phone drops the focus. */
+  const moveOn = (from: NumberBox) => {
+    movedAt.current = Date.now()
+    const next = enterFlowAdvance(from, 1)
+    if (next && isNumberBox(next)) {
+      silence(next)
+      typed.current = next.value
+      fresh.current = true
+      setShown(next.value)
+      setBox(next)
+    } else {
+      // Past the last box (the Print button): the pad goes.
+      movedAt.current = 0
+      setBox(null)
+    }
+  }
+
   const write = (next: string) => {
     if (box.maxLength > 0 && next.replace('.', '').length > box.maxLength) return
     typed.current = next
@@ -231,7 +254,7 @@ export function PosNumberPad() {
       return
     }
     write(start === '0' ? key : start + key)
-    if (fullAfter(box, typed.current)) enterFlowAdvance(box, 1)
+    if (fullAfter(box, typed.current)) moveOn(box)
   }
 
   // A key must not take the focus from the box, or the pad would close.
@@ -280,7 +303,7 @@ export function PosNumberPad() {
         <button
           type="button"
           tabIndex={-1}
-          onClick={() => enterFlowAdvance(box, 1)}
+          onClick={() => moveOn(box)}
           className="col-span-2 flex min-h-[3.6rem] items-center justify-center gap-2 bg-shiv-green font-[family-name:var(--sign)] text-2xl font-extrabold uppercase text-white active:translate-y-0.5"
         >
           Next <ArrowRight size={28} strokeWidth={2.6} />

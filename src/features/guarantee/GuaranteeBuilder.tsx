@@ -1690,12 +1690,14 @@ function SizeTable({
             </label>
             <div className={`col-span-3 min-w-0 md:col-span-1 ${phone(row.id === active)}`}>
               <span className={labelClass}>Length</span>
+              {/* On the POS pad: two figures in inches, then the soot, then height (owner, 4 Dec 2026; PosNumberPad fullAfter). */}
               <div className="flex items-center gap-0.5">
                 <input
                   type="number"
                   value={row.length}
                   placeholder="0"
                   aria-label="Length"
+                  data-pos-next="in"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { length: e.target.value === '' ? '' : Number(e.target.value) })}
                   className={`${cellClass} text-right`}
@@ -1708,6 +1710,7 @@ function SizeTable({
                   placeholder="0"
                   title="Soot (1/8 inch)"
                   aria-label="Length soot"
+                  data-pos-next="1"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) =>
                     updateSizeRow(setRows, row.id, rateFor, {
@@ -1727,6 +1730,7 @@ function SizeTable({
                   value={row.height}
                   placeholder="0"
                   aria-label="Height"
+                  data-pos-next="in"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { height: e.target.value === '' ? '' : Number(e.target.value) })}
                   className={`${cellClass} text-right`}
@@ -1739,6 +1743,7 @@ function SizeTable({
                   placeholder="0"
                   title="Soot (1/8 inch)"
                   aria-label="Height soot"
+                  data-pos-next="1"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) =>
                     updateSizeRow(setRows, row.id, rateFor, {
