@@ -50,33 +50,73 @@ function signedInEnv(env) {
 
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'application/pdf': '.pdf' }
 
-/**
- * true: a bill slip, print it; false: not one, leave it; null: no token, or no
- * clear answer (the colour check then decides).
- */
-export async function isBillSlip(file, { env = process.env, model = env.SLIP_CHECK_MODEL || 'sonnet', timeoutMs = 120_000, claude = env.CLAUDE_EXE || 'claude' } = {}) {
-  if (!env.CLAUDE_CODE_OAUTH_TOKEN && !env.CLAUDE_EXE) return null
+/** Whether Claude Code can be asked here: signed in by the token, or a local claude.exe. */
+export const claudeReady = (env = process.env) => Boolean(env.CLAUDE_CODE_OAUTH_TOKEN || env.CLAUDE_EXE)
+
+/** One question about one file, put to Claude Code with only the Read tool; its printed answer. */
+async function askAboutFile(file, prompt, system, { env, model, timeoutMs, claude }) {
   const dir = await mkdtemp(join(tmpdir(), 'shiv-slip-'))
   try {
     const path = join(dir, `file${EXT[file.mediaType] ?? '.jpg'}`)
     await writeFile(path, file.buffer)
-    const stdout = await new Promise((resolve, reject) => {
-      execFile(claude, [
-        '-p', SLIP_PROMPT(path),
+    return await new Promise((resolve, reject) => {
+      // Its input is closed at once: an open one makes claude wait 3s for it.
+      const child = execFile(claude, [
+        '-p', prompt(path),
         '--model', model,
         // Slim, as order-read.mjs: only the Read tool and a short system prompt.
         '--tools', 'Read',
         '--allowedTools', 'Read',
         '--strict-mcp-config',
         '--setting-sources', '',
-        '--system-prompt', SLIP_SYSTEM,
+        '--system-prompt', system,
       ], { cwd: dir, env: signedInEnv(env), timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, out, errOut) => {
         if (err) reject(new Error(String(errOut || out || err.message).trim().split('\n').at(-1).slice(0, 200)))
         else resolve(out)
       })
+      child.stdin?.end()
     })
-    return slipAnswer(stdout)
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {})
   }
+}
+
+/**
+ * true: a bill slip, print it; false: not one, leave it; null: no token, or no
+ * clear answer (the colour check then decides).
+ */
+export async function isBillSlip(file, { env = process.env, model = env.SLIP_CHECK_MODEL || 'sonnet', timeoutMs = 120_000, claude = env.CLAUDE_EXE || 'claude' } = {}) {
+  if (!claudeReady(env)) return null
+  return slipAnswer(await askAboutFile(file, SLIP_PROMPT, SLIP_SYSTEM, { env, model, timeoutMs, claude }))
+}
+
+/*
+ * How many items a sale bill lists, for the rule that a new customer's first
+ * bill of one or two items is not sent (owner, 4 Dec 2026). It was asked of
+ * the bill reader in Convex (ai.itemRows), which runs on MeshAPI; MeshAPI ran
+ * out of balance the same day, and the Claude login token works only through
+ * Claude Code, so the count is asked here, as the slip check is.
+ */
+export const ITEMS_SYSTEM = [
+  'You count the items on a handwritten sale bill from a hardware and plywood shop. Open the file with the Read tool.',
+  'Answer with one number only.',
+].join('\n')
+
+export const ITEMS_PROMPT = (file) => [
+  `Read the file ${file}.`,
+  'How many goods are written on this bill? Count one per line of goods sold; a line run onto a second row counts once; a struck-out line does not count.',
+  'Do not count the party\'s name, the date, the bill number, totals, fare or carriage, payment, phone numbers or signatures.',
+  'Answer with the number only, in digits.',
+].join('\n')
+
+/** The last whole number in the answer, or null. */
+export function itemsAnswer(text) {
+  const n = Number(String(text ?? '').trim().match(/(\d+)\D*$/)?.[1])
+  return Number.isInteger(n) ? n : null
+}
+
+/** How many items, or null: no token, or no clear answer. */
+export async function countBillItems(file, { env = process.env, model = env.SLIP_CHECK_MODEL || 'sonnet', timeoutMs = 120_000, claude = env.CLAUDE_EXE || 'claude' } = {}) {
+  if (!claudeReady(env)) return null
+  return itemsAnswer(await askAboutFile(file, ITEMS_PROMPT, ITEMS_SYSTEM, { env, model, timeoutMs, claude }))
 }

@@ -57,7 +57,7 @@ import { fileURLToPath } from 'node:url'
 import { keepSentMessages, memoryCache, useSqliteAuthState } from './auth-store.mjs'
 import { createLinkWatch } from './link-watch.mjs'
 import { createGroupPrinter } from './group-print.mjs'
-import { isBillSlip } from './slip-check.mjs'
+import { claudeReady, countBillItems, isBillSlip } from './slip-check.mjs'
 import { stackPicture } from './bill-stack.mjs'
 
 const PORT = Number(process.env.PORT || 8080)
@@ -500,6 +500,17 @@ async function listenForIntros() {
 /** A new customer's first bill of this many items or fewer is not sent. */
 const SMALL_FIRST = 2
 
+/** The items on a one-photo bill, counted by Claude Code; null when it could not. */
+async function countItemsOf(it) {
+  const photo = it.photos[0]
+  if (!claudeReady() || !photo || /pdf/i.test(photo.contentType ?? '')) return null
+  const res = await fetch(photo.url)
+  if (!res.ok) return null
+  const buffer = Buffer.from(await res.arrayBuffer())
+  return countBillItems({ buffer, mediaType: photo.contentType || 'image/jpeg' })
+    .catch((err) => { log(`[bills] Claude could not count the items of ${it.label}:`, err?.message ?? err); return null })
+}
+
 async function sendDue() {
   if (busy || stopping || !sock || state.status !== 'ready') return
   // Outside the hours everything waits in the queue, Send now too.
@@ -542,8 +553,10 @@ async function sendDue() {
     const kept = []
     for (const it of group) {
       if (it.firstBill && it.kind === 'Sale' && it.voucherId && it.photos.length === 1) {
-        const rows = await db.action(anyApi.ai.itemRows, { voucherId: it.voucherId })
-          .then((r) => r.rows)
+        // Claude Code counts them (slip-check.mjs); the bill reader in Convex
+        // (MeshAPI) only when Claude could not.
+        const rows = await countItemsOf(it)
+          .then((n) => n ?? db.action(anyApi.ai.itemRows, { voucherId: it.voucherId }).then((r) => r.rows))
           .catch((err) => { log(`[bills] the items of ${it.label} could not be counted, it goes:`, err?.message ?? err); return 0 })
         if (rows >= 1 && rows <= SMALL_FIRST) {
           await record(it, 'skipped', { reason: `new customer, ${rows} ${rows === 1 ? 'item' : 'items'}: not sent` })

@@ -56,9 +56,14 @@ always on the outside, because of the margin. When no writing is found,
   whether it was asked for by hand or not. New means nothing earlier in the books for
   that account, no opening balance, and the account made at most 10 days before the sale's
   date (bills are often typed days later); a walk-in (W/B) is new while their number has never been sent a
-  bill. Only a one-page photo can be that small: the service asks the bill reader
-  (`ai.itemRows`, Claude) to count its items and records the bill as skipped, "new
-  customer, 1 item: not sent". If the count fails, the bill goes as usual.
+  bill. Only a one-page photo can be that small: the service asks Claude Code to count
+  its items (`countBillItems` in `whatsapp-bills/slip-check.mjs`, signed in by
+  CLAUDE_CODE_OAUTH_TOKEN, as the slip check is) and records the bill as skipped, "new
+  customer, 1 item: not sent". If Claude cannot count, the bill reader in Convex
+  (`ai.itemRows`, MeshAPI) is asked; if that fails too, the bill goes as usual.
+  Why not Convex alone: MeshAPI ran out of balance on 4 Dec 2026, and a Claude login
+  token (`claude setup-token`, sk-ant-oat01-...) is refused by the Claude API itself
+  (a bare "rate_limit_error"); it works only through Claude Code.
 
 Billshoot builds its own picture the same way (`pipeline.js`, at the widest
 page's width, two columns past six pages). Its **Preview** button at the top
