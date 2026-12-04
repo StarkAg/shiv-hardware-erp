@@ -1,0 +1,54 @@
+/**
+ * A bill as one picture: its pages cut out and joined, the way Bill Shoot
+ * shows a bill (owner's ask, 4 Dec 2026). The work is done by stack.worker.js,
+ * one bill at a time; each finished picture is kept on the phone (Cache API)
+ * under its photos' ids, so a bill is cut once, not on every visit.
+ *
+ * billcrop.js is a copy of billshoot-web/src/billcrop.js: change that one and
+ * copy it here, so the two apps always cut alike.
+ */
+const CACHE = 'gallery-stacks-v1'
+const keyOf = (bill) => `https://gallery.stack/${bill.pages.map((p) => p.storageId).join('+')}.jpg`
+
+const done = new Map()    // key -> Promise<{ url, blob }>
+let worker = null
+let seq = 0
+const waiting = new Map() // id -> { resolve, reject }
+
+function work(urls) {
+  if (!worker) {
+    worker = new Worker(new URL('./stack.worker.js', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data }) => {
+      const w = waiting.get(data.id)
+      waiting.delete(data.id)
+      if (data.error) w?.reject(new Error(data.error))
+      else w?.resolve(data.blob)
+    }
+  }
+  const id = ++seq
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    worker.postMessage({ id, urls })
+  })
+}
+
+/** The bill's joined picture: { url, blob }. */
+export function stackOf(bill) {
+  const key = keyOf(bill)
+  if (!done.has(key)) {
+    const p = (async () => {
+      const cache = 'caches' in self ? await caches.open(CACHE).catch(() => null) : null
+      const hit = await cache?.match(key)
+      let blob = hit ? await hit.blob() : null
+      if (!blob) {
+        blob = await work(bill.pages.map((pg) => pg.url))
+        cache?.put(key, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })).catch(() => {})
+      }
+      return { url: URL.createObjectURL(blob), blob }
+    })()
+    // A failure is not kept, so the next look tries again.
+    p.catch(() => done.delete(key))
+    done.set(key, p)
+  }
+  return done.get(key)
+}

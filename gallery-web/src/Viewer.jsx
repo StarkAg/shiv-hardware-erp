@@ -18,6 +18,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { rupees } from './format.js'
+import { stackOf } from './stack.js'
 
 const MAX_ZOOM = 5
 
@@ -74,6 +75,32 @@ export default function Viewer({ bills, start, title, onClose }) {
   })
 
   const bill = bills[at]
+  const [sharing, setSharing] = useState(false)
+
+  // The bill as one picture, through the phone's share menu (WhatsApp and the
+  // rest). Where the browser cannot share a file, the picture is saved instead.
+  const share = async () => {
+    if (!bill || sharing) return
+    setSharing(true)
+    try {
+      const blob = bill.isPaper ? await (await fetch(bill.pages[0].url)).blob() : (await stackOf(bill)).blob
+      const name = `${(bill.party || 'bill').replace(/^\s*m\/s\.?\s*/i, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`
+      const file = new File([blob], name, { type: 'image/jpeg' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: bill.party || 'Bill' })
+      } else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = name
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') alert(`Could not share this bill: ${e?.message || e}`)
+    } finally {
+      setSharing(false)
+    }
+  }
 
   return (
     <dialog ref={dialog} className="viewer" aria-label="Bill photos"
@@ -87,7 +114,7 @@ export default function Viewer({ bills, start, title, onClose }) {
         {bill && (
           <span className="viewer-count">
             {title} · {at + 1} of {bills.length}
-            {bill.pages.length > 1 && <span className="viewer-page">Page {page + 1} of {bill.pages.length}</span>}
+            {bill.pages.length > 1 && <span className="viewer-page">{bill.pages.length} pages</span>}
           </span>
         )}
       </div>
@@ -117,6 +144,14 @@ export default function Viewer({ bills, start, title, onClose }) {
             <b>{bill.filed === 'inbox' ? 'Not filed yet' : bill.party}</b>
             {bill.amount != null && <span className="money">{rupees(bill.amount)}</span>}
           </div>
+          <button className="key safe share" onClick={share} disabled={sharing}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+            </svg>
+            {sharing ? 'Getting it ready...' : 'Share'}
+          </button>
         </div>
       )}
     </dialog>
@@ -127,6 +162,14 @@ export default function Viewer({ bills, start, title, onClose }) {
 function Slide({ bill, index, near, current, onPage, onZoomed }) {
   const box = useRef(null)
   const [zoom, setZoom] = useState(1)
+  // The pages cut and joined into one picture, once ready; till then the photos as they are.
+  const [joined, setJoined] = useState(null)
+  useEffect(() => {
+    if (!near || bill.isPaper || joined) return undefined
+    let gone = false
+    stackOf(bill).then((s) => { if (!gone) setJoined(s.url) }).catch(() => { /* the photos stay */ })
+    return () => { gone = true }
+  }, [near, bill])
   const fingers = useRef(new Map())
   const pinch = useRef(null)
   const lastTap = useRef({ t: 0, x: 0, y: 0 })
@@ -217,7 +260,9 @@ function Slide({ bill, index, near, current, onPage, onZoomed }) {
     <div className="slide" ref={box} onScroll={scrolled}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
       <div className="pages" style={{ width: `${zoom * 100}%` }}>
-        {bill.pages.map((shot, p) => (
+        {joined ? (
+          <figure className="page"><img src={joined} alt={`Bill ${index + 1}`} draggable="false" /></figure>
+        ) : bill.pages.map((shot, p) => (
           <figure className="page" key={`${shot.storageId}-${p}`}>
             {near
               ? <img src={shot.url} alt={`Bill ${index + 1}, page ${p + 1}`} draggable="false" />
