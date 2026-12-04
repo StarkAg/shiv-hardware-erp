@@ -1,13 +1,19 @@
 /**
  * Bill Photos: every bill photographed today and the two days before, laid
- * out as pictures, one day at a time. A tap opens the picture full screen,
- * and a swipe turns to the next bill of the same day.
+ * out as pictures, one day at a time. A tap opens the bill full screen, and a
+ * swipe turns its pages, then on to the next bill of the same day.
  *
  * The day is the day the camera took the picture (the file's own time in
  * storage), not the date typed on the voucher: what is asked here is "what
  * did we shoot yesterday", and a bill dated the 1st that was shot on the 3rd
  * belongs to the 3rd. The days are read in this phone's own time, which in
  * the shop is India time.
+ *
+ * A bill shot as several pages is one tile, with its page count on it: the
+ * photos filed on one voucher are its pages (owner's ask, 4 Dec 2026). And
+ * each day's purchase bills and payment receipts sit in one folder tile,
+ * "Bikri kagaz", the name the owner chose the same day, so the loose grid is
+ * the sale side.
  *
  * The list comes from photos.taken, the same query the panel's Photos page
  * uses. It is read once when the app opens, again when it comes back to the
@@ -24,6 +30,10 @@ import { timeOf } from './format.js'
 const DAYS = 3
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+const FOLDER = 'Bikri kagaz'
+/** Purchase and payment, told apart by the voucher's label: PUR-0123, PAY-0045. */
+const inFolder = (bill) => /^(PUR|PAY)-/.test(bill.vchLabel ?? '')
 
 const midnight = (ms) => {
   const d = new Date(ms)
@@ -48,6 +58,34 @@ const dayName = (start, i) => {
   return { top: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : WEEKDAYS[d.getDay()], date }
 }
 
+/**
+ * One day's photos as bills: the photos on one voucher (or one deleted
+ * voucher) are one bill's pages, in the order they were shot. A photo still
+ * in the phone's inbox belongs to no voucher yet, so it is a bill of its own.
+ * Newest bill first, as a phone's own gallery is.
+ */
+function toBills(shots) {
+  const byKey = new Map()
+  for (const s of shots) {
+    const key = s.voucherId ? `v:${s.voucherId}`
+      : s.filed === 'trash' && s.vchLabel ? `t:${s.vchLabel}:${s.partyLedgerId}`
+        : `s:${s.storageId}`
+    let bill = byKey.get(key)
+    if (!bill) {
+      bill = { key, pages: [], filed: s.filed, party: s.party, vchLabel: s.vchLabel,
+        amount: s.amount, refNo: s.refNo, note: s.note }
+      byKey.set(key, bill)
+    }
+    bill.pages.push(s)
+  }
+  const bills = [...byKey.values()]
+  for (const b of bills) {
+    b.pages.sort((x, y) => x.at - y.at)
+    b.at = b.pages[b.pages.length - 1].at
+  }
+  return bills.sort((x, y) => y.at - x.at)
+}
+
 export default function App() {
   const convex = useConvex()
   const [shots, setShots] = useState(null)
@@ -55,6 +93,7 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [day, setDay] = useState(0)
+  const [folder, setFolder] = useState(false)
   const [open, setOpen] = useState(null)
 
   const load = useCallback(async () => {
@@ -88,12 +127,16 @@ export default function App() {
       const i = days.indexOf(midnight(s.at))
       if (i >= 0) lists[i].push(s)
     }
-    // Newest first, as a phone's own gallery is.
-    for (const l of lists) l.sort((a, b) => b.at - a.at)
-    return lists
+    return lists.map(toBills)
   }, [shots, days])
 
-  const list = byDay[day] ?? []
+  const dayBills = byDay[day] ?? []
+  const folderBills = dayBills.filter(inFolder)
+  const loose = dayBills.filter((b) => !inFolder(b))
+  // Inside the folder, its bills are the grid and what the viewer turns through.
+  const list = folder ? folderBills : loose
+  const pickDay = (i) => { setDay(i); setFolder(false) }
+  const name = dayName(days[day], day)
 
   return (
     <div className="app">
@@ -112,7 +155,7 @@ export default function App() {
           const n = dayName(start, i)
           return (
             <button key={start} className={`day${i === day ? ' on' : ''}`}
-              aria-current={i === day ? 'true' : undefined} onClick={() => setDay(i)}>
+              aria-current={i === day ? 'true' : undefined} onClick={() => pickDay(i)}>
               <span className="day-top">{n.top}</span>
               <span className="day-date">{n.date}</span>
               <span className="day-count">{shots ? byDay[i].length : '-'}</span>
@@ -124,16 +167,41 @@ export default function App() {
       <main className="grid-wrap">
         {error && <p className="note stop" role="alert">{error}</p>}
         {!shots && !error && <p className="note">Loading the photos...</p>}
-        {shots && list.length === 0 && <p className="note">No bill was photographed on this day.</p>}
-        {list.length > 0 && (
+        {folder && (
+          <button className="key ghost folder-back" onClick={() => setFolder(false)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+            {FOLDER}
+            <span className="folder-n">{folderBills.length}</span>
+          </button>
+        )}
+        {shots && dayBills.length === 0 && <p className="note">No bill was photographed on this day.</p>}
+        {(list.length > 0 || (!folder && folderBills.length > 0)) && (
           <ul className="grid">
-            {list.map((s, i) => (
-              <li key={`${s.storageId}-${s.voucherId ?? s.filed}`}>
+            {!folder && folderBills.length > 0 && (
+              <li>
+                <button className="tile folder" onClick={() => setFolder(true)}
+                  aria-label={`Open ${FOLDER}, ${folderBills.length} bills`}>
+                  <span className="folder-pics">
+                    {folderBills.slice(0, 4).map((b) => (
+                      <img key={b.key} src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
+                    ))}
+                  </span>
+                  <span className="tile-tag folder-tag">
+                    <b>{FOLDER}</b>
+                    <span>{folderBills.length} purchase, payment</span>
+                  </span>
+                </button>
+              </li>
+            )}
+            {list.map((b, i) => (
+              <li key={b.key}>
                 <button className="tile" onClick={() => setOpen(i)} aria-label={`Open bill ${i + 1} of ${list.length}`}>
-                  <img src={s.url} alt="" loading="lazy" decoding="async" draggable="false" />
-                  <span className={`tile-tag ${s.filed}`}>
-                    <b>{timeOf(s.at)}</b>
-                    <span>{s.filed === 'inbox' ? 'Not filed' : s.filed === 'trash' ? 'Deleted' : s.party}</span>
+                  <img src={b.pages[0].url} alt="" loading="lazy" decoding="async" draggable="false" />
+                  {b.pages.length > 1 && <span className="pages-n">{b.pages.length} pages</span>}
+                  <span className={`tile-tag ${b.filed}`}>
+                    <b>{timeOf(b.at)}</b>
+                    <span>{b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : b.party}</span>
                   </span>
                 </button>
               </li>
@@ -143,7 +211,7 @@ export default function App() {
       </main>
 
       {open !== null && list.length > 0 && (
-        <Viewer list={list} start={open} title={dayName(days[day], day)} onClose={() => setOpen(null)} />
+        <Viewer bills={list} start={open} title={folder ? FOLDER : name.top} onClose={() => setOpen(null)} />
       )}
     </div>
   )

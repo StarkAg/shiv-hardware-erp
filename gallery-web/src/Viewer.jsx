@@ -1,29 +1,38 @@
 /**
  * One day's bills, full screen, swiped through like a phone's gallery.
  *
+ * A bill of several pages is one bill: its pages come one after another, and
+ * the top line says which page of which bill is showing. A swipe past a bill's
+ * last page goes on to the next bill.
+ *
  * The slides are a native horizontal scroller that snaps to each picture, so
  * the swipe is the phone's own (smooth, with its own momentum) rather than a
- * gesture written here. Which bill is showing is read back from the scroll
- * position. Pinching zooms the page as anywhere else; Close, the arrow keys
- * and the side buttons are for the laptop.
+ * gesture written here. Which page is showing is read back from the scroll
+ * position. The side arrows turn too, on the phone as on the laptop (the owner
+ * asked for them on the phone, 4 Dec 2026), as do the arrow keys.
  *
- * Only the picture showing and its neighbours load their image, so opening a
+ * Only the page showing and its neighbours load their image, so opening a
  * day of fifty bills does not pull fifty full-size photos over the shop wifi.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { rupees, timeOf } from './format.js'
 
-export default function Viewer({ list, start, title, onClose }) {
+export default function Viewer({ bills, start, title, onClose }) {
   const dialog = useRef(null)
   const track = useRef(null)
-  const [at, setAt] = useState(start)
+
+  // Every page of every bill in order, each knowing its bill and place.
+  const pages = useMemo(() => bills.flatMap((bill, b) =>
+    bill.pages.map((shot, p) => ({ shot, bill, b, p }))), [bills])
+  const first = Math.max(0, pages.findIndex((pg) => pg.b === start))
+  const [at, setAt] = useState(first)
 
   useEffect(() => {
     const el = dialog.current
     el.showModal()
     // Straight to the tapped bill, with no slide across the ones before it.
     const t = track.current
-    t.scrollLeft = start * t.clientWidth
+    t.scrollLeft = first * t.clientWidth
     // The phone's back button closes the picture, as in its own gallery,
     // rather than leaving the app: opening adds a step to the history.
     history.pushState({ viewer: true }, '')
@@ -44,12 +53,12 @@ export default function Viewer({ list, start, title, onClose }) {
   const onScroll = () => {
     const t = track.current
     const i = Math.round(t.scrollLeft / t.clientWidth)
-    if (i !== at && i >= 0 && i < list.length) setAt(i)
+    if (i !== at && i >= 0 && i < pages.length) setAt(i)
   }
 
   const go = (step) => {
     const i = at + step
-    if (i < 0 || i >= list.length) return
+    if (i < 0 || i >= pages.length) return
     const t = track.current
     t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' })
   }
@@ -63,7 +72,9 @@ export default function Viewer({ list, start, title, onClose }) {
     return () => window.removeEventListener('keydown', key)
   })
 
-  const shot = list[at]
+  const here = pages[at]
+  const bill = here?.bill
+  const many = bill && bill.pages.length > 1
 
   return (
     <dialog ref={dialog} className="viewer" aria-label="Bill photos"
@@ -74,42 +85,47 @@ export default function Viewer({ list, start, title, onClose }) {
             strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           Close
         </button>
-        <span className="viewer-count">{title.top} · {at + 1} of {list.length}</span>
+        {here && (
+          <span className="viewer-count">
+            {title} · {here.b + 1} of {bills.length}
+            {many && <span className="viewer-page">Page {here.p + 1} of {bill.pages.length}</span>}
+          </span>
+        )}
       </div>
 
       <div className="track" ref={track} onScroll={onScroll}>
-        {list.map((s, i) => (
-          <div className="slide" key={`${s.storageId}-${s.voucherId ?? s.filed}`}>
+        {pages.map((pg, i) => (
+          <div className="slide" key={`${pg.bill.key}-${pg.p}`}>
             {Math.abs(i - at) <= 1
-              ? <img src={s.url} alt={`Bill ${i + 1}`} draggable="false" />
+              ? <img src={pg.shot.url} alt={`Bill ${pg.b + 1}, page ${pg.p + 1}`} draggable="false" />
               : <span className="slide-wait" />}
           </div>
         ))}
       </div>
 
-      {list.length > 1 && (
+      {pages.length > 1 && (
         <>
-          <button className="turn back" aria-label="Previous bill" disabled={at === 0} onClick={() => go(-1)}>
+          <button className="turn back" aria-label="Previous page" disabled={at === 0} onClick={() => go(-1)}>
             <Chevron d="M15 5 8 12l7 7" />
           </button>
-          <button className="turn on" aria-label="Next bill" disabled={at === list.length - 1} onClick={() => go(1)}>
+          <button className="turn on" aria-label="Next page" disabled={at === pages.length - 1} onClick={() => go(1)}>
             <Chevron d="m9 5 7 7-7 7" />
           </button>
         </>
       )}
 
-      {shot && (
+      {bill && (
         <div className="viewer-foot">
           <div className="foot-line">
-            <b>{shot.filed === 'inbox' ? 'Not filed yet' : shot.party}</b>
-            {shot.amount != null && <span className="money">{rupees(shot.amount)}</span>}
+            <b>{bill.filed === 'inbox' ? 'Not filed yet' : bill.party}</b>
+            {bill.amount != null && <span className="money">{rupees(bill.amount)}</span>}
           </div>
           <div className="foot-small">
-            Shot {timeOf(shot.at)}
-            {shot.vchLabel && <> · {shot.vchLabel}</>}
-            {shot.refNo && <> · Bill {shot.refNo}</>}
-            {shot.filed === 'trash' && <> · <span className="gone">deleted</span></>}
-            {shot.note && shot.filed !== 'trash' && <> · {shot.note}</>}
+            Shot {timeOf(here.shot.at)}
+            {bill.vchLabel && <> · {bill.vchLabel}</>}
+            {bill.refNo && <> · Bill {bill.refNo}</>}
+            {bill.filed === 'trash' && <> · <span className="gone">deleted</span></>}
+            {bill.note && bill.filed !== 'trash' && <> · {bill.note}</>}
           </div>
         </div>
       )}

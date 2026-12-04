@@ -54,6 +54,15 @@ button:disabled { cursor: default; }
 .tile-tag.inbox { background: var(--wait); color: var(--ink); }
 .tile-tag.trash { background: var(--stop); }
 
+.pages-n { position: absolute; top: 0; right: 0; padding: 3px 6px; background: var(--ink); color: #fff;
+  font: 700 14px/1.1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+.folder-pics { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr;
+  gap: 2px; padding: 2px; background: var(--ink); }
+.folder-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.folder-tag b { text-transform: uppercase; letter-spacing: .03em; }
+.folder-back { width: 100%; justify-content: flex-start; margin-bottom: 10px; min-height: 52px; font-size: 22px; }
+.folder-n { margin-left: auto; font-variant-numeric: tabular-nums; }
+
 .note { margin: 24px 4px; font: 600 18px/1.4 var(--text); color: var(--dim); }
 .note.stop { color: var(--stop); }
 
@@ -67,7 +76,8 @@ button:disabled { cursor: default; }
 .viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; }
 .viewer-top .key { min-height: 48px; font-size: 20px; }
-.viewer-count { font: 800 22px/1 var(--sign); text-transform: uppercase; letter-spacing: .03em;
+.viewer-page { display: block; margin-top: 4px; text-align: right; font: 700 17px/1 var(--sign); color: var(--wait); }
+.viewer-count { text-align: right; font: 800 22px/1 var(--sign); text-transform: uppercase; letter-spacing: .03em;
   font-variant-numeric: tabular-nums; }
 
 .track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
@@ -82,8 +92,7 @@ button:disabled { cursor: default; }
 .turn.back { left: 0; }
 .turn.on { right: 0; }
 .turn:disabled { opacity: 0; pointer-events: none; }
-/* On a phone the thumb swipes; the buttons would sit on the bill's edges. */
-@media (pointer: coarse) { .turn { display: none; } }
+/* On a phone too, as the owner asked (4 Dec 2026): a swipe or a tap, either turns the bill. */
 
 .viewer-foot { padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); border-top: 4px solid #fff; }
 .foot-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
