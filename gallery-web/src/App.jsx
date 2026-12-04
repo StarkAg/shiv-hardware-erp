@@ -34,6 +34,9 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const FOLDER = 'Bikri kagaz'
 
+/** A tile has room for the name, not the "M/s" in front of it; the viewer keeps it whole. */
+const shortName = (name) => (name ?? '').replace(/^\s*m\/s\.?\s*/i, '')
+
 /**
  * The last list loaded is kept on the phone, only the three days shown, so the
  * app opens at once on the photos it had (themselves kept by sw.js) while the
@@ -136,6 +139,8 @@ export default function App() {
   const [folder, setFolder] = useState(false)
   // The day's Day Paper as a picture, for the folder: { day, url }.
   const [paper, setPaper] = useState(null)
+  // Where the Day Paper stands for the day shown: { day, state: 'loading' | 'none' | 'error', error }.
+  const [paperState, setPaperState] = useState(null)
   const [open, setOpen] = useState(null)
 
   const load = useCallback(async () => {
@@ -194,14 +199,18 @@ export default function App() {
     if (!shots) return undefined
     let gone = false
     const from = days[day]
+    setPaperState((old) => (paper?.day === from ? old : { day: from, state: 'loading' }))
     convex.query(anyApi.reports.dayBook, { from, to: from + 86_399_999 })
       .then(async (vouchers) => {
-        if (gone || !vouchers?.length) return
+        if (gone) return
+        if (!vouchers?.length) { setPaperState({ day: from, state: 'none' }); return }
         const url = await drawDayPaper(vouchers, `${dayName(from, day).top}, ${new Date(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`)
         if (gone) { URL.revokeObjectURL(url); return }
         setPaper((old) => { if (old) URL.revokeObjectURL(old.url); return { day: from, url } })
+        setPaperState(null)
       })
-      .catch(() => { /* the folder still has its photos */ })
+      // Said in the folder, not swallowed: a missing sheet with no reason is a puzzle.
+      .catch((e) => { if (!gone) setPaperState({ day: from, state: 'error', error: e?.data?.message || e?.message || String(e) }) })
     return () => { gone = true }
   }, [convex, shots, days, day])
   const name = dayName(days[day], day)
@@ -246,6 +255,13 @@ export default function App() {
             <span className="folder-n">{folderBills.length}</span>
           </button>
         )}
+        {folder && !paperBill && paperState?.day === days[day] && (
+          <p className={`note${paperState.state === 'error' ? ' stop' : ''}`} role="status">
+            {paperState.state === 'loading' ? 'Day Paper: drawing it from the books...'
+              : paperState.state === 'none' ? 'Day Paper: nothing entered in the books for this day.'
+                : `Day Paper could not load: ${paperState.error}`}
+          </p>
+        )}
         {shots && dayBills.length === 0 && <p className="note">No bill was photographed on this day.</p>}
         {(list.length > 0 || (!folder && folderBills.length > 0)) && (
           <ul className="grid">
@@ -262,7 +278,6 @@ export default function App() {
                   </span>
                   <span className="tile-tag folder-tag">
                     <b>{FOLDER}</b>
-                    <span>{paperBill ? 'Day Paper, ' : ''}purchase, payment, GRN</span>
                   </span>
                 </button>
               </li>
@@ -277,7 +292,7 @@ export default function App() {
                       <b>{b.isPaper ? 'DAY PAPER' : timeOf(b.at)}</b>
                       {b.amount != null && <b className="tile-amt">{Number(b.amount).toLocaleString('en-IN')}</b>}
                     </span>
-                    <span>{b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : b.party}</span>
+                    <span className="tile-name">{b.filed === 'inbox' ? 'Not filed' : b.filed === 'trash' ? 'Deleted' : shortName(b.party)}</span>
                   </span>
                 </button>
               </li>
