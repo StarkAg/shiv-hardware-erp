@@ -39,6 +39,21 @@ button:disabled { cursor: default; }
   font-variant-numeric: tabular-nums; }
 .day.on { background: var(--ink); color: #fff; box-shadow: none; }
 .day.on .day-date { color: #fff; }
+/* Any other date, behind the authenticator code (src/OtherDate.jsx). */
+.other-date { padding: 0 12px 10px; }
+.other-open { width: 100%; min-height: 48px; font-size: 19px; }
+.other-row { display: flex; gap: 6px; }
+.other-row .day.other { flex: 1; grid-template-columns: 1fr auto; align-items: center; }
+.other-row .day.other .day-top { grid-column: 1; }
+.other-row .day.other .day-count { grid-row: 1; }
+.other-change { width: 56px; min-height: 0; padding: 0; }
+.other-form label { display: block; margin-bottom: 6px; font: 800 17px/1.1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+.other-line { display: flex; gap: 6px; }
+.other-line input { flex: 1; min-width: 0; min-height: 52px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 0;
+  font: 700 22px/1 var(--text); letter-spacing: .08em; background: #fff; color: var(--ink); }
+.other-line input:focus { outline: 3px solid var(--must); outline-offset: 0; }
+.other-line .key { min-height: 52px; font-size: 19px; padding: 0 12px; }
+.other-error { margin: 6px 0 0; font: 600 16px/1.3 var(--text); color: var(--stop); }
 
 /* ── the grid of photos ─────────────────────────────────────────────── */
 

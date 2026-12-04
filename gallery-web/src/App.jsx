@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
+import OtherDate from './OtherDate.jsx'
 import { drawDayPaper } from './dayPaper.js'
 import { onReady, prepare, stackNow } from './stack.js'
 
@@ -142,6 +143,8 @@ export default function App() {
   // Where the Day Paper stands for the day shown: { day, state: 'loading' | 'none' | 'error', error }.
   const [paperState, setPaperState] = useState(null)
   const [open, setOpen] = useState(null)
+  // A date picked past the three days (after the authenticator code), as its midnight.
+  const [extra, setExtra] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -168,7 +171,10 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', seen)
   }, [load])
 
-  const days = useMemo(() => lastDays(now), [now])
+  const days = useMemo(() => {
+    const ds = lastDays(now)
+    return extra != null && !ds.includes(extra) ? [...ds, extra] : ds
+  }, [now, extra])
 
   const byDay = useMemo(() => {
     const lists = days.map(() => [])
@@ -242,7 +248,7 @@ export default function App() {
       </header>
 
       <nav className="days" aria-label="Day">
-        {days.map((start, i) => {
+        {days.slice(0, DAYS).map((start, i) => {
           const n = dayName(start, i)
           return (
             <button key={start} className={`day${i === day ? ' on' : ''}`}
@@ -254,6 +260,12 @@ export default function App() {
           )
         })}
       </nav>
+      <OtherDate picked={days[DAYS] ?? null} on={day === DAYS} count={shots && days[DAYS] ? byDay[DAYS].length : null}
+        onPick={(d) => {
+          const i = lastDays(Date.now()).indexOf(d)
+          if (i >= 0) { setExtra(null); pickDay(i) } else { setExtra(d); pickDay(DAYS) }
+        }}
+        onShow={() => pickDay(DAYS)} />
 
       <main className="grid-wrap">
         {error && <p className="note stop" role="alert">{error}</p>}

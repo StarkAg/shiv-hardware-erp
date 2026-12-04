@@ -730,6 +730,44 @@ async function deviceTrusted(token) {
   return true
 }
 
+/**
+ * The 6-digit code from Google Authenticator that lets a phone see Bill Photos
+ * of any date, not only the last three days (owner's ask, 4 Dec 2026). The
+ * secret is the Railway variable GALLERY_TOTP_SECRET (base32), added to the
+ * owner's Google Authenticator once; it never goes to a phone. Standard TOTP:
+ * SHA-1, 30 seconds, 6 digits, the step before and after allowed for a slow
+ * clock. Five wrong codes in ten minutes stop it for the rest of those ten.
+ */
+const crypto = await import('node:crypto')
+function base32(text) {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = '', out = []
+  for (const ch of String(text).toUpperCase().replace(/[^A-Z2-7]/g, '')) bits += abc.indexOf(ch).toString(2).padStart(5, '0')
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2))
+  return Buffer.from(out)
+}
+function totpAt(key, step) {
+  const msg = Buffer.alloc(8)
+  msg.writeBigUInt64BE(BigInt(step))
+  const h = crypto.createHmac('sha1', key).update(msg).digest()
+  const o = h[h.length - 1] & 15
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0')
+}
+const wrongCodes = []
+function codeRight(code) {
+  const secret = process.env.GALLERY_TOTP_SECRET
+  if (!secret) throw new Error('The code is not set up on the server yet.')
+  const now = Date.now()
+  while (wrongCodes.length && wrongCodes[0] < now - 10 * 60_000) wrongCodes.shift()
+  if (wrongCodes.length >= 5) throw new Error('Too many wrong codes. Try again in 10 minutes.')
+  const typed = String(code ?? '').replace(/\D/g, '')
+  const key = base32(secret)
+  const step = Math.floor(now / 30_000)
+  const ok = typed.length === 6 && [-1, 0, 1].some((d) => crypto.timingSafeEqual(Buffer.from(totpAt(key, step + d)), Buffer.from(typed)))
+  if (!ok) wrongCodes.push(now)
+  return ok
+}
+
 async function sendPicture({ mobile, data, kind, name, date, amount, greet: tick }) {
   if (!sock || state.status !== 'ready') throw new Error("Tony's WhatsApp is not linked right now.")
   if (!inHours()) throw new Error(`Nothing goes to a customer at night: try after ${HOURS[0]} am.`)
@@ -777,6 +815,12 @@ http.createServer(async (req, res) => {
         req.on('error', reject)
       })
       const body = JSON.parse(text)
+      // The authenticator code for other dates: right or not.
+      if (url.searchParams.get('unlock') === '1') {
+        const ok = codeRight(body.code)
+        log(`[gallery] other-dates code ${ok ? 'right' : 'wrong'}`)
+        return answer(200, { ok: true, right: ok })
+      }
       // Asked before sending: would this number get the greeting first?
       if (url.searchParams.get('check') === '1') {
         const jid = jidOf(body.mobile)
