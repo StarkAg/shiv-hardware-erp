@@ -45,8 +45,8 @@ function savedShots() {
 function saveShots(shots, since) {
   try { localStorage.setItem(SAVED, JSON.stringify({ shots: shots.filter((s) => s.at >= since) })) } catch { /* full: only a speed-up */ }
 }
-/** Purchase and payment, told apart by the voucher's label: PUR-0123, PAY-0045. */
-const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY)-/.test(l))
+/** Purchase, payment and goods received (GRN), told apart by the voucher's label: PUR-0123, PAY-0045, GRN-0012. GRN added at the owner's ask, 4 Dec 2026. */
+const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY|GRN)-/.test(l))
 
 const midnight = (ms) => {
   const d = new Date(ms)
@@ -84,7 +84,7 @@ const dayName = (start, i) => {
  * A photo still in the phone's inbox belongs to no voucher yet, so it is a
  * bill of its own. Newest bill first, as a phone's own gallery is.
  */
-const IS_BILL = /^(SAL|PUR)-/
+const IS_BILL = /^(SAL|PUR|GRN)-/
 
 function toBills(shots) {
   const entryKey = (s) => s.voucherId ? `v:${s.voucherId}`
@@ -233,7 +233,7 @@ export default function App() {
                   </span>
                   <span className="tile-tag folder-tag">
                     <b>{FOLDER}</b>
-                    <span>{folderBills.length} purchase, payment</span>
+                    <span>{folderBills.length} purchase, payment, GRN</span>
                   </span>
                 </button>
               </li>
