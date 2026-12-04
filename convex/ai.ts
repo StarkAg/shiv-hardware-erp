@@ -67,6 +67,66 @@ async function fetchImage(url: string): Promise<{ data: string; media_type: Retu
   return { data: bytes.toString("base64"), media_type: imageType(bytes) };
 }
 
+/* ------------------------------------------------------------------ */
+/* how many items a sale lists, for the WhatsApp sender                 */
+/* ------------------------------------------------------------------ */
+
+const ROWS_TOOL: Anthropic.Tool = {
+  name: "count_items",
+  description: "Say how many items this bill lists.",
+  input_schema: {
+    type: "object",
+    properties: {
+      items: {
+        type: "integer",
+        description: "How many goods are written on the bill: one per line of goods sold, a line run onto a second row counted once, a struck-out line not counted. Not the party's name, the date, the bill number, totals, fare or carriage, payment, phone numbers or signatures.",
+      },
+    },
+    required: ["items"],
+    additionalProperties: false,
+  },
+};
+
+/**
+ * How many items a sale bill lists, read from its photo. A new customer's
+ * first bill of one or two items is not sent on WhatsApp (the owner, 4 Dec
+ * 2026), and nothing else records the count: a sale is filed as one amount.
+ * whatsapp-bills asks for it only for such a first bill, of one page.
+ */
+export const itemRows = action({
+  args: { voucherId: v.id("vouchers") },
+  handler: async (ctx, { voucherId }): Promise<{ rows: number }> => {
+    const urls: string[] = await ctx.runQuery(internal.billWhatsApp.billPhotos, { voucherId });
+    if (!urls.length) throw new Error("This bill has no photo");
+    const pages = [];
+    for (const url of urls.slice(0, 4)) pages.push(await fetchImage(url));
+    if (!aiKey()) throw new Error("no api key");
+    const response = await aiClient().messages.create({
+      model: MODEL,
+      max_tokens: 200,
+      tools: [ROWS_TOOL],
+      tool_choice: { type: "tool", name: "count_items" },
+      messages: [{
+        role: "user",
+        content: [
+          ...pages.map((page) => ({
+            type: "image" as const,
+            source: { type: "base64" as const, media_type: page.media_type, data: page.data },
+          })),
+          {
+            type: "text" as const,
+            text: `A handwritten sale bill from a hardware shop${pages.length > 1 ? `, ${pages.length} pages` : ""}. How many items does it list?`,
+          },
+        ],
+      }],
+    });
+    const call = response.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined;
+    const rows = Number((call?.input as { items?: unknown } | undefined)?.items);
+    if (!Number.isInteger(rows) || rows < 0) throw new Error("The items could not be counted");
+    return { rows };
+  },
+});
+
 const BILL_TOOL: Anthropic.Tool = {
   name: "file_bill",
   description: "Record what this slip says, field by field.",

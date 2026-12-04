@@ -497,6 +497,9 @@ async function listenForIntros() {
     (err) => log('[intro] listening failed:', err?.message ?? err))
 }
 
+/** A new customer's first bill of this many items or fewer is not sent. */
+const SMALL_FIRST = 2
+
 async function sendDue() {
   if (busy || stopping || !sock || state.status !== 'ready') return
   // Outside the hours everything waits in the queue, Send now too.
@@ -532,6 +535,26 @@ async function sendDue() {
         return
       }
     } catch { /* the check failed: send anyway */ }
+
+    // A new customer's first bill of one or two items is not sent (the owner,
+    // 4 Dec 2026; docs/bill-crop.md), asked for by hand or not. Only a one-page
+    // photo can be that small: the bill reader counts its items.
+    const kept = []
+    for (const it of group) {
+      if (it.firstBill && it.kind === 'Sale' && it.voucherId && it.photos.length === 1) {
+        const rows = await db.action(anyApi.ai.itemRows, { voucherId: it.voucherId })
+          .then((r) => r.rows)
+          .catch((err) => { log(`[bills] the items of ${it.label} could not be counted, it goes:`, err?.message ?? err); return 0 })
+        if (rows >= 1 && rows <= SMALL_FIRST) {
+          await record(it, 'skipped', { reason: `new customer, ${rows} ${rows === 1 ? 'item' : 'items'}: not sent` })
+          log(`[bills] ${it.label} not sent: ${item.name} is a new customer and the bill has ${rows} ${rows === 1 ? 'item' : 'items'}`)
+          continue
+        }
+      }
+      kept.push(it)
+    }
+    group = kept
+    if (!group.length) return
 
     // Every page of every bill, in queue order: a photo is cut out, a typed
     // bill is drawn; a PDF goes as a document of its own.

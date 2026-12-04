@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './lib/guarded'
-import type { QueryCtx } from './_generated/server'
+import { internalQuery, type QueryCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
 
 /**
@@ -25,6 +25,10 @@ import type { Doc, Id } from './_generated/dataModel'
  *   never sent (the owner, 3 Dec 2026): not one typed in the panel and drawn,
  *   nor a PDF. A sale with no photo waits until one is attached. Quotations
  *   are the exception: they are made here and only sent when asked for.
+ *
+ * - A new customer's first bill of one or two items is not sent (the owner,
+ *   4 Dec 2026): `due` marks a first bill (firstBill), the sender has its
+ *   items counted (ai.itemRows) and records it as skipped.
  *
  * Sent once: a row here per bill says it went, or why it did not (no mobile,
  * not on WhatsApp), and a failed one is tried again a few times.
@@ -89,6 +93,27 @@ async function typesOf(ctx: QueryCtx) {
   return new Map((await ctx.db.query('voucherTypes').collect()).map((t) => [String(t._id), t]))
 }
 
+/**
+ * A new customer's first bill: nothing earlier in the books for them, and their
+ * account opened with this bill, not one carried over with an opening balance
+ * or made long before.
+ */
+async function isFirstBill(ctx: QueryCtx, vch: Doc<'vouchers'>, party: Doc<'ledgers'>) {
+  if (party.openingBalance) return false
+  if (party._creationTime < vch.createdAt - 2 * DAY) return false
+  const theirs = await ctx.db.query('vouchers').withIndex('by_party', (q) => q.eq('partyLedgerId', party._id)).collect()
+  return !theirs.some((o) => o._id !== vch._id && o.createdAt < vch.createdAt)
+}
+
+/** The photos of one sale, for counting its items (ai.itemRows). */
+export const billPhotos = internalQuery({
+  args: { voucherId: v.id('vouchers') },
+  handler: async (ctx, { voucherId }) => {
+    const vch = await ctx.db.get(voucherId)
+    return vch ? (await takenPhotos(ctx, vch)).map((p) => p.url) : []
+  },
+})
+
 async function settingsOf(ctx: QueryCtx) {
   return await ctx.db.query('settings').withIndex('by_key', (q) => q.eq('key', SETTINGS_KEY)).unique()
 }
@@ -110,7 +135,10 @@ export const due = query({
     // A person may choose one waiting bill to go now without enabling the
     // automatic sender. The request lives in the same one-row-per-voucher log
     // that records an actual send, so every device and the service see it.
-    const requests = (await ctx.db.query('billWhatsApp').collect()).filter((row) => row.status === 'requested')
+    const rows = await ctx.db.query('billWhatsApp').collect()
+    const requests = rows.filter((row) => row.status === 'requested')
+    // Walk-in numbers already sent a bill: a walk-in is new until then.
+    const walkInsSent = new Set(rows.filter((row) => row.status === 'sent' && row.requestedPhone).map((row) => mobile(row.requestedPhone).slice(-10)))
     const requested = new Set(requests.map((row) => String(row.voucherId)))
     // One asked for ahead of time waits for its hour (the service asks again
     // every half minute, so no computer in the shop has to be on for it).
@@ -196,6 +224,12 @@ export const due = query({
         // which numbers the owner already has a chat with.
         newChat: onDemand && done?.greet === true,
         shared: needsRecipient(party.name),
+        // A new customer's first bill: one of one or two items is not sent
+        // (the sender counts them), asked for by hand or not. A walk-in is
+        // new while their number has not been sent a bill.
+        firstBill: needsRecipient(party.name)
+          ? !walkInsSent.has(mobile(phone).slice(-10))
+          : await isFirstBill(ctx, vch, party),
       })
     }
     return { on, sentToday, items }

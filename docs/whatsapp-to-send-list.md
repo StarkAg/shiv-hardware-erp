@@ -16,6 +16,13 @@
   4 Dec 2026 it greeted whenever ticked, and customers got it twice.
 - Every sale bill is followed by one line: "Your bill only for records." A bill on its own
   read as asking to be paid, and customers on account started paying (the owner, 4 Dec 2026).
+- A new customer's first bill of one or two items is not sent (the owner, 4 Dec 2026),
+  whether it was asked for by hand or not. New means nothing earlier in the books for
+  that account and the account opened with this bill (no opening balance, not made more
+  than 2 days before); a walk-in (W/B) is new while their number has never been sent a
+  bill. Only a one-page photo can be that small: the service asks the bill reader
+  (`ai.itemRows`, Claude) to count its items and records the bill as skipped, "new
+  customer, 1 item: not sent". If the count fails, the bill goes as usual.
 - A send for later: `billWhatsApp:requestNow` with `notBefore` (ms). The Railway service
   sends it at that time by itself, in the sending hours, with no shop computer on. To
   take one back, `billWhatsApp:sendAgain` with its voucherId.
