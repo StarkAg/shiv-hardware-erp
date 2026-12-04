@@ -95,12 +95,14 @@ async function typesOf(ctx: QueryCtx) {
 
 /**
  * A new customer's first bill: nothing earlier in the books for them, and their
- * account opened with this bill, not one carried over with an opening balance
- * or made long before.
+ * account opened about the time of this sale, not one carried over with an
+ * opening balance or made long before. A bill is often typed days after the
+ * sale and its account made a few days before it (4 Dec 2026: 4 to 8 days),
+ * so the account is measured against the sale's date, with 10 days' room.
  */
 async function isFirstBill(ctx: QueryCtx, vch: Doc<'vouchers'>, party: Doc<'ledgers'>) {
   if (party.openingBalance) return false
-  if (party._creationTime < vch.createdAt - 2 * DAY) return false
+  if (party._creationTime < vch.date - 10 * DAY) return false
   const theirs = await ctx.db.query('vouchers').withIndex('by_party', (q) => q.eq('partyLedgerId', party._id)).collect()
   return !theirs.some((o) => o._id !== vch._id && o.createdAt < vch.createdAt)
 }

@@ -54,8 +54,8 @@ always on the outside, because of the margin. When no writing is found,
 - If the picture cannot be made, the pages go one by one as before.
 - A new customer's first bill of one or two items is not sent (the owner, 4 Dec 2026),
   whether it was asked for by hand or not. New means nothing earlier in the books for
-  that account and the account opened with this bill (no opening balance, not made more
-  than 2 days before); a walk-in (W/B) is new while their number has never been sent a
+  that account, no opening balance, and the account made at most 10 days before the sale's
+  date (bills are often typed days later); a walk-in (W/B) is new while their number has never been sent a
   bill. Only a one-page photo can be that small: the service asks the bill reader
   (`ai.itemRows`, Claude) to count its items and records the bill as skipped, "new
   customer, 1 item: not sent". If the count fails, the bill goes as usual.
