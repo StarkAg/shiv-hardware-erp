@@ -31,7 +31,7 @@ const BILLS_SENDER = 'https://whatsapp-bills-production.up.railway.app'
  * for records.", a receipt no line, anything else its own Namaste line. The
  * Day Paper and an unfiled photo go with no line ('none').
  */
-const KINDS = { SAL: 'Sale', RCT: 'Receipt', PUR: 'Purchase', PAY: 'Payment', GRN: 'Goods Received', REF: 'Refund', ADV: 'Advance' }
+const KINDS = { SAL: 'Sale', RCT: 'Receipt', PUR: 'Purchase', PAY: 'Payment', GRN: 'Goods Received', PRN: 'Purchase Return', GR: 'Goods Return', REF: 'Refund', ADV: 'Advance' }
 const kindOf = (bill) => (bill.isPaper || !bill.vchLabel ? 'none' : KINDS[bill.vchLabel.split('-')[0]] ?? 'none')
 
 export default function Viewer({ bills, start, title, onClose }) {

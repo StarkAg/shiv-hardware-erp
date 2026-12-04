@@ -49,8 +49,8 @@ function savedShots() {
 function saveShots(shots, since) {
   try { localStorage.setItem(SAVED, JSON.stringify({ shots: shots.filter((s) => s.at >= since) })) } catch { /* full: only a speed-up */ }
 }
-/** Purchase, payment and goods received (GRN), told apart by the voucher's label: PUR-0123, PAY-0045, GRN-0012. GRN added at the owner's ask, 4 Dec 2026. */
-const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY|GRN)-/.test(l))
+/** Purchase, payment and goods received (GRN), told apart by the voucher's label: PUR-0123, PAY-0045, GRN-0012. GRN added at the owner's ask, 4 Dec 2026; purchase returns (PRN, and GR, Goods Return, which is booked to Purchase Return) the same day. */
+const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY|GRN|PRN|GR)-/.test(l))
 
 const midnight = (ms) => {
   const d = new Date(ms)
