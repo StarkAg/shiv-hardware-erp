@@ -1,0 +1,94 @@
+/*
+ * Bill Photos, in the Signs look (DESIGN.md; colours, lettering and buttons
+ * come from ./signs/signs.css). White wall, black print, square everything.
+ * The viewer alone is black, so a photo of white paper stands out from it.
+ */
+
+@import "./signs/signs.css";
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 500 16px/1.35 var(--text); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 0; }
+button:disabled { cursor: default; }
+
+.app { display: flex; flex-direction: column; height: 100dvh; padding-top: env(safe-area-inset-top, 0px); }
+
+/* ── header ─────────────────────────────────────────────────────────── */
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; border-bottom: 4px solid var(--ink); }
+.bar h1 { margin: 0; font: 800 28px/1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+.caption { font: 600 14px/1.2 var(--sign); text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+.refresh { min-height: 48px; width: 56px; padding: 0; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── the three days ─────────────────────────────────────────────────── */
+
+.days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 12px; }
+.day { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px;
+  padding: 8px 10px; background: var(--key); box-shadow: inset 0 -4px 0 var(--line); text-align: left; }
+.day:active { transform: translateY(2px); }
+.day-top { grid-column: 1 / span 2; font: 800 19px/1.1 var(--sign); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.day-date { grid-row: 2; font: 600 15px/1.2 var(--text); color: var(--dim); }
+.day-count { grid-row: 2; grid-column: 2; font: 800 24px/1 var(--sign);
+  font-variant-numeric: tabular-nums; }
+.day.on { background: var(--ink); color: #fff; box-shadow: none; }
+.day.on .day-date { color: #fff; }
+
+/* ── the grid of photos ─────────────────────────────────────────────── */
+
+.grid-wrap { flex: 1; overflow-y: auto;
+  border-top: 2px solid var(--ink); margin: 0 12px; padding: 10px 0 calc(env(safe-area-inset-bottom) + 16px); }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+.tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0;
+  background: var(--key); overflow: hidden; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile-tag { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
+  padding: 4px 6px; background: var(--ink); color: #fff; text-align: left; }
+.tile-tag b { font: 700 15px/1.1 var(--sign); font-variant-numeric: tabular-nums; }
+.tile-tag span { font: 600 13px/1.2 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-tag.inbox { background: var(--wait); color: var(--ink); }
+.tile-tag.trash { background: var(--stop); }
+
+.note { margin: 24px 4px; font: 600 18px/1.4 var(--text); color: var(--dim); }
+.note.stop { color: var(--stop); }
+
+/* ── the viewer ─────────────────────────────────────────────────────── */
+
+.viewer { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: var(--ink); color: #fff; overflow: hidden; }
+.viewer[open] { display: flex; flex-direction: column; }
+.viewer::backdrop { background: var(--ink); }
+
+.viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; }
+.viewer-top .key { min-height: 48px; font-size: 20px; }
+.viewer-count { font: 800 22px/1 var(--sign); text-transform: uppercase; letter-spacing: .03em;
+  font-variant-numeric: tabular-nums; }
+
+.track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.track::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
+  display: flex; align-items: center; justify-content: center; }
+.slide img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; }
+
+.turn { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 72px;
+  display: flex; align-items: center; justify-content: center; background: rgba(14, 19, 24, .6); color: #fff; }
+.turn.back { left: 0; }
+.turn.on { right: 0; }
+.turn:disabled { opacity: 0; pointer-events: none; }
+/* On a phone the thumb swipes; the buttons would sit on the bill's edges. */
+@media (pointer: coarse) { .turn { display: none; } }
+
+.viewer-foot { padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); border-top: 4px solid #fff; }
+.foot-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.foot-line b { font: 800 22px/1.15 var(--sign); text-transform: uppercase; letter-spacing: .03em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.money { font: 800 22px/1 var(--sign); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.foot-small { margin-top: 4px; font: 500 15px/1.3 var(--text); color: #c9cfd5; font-variant-numeric: tabular-nums; }
+.gone { color: #fff; background: var(--stop); padding: 0 4px; }

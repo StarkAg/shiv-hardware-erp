@@ -65,6 +65,7 @@ const TARGETS = [
   { id: 'counter', kind: 'vercel', project: 'shiv-counter', domain: 'shivhardware-counter.vercel.app', label: 'Counter website', paths: PANEL_SOURCES, build: 'counter' },
   site('cash', 'cash-web', 'cash-web', 'shivhardware-cash.vercel.app', 'Cashier'),
   site('sort', 'sort-web', 'sort-web', 'shivhardware-sort.vercel.app', 'Sort (naming)'),
+  site('gallery', 'gallery-web', 'gallery-web', 'shivhardware-gallery.vercel.app', 'Bill Photos (gallery of the last 3 days)'),
   site('attendance', 'attendance-web', 'shivhardware-attendance', 'shivhardware-attendance.vercel.app', 'Attendance'),
   site('inventory', 'inventory-web', 'inventory-web', 'shivhardware-inventory.vercel.app', 'Inventory'),
   site('mica', 'mica-web', 'mica-web', 'shivhardware-mica.vercel.app', 'Mica Match'),
