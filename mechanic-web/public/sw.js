@@ -1,6 +1,6 @@
 // Keep only this app's static shell. Customer orders and drafts are stored by
 // the app; cross-origin requests, including Convex, are never cached here.
-const CACHE = 'shiv-mechanic-v1'
+const CACHE = 'shiv-mechanic-v2'
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/', '/index.html', '/icon-192.png', '/manifest.webmanifest'])))
   // An update waits until the existing app closes, preserving unsent input.

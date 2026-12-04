@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#0054b4"/>
+  <!-- A tape measure with its tape pulled out. -->
+  <rect x="14" y="26" width="48" height="48" fill="#ffffff"/>
+  <circle cx="38" cy="50" r="13" fill="#0054b4"/>
+  <circle cx="38" cy="50" r="5" fill="#ffffff"/>
+  <rect x="62" y="64" width="20" height="10" fill="#ffffff"/>
+  <rect x="80" y="58" width="6" height="16" fill="#ffffff"/>
+  <rect x="67" y="64" width="2.5" height="5" fill="#0054b4"/>
+  <rect x="74" y="64" width="2.5" height="5" fill="#0054b4"/>
+</svg>
