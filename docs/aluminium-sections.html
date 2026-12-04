@@ -26,6 +26,7 @@
   .card { border: 1.5px solid #111; border-radius: 6px; padding: 10px 10px 4px; break-inside: avoid; }
   .pl { stroke: #111; stroke-width: 5; fill: none; stroke-linejoin: round; stroke-linecap: square; }
   .pk { stroke: #111; stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; }
+  .cap { font-size: 14px; color: #444; margin: 0 0 2px; }
   .pf { font-size: 13px; font-weight: 600; fill: #111; }
   .foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px; background: #fff; border-top: 1.5px solid #111; }
   .foot button { width: 100%; padding: 14px; font: 700 18px Barlow, sans-serif; color: #fff; background: #1d5fd1; border: 0; border-radius: 6px; cursor: pointer; }
@@ -75,35 +76,27 @@
   <rect class="dark" x="239" y="200" width="5" height="44" rx="2"/>
   <rect class="dark" x="555" y="200" width="5" height="44" rx="2"/>
 
-  <text class="lbl" x="170" y="44" text-anchor="end">Top track</text>
-  <text class="sub" x="170" y="60" text-anchor="end">2-track</text>
+  <text class="lbl" x="170" y="44" text-anchor="end">Frame top &amp; side</text>
+  <text class="sub" x="170" y="60" text-anchor="end">one section, 3 sides</text>
   <path class="lead" d="M176 40 L300 74"/>
+  <path class="lead" d="M176 52 L228 150"/>
 
-  <text class="lbl" x="170" y="190" text-anchor="end">Side track</text>
-  <text class="sub" x="170" y="206" text-anchor="end">window frame side</text>
-  <path class="lead" d="M176 186 L228 186"/>
+  <text class="lbl" x="170" y="254" text-anchor="end">Glass</text>
+  <path class="lead" d="M176 250 L300 250"/>
 
-  <text class="lbl" x="170" y="270" text-anchor="end">A section</text>
-  <text class="sub" x="170" y="286" text-anchor="end">handle side of shutter</text>
-  <path class="lead" d="M176 266 L241 266"/>
-
-  <text class="lbl" x="170" y="420" text-anchor="end">Bottom track</text>
-  <text class="sub" x="170" y="436" text-anchor="end">2-track</text>
+  <text class="lbl" x="170" y="420" text-anchor="end">Frame bottom</text>
+  <text class="sub" x="170" y="436" text-anchor="end">2-track rails</text>
   <path class="lead" d="M176 416 L300 364"/>
 
   <text class="lbl" x="400" y="28" text-anchor="middle">Interlock</text>
   <path class="lead" d="M400 36 L400 150"/>
 
-  <text class="lbl" x="630" y="96">A section</text>
-  <text class="sub" x="630" y="112">shutter top</text>
-  <path class="lead" d="M624 92 L482 92"/>
-
-  <text class="lbl" x="630" y="200">Glass</text>
-  <path class="lead" d="M624 196 L502 196"/>
-
-  <text class="lbl" x="630" y="300">Shutter bottom</text>
-  <text class="sub" x="630" y="316">bearing section</text>
-  <path class="lead" d="M624 296 L484 344"/>
+  <text class="lbl" x="630" y="200">A section</text>
+  <text class="sub" x="630" y="216">shutter top, bottom</text>
+  <text class="sub" x="630" y="232">and handle side</text>
+  <path class="lead" d="M624 196 L500 92"/>
+  <path class="lead" d="M624 196 L561 196"/>
+  <path class="lead" d="M624 196 L500 346"/>
 
   <text class="lbl" x="630" y="420">Roller</text>
   <text class="sub" x="630" y="436">inside shutter bottom</text>
@@ -115,7 +108,7 @@
 <div class="page">
 <h2>3-track sliding window</h2>
 <div class="drw">
-<svg viewBox="0 0 800 460" role="img" aria-label="3-track sliding window with sections labelled">
+<svg viewBox="0 0 800 474" role="img" aria-label="3-track sliding window with sections labelled">
   <rect class="al" x="220" y="70" width="360" height="16"/>
   <rect class="al" x="220" y="354" width="360" height="16"/>
   <rect class="al" x="220" y="86" width="16" height="268"/>
@@ -135,40 +128,31 @@
   <rect class="dark" x="239" y="200" width="5" height="44" rx="2"/>
   <rect class="dark" x="555" y="200" width="5" height="44" rx="2"/>
 
-  <text class="lbl" x="170" y="44" text-anchor="end">Top track</text>
-  <text class="sub" x="170" y="60" text-anchor="end">3-track</text>
+  <text class="lbl" x="170" y="44" text-anchor="end">Frame top &amp; side</text>
+  <text class="sub" x="170" y="60" text-anchor="end">one section, 3 sides</text>
   <path class="lead" d="M176 40 L300 74"/>
+  <path class="lead" d="M176 52 L228 150"/>
 
-  <text class="lbl" x="170" y="144" text-anchor="end">Glass</text>
-  <path class="lead" d="M176 140 L290 140"/>
+  <text class="lbl" x="170" y="254" text-anchor="end">Glass</text>
+  <path class="lead" d="M176 250 L300 250"/>
 
-  <text class="lbl" x="170" y="210" text-anchor="end">Side track</text>
-  <text class="sub" x="170" y="226" text-anchor="end">window frame side</text>
-  <path class="lead" d="M176 206 L228 206"/>
-
-  <text class="lbl" x="170" y="280" text-anchor="end">A section</text>
-  <text class="sub" x="170" y="296" text-anchor="end">handle side of shutter</text>
-  <path class="lead" d="M176 276 L241 276"/>
-
-  <text class="lbl" x="170" y="420" text-anchor="end">Bottom track</text>
-  <text class="sub" x="170" y="436" text-anchor="end">3-track</text>
+  <text class="lbl" x="170" y="420" text-anchor="end">Frame bottom</text>
+  <text class="sub" x="170" y="436" text-anchor="end">3-track rails</text>
   <path class="lead" d="M176 416 L300 364"/>
 
   <text class="lbl" x="398" y="28" text-anchor="middle">Interlock</text>
   <path class="lead" d="M398 36 L347 150"/>
   <path class="lead" d="M398 36 L451 150"/>
 
-  <text class="lbl" x="630" y="96">A section</text>
-  <text class="sub" x="630" y="112">shutter top</text>
-  <path class="lead" d="M624 92 L500 92"/>
+  <text class="lbl" x="630" y="200">A section</text>
+  <text class="sub" x="630" y="216">shutter top, bottom</text>
+  <text class="sub" x="630" y="232">and handle side</text>
+  <path class="lead" d="M624 196 L500 92"/>
+  <path class="lead" d="M624 196 L561 196"/>
+  <path class="lead" d="M624 196 L500 346"/>
 
-  <text class="lbl" x="630" y="200">Mosquito net shutter</text>
-  <text class="sub" x="630" y="216">mesh in place of glass</text>
-  <path class="lead" d="M624 196 L512 196"/>
-
-  <text class="lbl" x="630" y="300">Shutter bottom</text>
-  <text class="sub" x="630" y="316">bearing section</text>
-  <path class="lead" d="M624 296 L500 344"/>
+  <text class="lbl" x="440" y="458" text-anchor="middle">Mosquito net shutter</text>
+  <path class="lead" d="M452 440 L500 300"/>
 
   <text class="lbl" x="630" y="420">Roller</text>
   <text class="sub" x="630" y="436">inside shutter bottom</text>
@@ -234,37 +218,28 @@
 
 <h2>Section shapes - window</h2>
 <div class="grid">
-  <div class="card"><h3>Top track, 2-track</h3>
+  <div class="card"><h3>Frame top &amp; side, 2-track</h3><div class="cap">Same section on top and both sides</div>
     <svg viewBox="0 0 250 140"><path class="pl" d="M20 40 H150 M20 40 V110 M150 40 V110 M63 40 V95 M107 40 V95"/>
       <text class="pf" x="182" y="88">Guide fin</text><path class="lead" d="M178 84 L112 84"/></svg></div>
-  <div class="card"><h3>Top track, 3-track</h3>
+  <div class="card"><h3>Frame top &amp; side, 3-track</h3><div class="cap">Same section on top and both sides</div>
     <svg viewBox="0 0 250 140"><path class="pl" d="M20 40 H150 M20 40 V110 M150 40 V110 M52 40 V95 M85 40 V95 M118 40 V95"/>
       <text class="pf" x="182" y="88">Guide fin</text><path class="lead" d="M178 84 L123 84"/></svg></div>
-  <div class="card"><h3>Bottom track, 2-track</h3>
+  <div class="card"><h3>Frame bottom, 2-track</h3><div class="cap">Also made with a gutter to drain water</div>
     <svg viewBox="0 0 250 140"><path class="pl" d="M20 115 H150 M20 115 V60 M150 115 V60 M63 115 V78 M107 115 V78"/>
       <circle cx="63" cy="74" r="5" fill="#111"/><circle cx="107" cy="74" r="5" fill="#111"/>
       <text class="pf" x="182" y="54">Roller rail</text><path class="lead" d="M178 50 L112 70"/></svg></div>
-  <div class="card"><h3>Bottom track, 3-track</h3>
+  <div class="card"><h3>Frame bottom, 3-track</h3><div class="cap">Also made with a gutter to drain water</div>
     <svg viewBox="0 0 250 140"><path class="pl" d="M20 115 H150 M20 115 V60 M150 115 V60 M52 115 V78 M85 115 V78 M118 115 V78"/>
       <circle cx="52" cy="74" r="5" fill="#111"/><circle cx="85" cy="74" r="5" fill="#111"/><circle cx="118" cy="74" r="5" fill="#111"/>
       <text class="pf" x="182" y="54">Roller rail</text><path class="lead" d="M178 50 L123 70"/></svg></div>
-  <div class="card"><h3>Side track</h3>
-    <svg viewBox="0 0 250 140"><path class="pl" d="M30 25 V120 M30 27 H150 M30 72 H140 M30 118 H150"/>
-      <text class="pf" x="182" y="54">Shutter slot</text><path class="lead" d="M178 50 L120 50"/></svg></div>
-  <div class="card"><h3>A section (handle side)</h3>
-    <svg viewBox="0 0 250 140"><path class="pl" d="M140 35 V110 H100 Q50 110 50 72 Q50 35 100 35 Z M140 58 H165 M140 88 H165"/>
-      <text class="pf" x="182" y="126">Glass slot</text><path class="lead" d="M190 112 L158 76"/></svg></div>
-  <div class="card"><h3>Interlock</h3>
+  <div class="card"><h3>A section</h3><div class="cap">Shutter top, bottom and handle side</div>
+    <svg viewBox="0 0 250 140"><path class="pl" d="M25 30 V75 H155 V30 M65 30 V55 M115 30 V55"/>
+      <circle class="pk" cx="90" cy="100" r="13"/><circle cx="90" cy="100" r="3" fill="#111"/>
+      <text class="pf" x="182" y="40">Glass slot</text><path class="lead" d="M178 36 L94 42"/>
+      <text class="pf" x="182" y="104">Roller</text><text class="pf" x="182" y="120">bottom only</text><path class="lead" d="M178 100 L106 100"/></svg></div>
+  <div class="card"><h3>Interlock</h3><div class="cap">Where two shutters meet</div>
     <svg viewBox="0 0 250 140"><path class="pl" d="M30 40 H95 V115 H30 Z M95 55 H140 V105 H122"/>
       <text class="pf" x="182" y="126">Hook</text><path class="lead" d="M178 122 L128 108"/></svg></div>
-  <div class="card"><h3>A section (shutter top)</h3>
-    <svg viewBox="0 0 250 140"><path class="pl" d="M25 105 V45 H155 V105 M65 105 V75 M115 105 V75"/>
-      <text class="pf" x="182" y="126">Glass slot</text><path class="lead" d="M178 122 L92 100"/></svg></div>
-  <div class="card"><h3>Shutter bottom (bearing)</h3>
-    <svg viewBox="0 0 250 140"><path class="pl" d="M25 30 V75 H155 V30 M65 30 V55 M115 30 V55"/>
-      <circle cx="90" cy="100" r="13" fill="#d4d7db" stroke="#111" stroke-width="3"/><circle cx="90" cy="100" r="3" fill="#111"/>
-      <text class="pf" x="182" y="40">Glass slot</text><path class="lead" d="M178 36 L94 42"/>
-      <text class="pf" x="182" y="110">Roller</text><path class="lead" d="M178 106 L106 102"/></svg></div>
 </div>
 
 <h2>Section shapes - door</h2>
