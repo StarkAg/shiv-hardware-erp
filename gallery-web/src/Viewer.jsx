@@ -17,10 +17,22 @@
  * day of fifty bills does not pull fifty full-size photos over the shop wifi.
  */
 import { useEffect, useRef, useState } from 'react'
+import { deviceToken } from './deviceTrust/deviceTrust.js'
 import { rupees } from './format.js'
 import { stackOf } from './stack.js'
 
 const MAX_ZOOM = 5
+
+/** Tony's WhatsApp sender, the one the panel's bills go from. */
+const BILLS_SENDER = 'https://whatsapp-bills-production.up.railway.app'
+
+/**
+ * What the bill is, as the sender's note names it: a sale gets "Your bill only
+ * for records.", a receipt no line, anything else its own Namaste line. The
+ * Day Paper and an unfiled photo go with no line ('none').
+ */
+const KINDS = { SAL: 'Sale', RCT: 'Receipt', PUR: 'Purchase', PAY: 'Payment', GRN: 'Goods Received', REF: 'Refund', ADV: 'Advance' }
+const kindOf = (bill) => (bill.isPaper || !bill.vchLabel ? 'none' : KINDS[bill.vchLabel.split('-')[0]] ?? 'none')
 
 export default function Viewer({ bills, start, title, onClose }) {
   const dialog = useRef(null)
@@ -77,14 +89,69 @@ export default function Viewer({ bills, start, title, onClose }) {
   const bill = bills[at]
   const [sharing, setSharing] = useState(false)
 
+  // The number last sent to, kept on this phone so the next bill for the same
+  // customer is one tap.
+  const [mobile, setMobile] = useState(() => { try { return localStorage.getItem('shiv-gallery:mobile') ?? '' } catch { return '' } })
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(null) // { ok, text }
+  useEffect(() => { setSent(null) }, [at])
+
+  const pictureOf = async (b) => (b.isPaper ? await (await fetch(b.pages[0].url)).blob() : (await stackOf(b)).blob)
+  const fileNameOf = (b) => `${(b.party || 'bill').replace(/^\s*m\/s\.?\s*/i, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`
+
+  // The bill's joined picture to a typed number, from Tony's WhatsApp
+  // (80928 50954), the sender the panel's bills go from (whatsapp-bills on
+  // Railway, POST /send-picture): a new chat greeted first, then the picture,
+  // then the panel's own line after it (owner's ask, 4 Dec 2026).
+  const sendTo = async (e) => {
+    e.preventDefault()
+    const digits = mobile.replace(/\D/g, '')
+    if (digits.length < 10) { setSent({ ok: false, text: 'Type a 10-digit mobile number.' }); return }
+    if (!bill || sending) return
+    setSending(true)
+    setSent(null)
+    try {
+      const blob = await pictureOf(bill)
+      const data = await new Promise((resolve, reject) => {
+        const r = new FileReader()
+        r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''))
+        r.onerror = () => reject(r.error)
+        r.readAsDataURL(blob)
+      })
+      let res
+      try {
+        res = await fetch(`${BILLS_SENDER}/send-picture`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deviceToken()}` },
+          body: JSON.stringify({
+            mobile: digits, data,
+            kind: kindOf(bill), name: bill.filed === 'inbox' ? '' : (bill.party ?? '').replace(/^\s*m\/s\.?\s*/i, ''),
+            date: bill.pages[0]?.at, amount: bill.amount,
+          }),
+          signal: AbortSignal.timeout(90_000),
+        })
+      } catch {
+        throw new Error('No connection to the sender. Check the signal and try again.')
+      }
+      const body = await res.json().catch(() => ({}))
+      if (!body.ok) throw new Error(body.error || `The sender did not answer (${res.status}).`)
+      try { localStorage.setItem('shiv-gallery:mobile', digits) } catch { /* only a convenience */ }
+      setSent({ ok: true, text: `Sent to ${digits.slice(-10)}` })
+    } catch (err) {
+      setSent({ ok: false, text: err?.data?.message || err?.data || err?.message || 'Could not send. Try again.' })
+    } finally {
+      setSending(false)
+    }
+  }
+
   // The bill as one picture, through the phone's share menu (WhatsApp and the
   // rest). Where the browser cannot share a file, the picture is saved instead.
   const share = async () => {
     if (!bill || sharing) return
     setSharing(true)
     try {
-      const blob = bill.isPaper ? await (await fetch(bill.pages[0].url)).blob() : (await stackOf(bill)).blob
-      const name = `${(bill.party || 'bill').replace(/^\s*m\/s\.?\s*/i, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`
+      const blob = await pictureOf(bill)
+      const name = fileNameOf(bill)
       const file = new File([blob], name, { type: 'image/jpeg' })
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: bill.party || 'Bill' })
@@ -144,7 +211,18 @@ export default function Viewer({ bills, start, title, onClose }) {
             <b>{bill.filed === 'inbox' ? 'Not filed yet' : bill.party}</b>
             {bill.amount != null && <span className="money">{rupees(bill.amount)}</span>}
           </div>
-          <button className="key safe share" onClick={share} disabled={sharing}>
+          <form className="send" onSubmit={sendTo}>
+            <input type="tel" inputMode="numeric" autoComplete="tel" placeholder="WhatsApp number"
+              aria-label="WhatsApp number to send this bill to" value={mobile}
+              onChange={(e) => { setMobile(e.target.value); setSent(null) }} />
+            <button type="submit" className="key safe" disabled={sending}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
+              {sending ? 'Sending...' : 'Send'}
+            </button>
+          </form>
+          {sent && <p className={`sent${sent.ok ? ' ok' : ''}`} role="status">{sent.text}</p>}
+          <button className="key ghost share" onClick={share} disabled={sharing}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />

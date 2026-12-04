@@ -703,8 +703,84 @@ async function linkPage(error) {
   return page(`<h1>Link WhatsApp</h1>${error ? `<p class="bad">${htmlText(error)}</p>` : ''}<div class="both"><section>${linkPart('Tony: bills', 'tony', tony)}</section><section>${linkPart('Shop: shares and reminders', 'shop', await shopLink())}</section></div>`)
 }
 
+/* ── a picture to a typed number, from Bill Photos ──────────────────────── */
+/*
+ * Bill Photos (gallery-web) sends a bill's joined picture to a number typed on
+ * the phone, from this number, the way a bill goes from here (owner's ask,
+ * 4 Dec 2026): a new chat is greeted first, the picture, then the same line
+ * the panel's bills carry (caption). Not at night, the owner's rule.
+ *
+ * Who may: a phone given the shop PIN. Its pass (the device token) is sent as
+ * the Bearer and checked with the shop's database (devices:me) before anything
+ * goes; a pass that checks out is trusted for ten minutes.
+ */
+const GALLERY_ORIGINS = new Set(['https://shivhardware-gallery.vercel.app', 'http://localhost:5190'])
+const passed = new Map() // token -> checked until
+async function deviceTrusted(token) {
+  if (!token || token.length > 4000) return false
+  if ((passed.get(token) ?? 0) > Date.now()) return true
+  if (!process.env.CONVEX_URL) return false
+  const { ConvexHttpClient } = await import('convex/browser')
+  const { anyApi: api } = await import('convex/server')
+  const client = new ConvexHttpClient(process.env.CONVEX_URL)
+  client.setAuth(token)
+  const me = await client.query(api.devices.me, {}).catch(() => null)
+  if (!me?.trusted) return false
+  passed.set(token, Date.now() + 10 * 60_000)
+  return true
+}
+
+async function sendPicture({ mobile, data, kind, name, date, amount }) {
+  if (!sock || state.status !== 'ready') throw new Error("Tony's WhatsApp is not linked right now.")
+  if (!inHours()) throw new Error(`Nothing goes to a customer at night: try after ${HOURS[0]} am.`)
+  const jid = jidOf(mobile)
+  if (!jid) throw new Error('Type a 10-digit mobile number.')
+  const image = Buffer.from(String(data ?? ''), 'base64')
+  if (!image.length) throw new Error('Nothing to send.')
+  const [check] = await sock.onWhatsApp(jid).catch(() => [])
+  if (check && check.exists === false) throw new Error(`${mobile} is not on WhatsApp.`)
+  if (!(await chatKnown(jid))) {
+    await greet(jid)
+    await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
+  }
+  await sock.sendMessage(jid, { image })
+  remember(jid)
+  const note = kind === 'none' ? '' : caption({ kind, name, date: date ?? Date.now(), amount, shared: !name })
+  if (note) {
+    await new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 2_000))
+    await sock.sendMessage(jid, { text: note })
+  }
+  log(`[gallery] sent ${kind || 'a bill'} picture (${image.length} bytes)${name ? ` of ${name}` : ''} to ${jid}`)
+  return { jid }
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
+  if (url.pathname === '/send-picture') {
+    const origin = req.headers.origin
+    const cors = GALLERY_ORIGINS.has(origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '600' })
+      res.end()
+      return
+    }
+    const answer = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors }); res.end(JSON.stringify(body)) }
+    if (req.method !== 'POST') return answer(405, { ok: false, error: 'POST only' })
+    try {
+      const token = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+      if (!(await deviceTrusted(token))) return answer(401, { ok: false, error: 'This phone is not trusted. Enter the shop PIN.' })
+      const text = await new Promise((resolve, reject) => {
+        let t = ''
+        req.on('data', (c) => { t += c; if (t.length > 12_000_000) { reject(new Error('The picture is too big.')); req.destroy() } })
+        req.on('end', () => resolve(t))
+        req.on('error', reject)
+      })
+      return answer(200, { ok: true, ...(await sendPicture(JSON.parse(text))) })
+    } catch (err) {
+      log('[gallery] send failed:', err?.message ?? err)
+      return answer(400, { ok: false, error: String(err?.message ?? err) })
+    }
+  }
   const keyOk = LOGIN_KEY && url.searchParams.get('key') === LOGIN_KEY
   if (url.pathname === '/health') {
     // Read by the panel's WhatsApp page: whether the link is up, and to which number.
