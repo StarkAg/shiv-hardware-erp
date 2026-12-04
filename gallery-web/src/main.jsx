@@ -20,3 +20,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ConvexProvider>
   </React.StrictMode>,
 )
+
+// The service worker keeps bill photos on the phone (public/sw.js).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then((reg) => reg.update()).catch(() => {})
+  })
+}

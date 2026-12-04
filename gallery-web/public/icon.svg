@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#0e1318"/>
-  <!-- Six bill slips laid out in a grid: a gallery of bills. -->
-  <rect x="18" y="18" width="18" height="26" fill="#ffffff"/>
-  <rect x="41" y="18" width="18" height="26" fill="#ffffff"/>
-  <rect x="64" y="18" width="18" height="26" fill="#ffffff"/>
-  <rect x="18" y="56" width="18" height="26" fill="#ffffff"/>
-  <rect x="41" y="56" width="18" height="26" fill="#ffffff"/>
-  <rect x="64" y="56" width="18" height="26" fill="#ffcc00"/>
+  <rect width="100" height="100" fill="#0054b4"/>
+  <!-- Six bill photos laid out in a grid, as the app shows a day's bills. -->
+  <rect x="21" y="22" width="16" height="23" fill="#ffffff"/>
+  <rect x="42" y="22" width="16" height="23" fill="#ffffff"/>
+  <rect x="63" y="22" width="16" height="23" fill="#ffffff"/>
+  <rect x="21" y="55" width="16" height="23" fill="#ffffff"/>
+  <rect x="42" y="55" width="16" height="23" fill="#ffffff"/>
+  <rect x="63" y="55" width="16" height="23" fill="#ffffff"/>
 </svg>

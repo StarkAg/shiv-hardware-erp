@@ -122,7 +122,7 @@ export default function Viewer({ bills, start, title, onClose }) {
           </div>
           <div className="foot-small">
             Shot {timeOf(here.shot.at)}
-            {bill.vchLabel && <> · {bill.vchLabel}</>}
+            {bill.labels.length > 0 && <> · {bill.labels.join(', ')}</>}
             {bill.refNo && <> · Bill {bill.refNo}</>}
             {bill.filed === 'trash' && <> · <span className="gone">deleted</span></>}
             {bill.note && bill.filed !== 'trash' && <> · {bill.note}</>}

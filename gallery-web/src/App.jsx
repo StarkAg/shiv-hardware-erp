@@ -32,8 +32,21 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const FOLDER = 'Bikri kagaz'
+
+/**
+ * The last list loaded is kept on the phone, only the three days shown, so the
+ * app opens at once on the photos it had (themselves kept by sw.js) while the
+ * fresh list comes in behind.
+ */
+const SAVED = 'shiv-gallery:last:v1'
+function savedShots() {
+  try { return JSON.parse(localStorage.getItem(SAVED))?.shots ?? null } catch { return null }
+}
+function saveShots(shots, since) {
+  try { localStorage.setItem(SAVED, JSON.stringify({ shots: shots.filter((s) => s.at >= since) })) } catch { /* full: only a speed-up */ }
+}
 /** Purchase and payment, told apart by the voucher's label: PUR-0123, PAY-0045. */
-const inFolder = (bill) => /^(PUR|PAY)-/.test(bill.vchLabel ?? '')
+const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY)-/.test(l))
 
 const midnight = (ms) => {
   const d = new Date(ms)
@@ -59,36 +72,73 @@ const dayName = (start, i) => {
 }
 
 /**
- * One day's photos as bills: the photos on one voucher (or one deleted
- * voucher) are one bill's pages, in the order they were shot. A photo still
- * in the phone's inbox belongs to no voucher yet, so it is a bill of its own.
- * Newest bill first, as a phone's own gallery is.
+ * One day's photos as bills.
+ *
+ * The photos on one voucher are one bill's pages, in the order they were
+ * shot. And the shop often files the same photo on more than one voucher: a
+ * sale and the receipt for it, or a sale and the extra goods with it. Shown
+ * per voucher, the same paper came up as two or three tiles side by side
+ * (4 Dec 2026). So vouchers that share any photo are one bill here, its pages
+ * each photo once, and it names every voucher it was filed on.
+ *
+ * A photo still in the phone's inbox belongs to no voucher yet, so it is a
+ * bill of its own. Newest bill first, as a phone's own gallery is.
  */
 function toBills(shots) {
-  const byKey = new Map()
+  const entryKey = (s) => s.voucherId ? `v:${s.voucherId}`
+    : s.filed === 'trash' && s.vchLabel ? `t:${s.vchLabel}:${s.partyLedgerId}`
+      : `s:${s.storageId}`
+
+  // Join vouchers that share a photo (union-find over entry keys).
+  const parent = new Map()
+  const find = (k) => {
+    while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k) }
+    return k
+  }
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(rb, ra) }
+  const ownerOf = new Map()
   for (const s of shots) {
-    const key = s.voucherId ? `v:${s.voucherId}`
-      : s.filed === 'trash' && s.vchLabel ? `t:${s.vchLabel}:${s.partyLedgerId}`
-        : `s:${s.storageId}`
-    let bill = byKey.get(key)
-    if (!bill) {
-      bill = { key, pages: [], filed: s.filed, party: s.party, vchLabel: s.vchLabel,
-        amount: s.amount, refNo: s.refNo, note: s.note }
-      byKey.set(key, bill)
-    }
-    bill.pages.push(s)
+    const k = entryKey(s)
+    if (!parent.has(k)) parent.set(k, k)
+    const first = ownerOf.get(s.storageId)
+    if (first) join(first, k)
+    else ownerOf.set(s.storageId, k)
   }
-  const bills = [...byKey.values()]
-  for (const b of bills) {
+
+  const byRoot = new Map()
+  for (const s of shots) {
+    const root = find(entryKey(s))
+    let bill = byRoot.get(root)
+    if (!bill) { bill = { key: root, pages: [], entries: new Map() }; byRoot.set(root, bill) }
+    if (!bill.pages.some((p) => p.storageId === s.storageId)) bill.pages.push(s)
+    const ek = entryKey(s)
+    if (!bill.entries.has(ek)) bill.entries.set(ek, s)
+  }
+
+  const bills = [...byRoot.values()].map((b) => {
+    const entries = [...b.entries.values()]
+    // What the tile and the viewer name: a live voucher before a deleted one.
+    const main = entries.find((e) => e.filed === 'voucher') ?? entries[0]
     b.pages.sort((x, y) => x.at - y.at)
-    b.at = b.pages[b.pages.length - 1].at
-  }
+    return {
+      key: b.key,
+      pages: b.pages,
+      at: b.pages[b.pages.length - 1].at,
+      filed: main.filed,
+      party: main.party,
+      amount: main.amount,
+      refNo: main.refNo,
+      note: main.note,
+      vchLabel: main.vchLabel,
+      labels: entries.map((e) => e.vchLabel).filter(Boolean),
+    }
+  })
   return bills.sort((x, y) => y.at - x.at)
 }
 
 export default function App() {
   const convex = useConvex()
-  const [shots, setShots] = useState(null)
+  const [shots, setShots] = useState(savedShots)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -101,8 +151,10 @@ export default function App() {
     setError('')
     try {
       const all = await convex.query(anyApi.photos.taken, {})
+      const t = Date.now()
       setShots(all)
-      setNow(Date.now())
+      setNow(t)
+      saveShots(all, lastDays(t)[DAYS - 1])
     } catch (e) {
       setError(e?.data?.message || 'Could not load the photos. Check the signal and press Refresh.')
     } finally {
@@ -141,9 +193,12 @@ export default function App() {
   return (
     <div className="app">
       <header className="bar">
-        <div>
-          <h1>Bill Photos</h1>
-          <span className="caption">Shiv Hardware</span>
+        <div className="brandrow">
+          <img className="logo" src="/logo.png" alt="" />
+          <div>
+            <h1>Shiv Hardware</h1>
+            <span className="caption">Bill Photos</span>
+          </div>
         </div>
         <button className="key ghost refresh" onClick={load} disabled={loading} aria-label="Refresh">
           <RefreshIcon spin={loading} />
