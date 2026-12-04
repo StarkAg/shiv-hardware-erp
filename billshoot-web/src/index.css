@@ -33,7 +33,7 @@ button { touch-action: manipulation; }
 
 /* The camera takes all the room the bill box leaves. */
 .viewer { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #000; touch-action: manipulation; }
-.viewer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.viewer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The page the camera has found, drawn over it. */
 .outline { position: absolute; inset: 0; pointer-events: none; }
 .outline polygon { fill: rgba(255, 255, 255, .14); stroke: #fff; stroke-width: 3; transition: all .18s ease-out; }
@@ -45,7 +45,7 @@ button { touch-action: manipulation; }
 
 /* The bill box: the pages as they will go, newest last, each with its number. Always
    there, so the camera does not jump when the first page lands. A tap adjusts a page. */
-.pane { flex: none; height: 22%; display: flex; align-items: stretch; gap: 8px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; background: var(--key); border-top: 4px solid var(--ink); }
+.pane { flex: none; height: 16%; min-height: 84px; display: flex; align-items: stretch; gap: 8px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; background: var(--key); border-top: 4px solid var(--ink); }
 .pane::-webkit-scrollbar { display: none; }
 .pane-empty { flex: 1; align-self: center; margin: 0; text-align: center; color: var(--ink); font-size: 16px; font-weight: 600; }
 .thumb { position: relative; flex: none; height: 100%; padding: 0; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }

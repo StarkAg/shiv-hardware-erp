@@ -43,10 +43,13 @@ function letGoOfCamera() {
   camStream = null
 }
 
-/** Where the video's picture sits inside its box (object-fit: contain). */
+/** Where the video's picture sits inside its box (object-fit: cover: it fills the
+ *  box and its overflow is cut off, so the rect can run past the box's edges).
+ *  Cover, not contain, since 4 Dec 2026: the owner found the camera picture too
+ *  small with black bars round it. The photo taken is still the whole frame. */
 function shownRect(video, box) {
   const vw = video?.videoWidth || 3, vh = video?.videoHeight || 4
-  const s = Math.min(box.w / vw, box.h / vh)
+  const s = Math.max(box.w / vw, box.h / vh)
   return { x: (box.w - vw * s) / 2, y: (box.h - vh * s) / 2, w: vw * s, h: vh * s }
 }
 
