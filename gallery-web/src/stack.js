@@ -11,6 +11,7 @@ const CACHE = 'gallery-stacks-v1'
 const keyOf = (bill) => `https://gallery.stack/${bill.pages.map((p) => p.storageId).join('+')}.jpg`
 
 const done = new Map()    // key -> Promise<{ url, blob }>
+const ready = new Map()   // key -> { url, blob }, once finished: shown at once, no wait
 let worker = null
 let seq = 0
 const waiting = new Map() // id -> { resolve, reject }
@@ -44,11 +45,32 @@ export function stackOf(bill) {
         blob = await work(bill.pages.map((pg) => pg.url))
         cache?.put(key, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })).catch(() => {})
       }
-      return { url: URL.createObjectURL(blob), blob }
+      const s = { url: URL.createObjectURL(blob), blob }
+      ready.set(key, s)
+      return s
     })()
     // A failure is not kept, so the next look tries again.
     p.catch(() => done.delete(key))
     done.set(key, p)
   }
   return done.get(key)
+}
+
+/** The joined picture's url if it is already made, else null. */
+export const stackNow = (bill) => ready.get(keyOf(bill))?.url ?? null
+
+/**
+ * Joins every bill ahead, one after another, as soon as the list is in, so a
+ * bill opens already joined instead of showing "processing" (owner's ask,
+ * 4 Dec 2026). One at a time, so a bill opened meanwhile waits for one job at
+ * most. A later call takes over from an earlier one.
+ */
+let run = 0
+export async function prepare(bills) {
+  const me = ++run
+  for (const b of bills) {
+    if (me !== run) return
+    if (b.isPaper || !b.pages?.length) continue
+    await stackOf(b).catch(() => {})
+  }
 }

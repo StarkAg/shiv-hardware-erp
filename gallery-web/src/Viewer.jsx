@@ -19,7 +19,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { deviceToken } from './deviceTrust/deviceTrust.js'
 import { rupees } from './format.js'
-import { stackOf } from './stack.js'
+import { stackNow, stackOf } from './stack.js'
 
 const MAX_ZOOM = 5
 
@@ -278,7 +278,7 @@ function Slide({ bill, index, near, current, onPage, onZoomed }) {
   const box = useRef(null)
   const [zoom, setZoom] = useState(1)
   // The pages cut and joined into one picture, once ready; till then the photos as they are.
-  const [joined, setJoined] = useState(null)
+  const [joined, setJoined] = useState(() => (bill.isPaper ? null : stackNow(bill)))
   useEffect(() => {
     if (!near || bill.isPaper || joined) return undefined
     let gone = false

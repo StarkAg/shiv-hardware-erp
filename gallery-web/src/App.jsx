@@ -26,6 +26,7 @@ import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
 import { drawDayPaper } from './dayPaper.js'
+import { prepare } from './stack.js'
 
 const DAYS = 3
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -177,6 +178,13 @@ export default function App() {
     }
     return lists.map(toBills)
   }, [shots, days])
+
+  // Every bill of the three days joined ahead, the day on screen first, so
+  // opening one shows it at once (src/stack.js prepare).
+  useEffect(() => {
+    if (!shots) return
+    prepare([...(byDay[day] ?? []), ...byDay.filter((_, i) => i !== day).flat()])
+  }, [byDay, day, shots])
 
   const dayBills = byDay[day] ?? []
   const paperBill = paper && paper.day === days[day] ? {
