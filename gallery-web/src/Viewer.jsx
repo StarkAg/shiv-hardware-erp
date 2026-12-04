@@ -1,38 +1,39 @@
 /**
  * One day's bills, full screen, swiped through like a phone's gallery.
  *
- * A bill of several pages is one bill: its pages come one after another, and
- * the top line says which page of which bill is showing. A swipe past a bill's
- * last page goes on to the next bill.
+ * One bill to a slide, its pages stacked one under the other: scroll down for
+ * page 2 and 3, swipe sideways for the next bill (owner's ask, 4 Dec 2026). The
+ * top line says which bill and which page is showing.
  *
- * The slides are a native horizontal scroller that snaps to each picture, so
- * the swipe is the phone's own (smooth, with its own momentum) rather than a
- * gesture written here. Which page is showing is read back from the scroll
- * position. The side arrows turn too, on the phone as on the laptop (the owner
- * asked for them on the phone, 4 Dec 2026), as do the arrow keys.
+ * Two fingers zoom, as in the phone's own gallery, and a double tap zooms in
+ * on the spot tapped (or back out). While zoomed in a finger moves around the
+ * picture instead of turning to the next bill. The browser's own pinch, which
+ * zooms the whole page, is turned off on the slides so the two never fight.
  *
- * Only the page showing and its neighbours load their image, so opening a
+ * The slides are a native horizontal scroller that snaps to each bill, so the
+ * swipe is the phone's own. The side arrows and the arrow keys turn too.
+ *
+ * Only the bill showing and its neighbours load their pictures, so opening a
  * day of fifty bills does not pull fifty full-size photos over the shop wifi.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { rupees } from './format.js'
+
+const MAX_ZOOM = 5
 
 export default function Viewer({ bills, start, title, onClose }) {
   const dialog = useRef(null)
   const track = useRef(null)
-
-  // Every page of every bill in order, each knowing its bill and place.
-  const pages = useMemo(() => bills.flatMap((bill, b) =>
-    bill.pages.map((shot, p) => ({ shot, bill, b, p }))), [bills])
-  const first = Math.max(0, pages.findIndex((pg) => pg.b === start))
-  const [at, setAt] = useState(first)
+  const [at, setAt] = useState(start)
+  const [page, setPage] = useState(0)
+  const [zoomed, setZoomed] = useState(false)
 
   useEffect(() => {
     const el = dialog.current
     el.showModal()
     // Straight to the tapped bill, with no slide across the ones before it.
     const t = track.current
-    t.scrollLeft = first * t.clientWidth
+    t.scrollLeft = start * t.clientWidth
     // The phone's back button closes the picture, as in its own gallery,
     // rather than leaving the app: opening adds a step to the history.
     history.pushState({ viewer: true }, '')
@@ -53,12 +54,12 @@ export default function Viewer({ bills, start, title, onClose }) {
   const onScroll = () => {
     const t = track.current
     const i = Math.round(t.scrollLeft / t.clientWidth)
-    if (i !== at && i >= 0 && i < pages.length) setAt(i)
+    if (i !== at && i >= 0 && i < bills.length) { setAt(i); setPage(0) }
   }
 
   const go = (step) => {
     const i = at + step
-    if (i < 0 || i >= pages.length) return
+    if (i < 0 || i >= bills.length) return
     const t = track.current
     t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' })
   }
@@ -72,9 +73,7 @@ export default function Viewer({ bills, start, title, onClose }) {
     return () => window.removeEventListener('keydown', key)
   })
 
-  const here = pages[at]
-  const bill = here?.bill
-  const many = bill && bill.pages.length > 1
+  const bill = bills[at]
 
   return (
     <dialog ref={dialog} className="viewer" aria-label="Bill photos"
@@ -85,30 +84,28 @@ export default function Viewer({ bills, start, title, onClose }) {
             strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           Close
         </button>
-        {here && (
+        {bill && (
           <span className="viewer-count">
-            {title} · {here.b + 1} of {bills.length}
-            {many && <span className="viewer-page">Page {here.p + 1} of {bill.pages.length}</span>}
+            {title} · {at + 1} of {bills.length}
+            {bill.pages.length > 1 && <span className="viewer-page">Page {page + 1} of {bill.pages.length}</span>}
           </span>
         )}
       </div>
 
-      <div className="track" ref={track} onScroll={onScroll}>
-        {pages.map((pg, i) => (
-          <div className="slide" key={`${pg.bill.key}-${pg.p}`}>
-            {Math.abs(i - at) <= 1
-              ? <img src={pg.shot.url} alt={`Bill ${pg.b + 1}, page ${pg.p + 1}`} draggable="false" />
-              : <span className="slide-wait" />}
-          </div>
+      <div className={`track${zoomed ? ' locked' : ''}`} ref={track} onScroll={onScroll}>
+        {bills.map((b, i) => (
+          <Slide key={b.key} bill={b} index={i} near={Math.abs(i - at) <= 1} current={i === at}
+            onPage={(p) => { if (i === at) setPage(p) }}
+            onZoomed={(z) => { if (i === at) setZoomed(z) }} />
         ))}
       </div>
 
-      {pages.length > 1 && (
+      {bills.length > 1 && !zoomed && (
         <>
-          <button className="turn back" aria-label="Previous page" disabled={at === 0} onClick={() => go(-1)}>
+          <button className="turn back" aria-label="Previous bill" disabled={at === 0} onClick={() => go(-1)}>
             <Chevron d="M15 5 8 12l7 7" />
           </button>
-          <button className="turn on" aria-label="Next page" disabled={at === pages.length - 1} onClick={() => go(1)}>
+          <button className="turn on" aria-label="Next bill" disabled={at === bills.length - 1} onClick={() => go(1)}>
             <Chevron d="m9 5 7 7-7 7" />
           </button>
         </>
@@ -123,6 +120,113 @@ export default function Viewer({ bills, start, title, onClose }) {
         </div>
       )}
     </dialog>
+  )
+}
+
+/** One bill: its pages stacked, zoomed by two fingers or a double tap. */
+function Slide({ bill, index, near, current, onPage, onZoomed }) {
+  const box = useRef(null)
+  const [zoom, setZoom] = useState(1)
+  const fingers = useRef(new Map())
+  const pinch = useRef(null)
+  const lastTap = useRef({ t: 0, x: 0, y: 0 })
+
+  // Leaving a bill zoomed would leave the next swipe locked; it opens fitted again.
+  useEffect(() => {
+    if (!current && zoom !== 1) setZoom(1)
+  }, [current])
+  useEffect(() => { if (current) onZoomed(zoom > 1.01) }, [zoom, current])
+
+  // Zooms to z, keeping the point (x, y) of the box where it is on screen.
+  const zoomTo = (z, x, y) => {
+    const el = box.current
+    const next = Math.min(MAX_ZOOM, Math.max(1, z))
+    setZoom((old) => {
+      const k = next / old
+      const left = (el.scrollLeft + x) * k - x
+      const top = (el.scrollTop + y) * k - y
+      requestAnimationFrame(() => { el.scrollLeft = left; el.scrollTop = top })
+      return next
+    })
+  }
+
+  const local = (e) => {
+    const r = box.current.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+
+  const down = (e) => {
+    fingers.current.set(e.pointerId, local(e))
+    if (fingers.current.size === 2) {
+      const [a, b] = [...fingers.current.values()]
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom }
+    }
+  }
+
+  const move = (e) => {
+    if (!fingers.current.has(e.pointerId)) return
+    fingers.current.set(e.pointerId, local(e))
+    if (fingers.current.size === 2 && pinch.current) {
+      const [a, b] = [...fingers.current.values()]
+      const d = Math.hypot(a.x - b.x, a.y - b.y)
+      if (pinch.current.dist > 0) zoomTo(pinch.current.zoom * (d / pinch.current.dist), (a.x + b.x) / 2, (a.y + b.y) / 2)
+    }
+  }
+
+  const up = (e) => {
+    const wasPinch = fingers.current.size === 2
+    fingers.current.delete(e.pointerId)
+    if (fingers.current.size < 2) pinch.current = null
+    if (wasPinch || e.type !== 'pointerup') return
+    // A double tap: in on the spot, or back out.
+    const p = local(e)
+    const now = Date.now()
+    const last = lastTap.current
+    if (now - last.t < 320 && Math.hypot(p.x - last.x, p.y - last.y) < 30) {
+      zoomTo(zoom > 1.01 ? 1 : 2.5, p.x, p.y)
+      lastTap.current = { t: 0, x: 0, y: 0 }
+    } else {
+      lastTap.current = { t: now, ...p }
+    }
+  }
+
+  // Ctrl and the wheel zoom on the laptop, as a pinch does on a trackpad.
+  const wheel = (e) => {
+    if (!e.ctrlKey) return
+    e.preventDefault()
+    const p = local(e)
+    zoomTo(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y)
+  }
+  useEffect(() => {
+    const el = box.current
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  })
+
+  // Which page is in the middle of the screen.
+  const scrolled = () => {
+    const el = box.current
+    const mid = el.scrollTop + el.clientHeight / 2
+    const pages = [...el.querySelectorAll('.page')]
+    let p = 0
+    pages.forEach((pg, n) => { if (pg.offsetTop <= mid) p = n })
+    onPage(p)
+  }
+
+  return (
+    <div className="slide" ref={box} onScroll={scrolled}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
+      <div className="pages" style={{ width: `${zoom * 100}%` }}>
+        {bill.pages.map((shot, p) => (
+          <figure className="page" key={`${shot.storageId}-${p}`}>
+            {near
+              ? <img src={shot.url} alt={`Bill ${index + 1}, page ${p + 1}`} draggable="false" />
+              : <span className="slide-wait" />}
+            {bill.pages.length > 1 && <figcaption>Page {p + 1} of {bill.pages.length}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    </div>
   )
 }
 

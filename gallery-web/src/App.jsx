@@ -273,8 +273,11 @@ export default function App() {
                     <svg viewBox="0 0 100 80" width="78%">
                       <path d="M4 10 H38 L46 20 H96 V76 H4 Z" fill="#0e1318" />
                       <rect x="4" y="28" width="92" height="48" fill="#ffcc00" />
+                      {/* The count in the middle of the yellow (owner's ask, 4 Dec 2026). */}
+                      <text x="50" y="52" textAnchor="middle" dominantBaseline="central" className="folder-count">
+                        {folderBills.length}
+                      </text>
                     </svg>
-                    <b className="folder-count">{folderBills.length}</b>
                   </span>
                   <span className="tile-tag folder-tag">
                     <b>{FOLDER}</b>
