@@ -21,7 +21,7 @@
  * the shop has, and re-sending all of it on every bill saved anywhere would
  * cost a phone far more than the three days it shows.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConvex } from 'convex/react'
 import { anyApi } from 'convex/server'
 import Viewer from './Viewer.jsx'
@@ -145,6 +145,15 @@ export default function App() {
   const [open, setOpen] = useState(null)
   // A date picked past the three days (after the authenticator code), as its midnight.
   const [extra, setExtra] = useState(null)
+  // Other date is hidden, an Easter egg (owner's ask, 4 Dec 2026): five quick
+  // taps on the logo show it, till the app is closed.
+  const [egg, setEgg] = useState(false)
+  const taps = useRef([])
+  const tapLogo = () => {
+    const t = Date.now()
+    taps.current = [...taps.current.filter((x) => t - x < 2000), t]
+    if (taps.current.length >= 5) { taps.current = []; setEgg(true); navigator.vibrate?.(30) }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -236,7 +245,7 @@ export default function App() {
     <div className="app">
       <header className="bar">
         <div className="brandrow">
-          <img className="logo" src="/logo.png" alt="" />
+          <img className="logo" src="/logo.png" alt="" onClick={tapLogo} draggable="false" />
           <div>
             <h1>Shiv Hardware</h1>
             <span className="caption">Bill Photos</span>
@@ -260,12 +269,12 @@ export default function App() {
           )
         })}
       </nav>
-      <OtherDate picked={days[DAYS] ?? null} on={day === DAYS} count={shots && days[DAYS] ? byDay[DAYS].length : null}
+      {(egg || extra != null) && <OtherDate picked={days[DAYS] ?? null} on={day === DAYS} count={shots && days[DAYS] ? byDay[DAYS].length : null}
         onPick={(d) => {
           const i = lastDays(Date.now()).indexOf(d)
           if (i >= 0) { setExtra(null); pickDay(i) } else { setExtra(d); pickDay(DAYS) }
         }}
-        onShow={() => pickDay(DAYS)} />
+        onShow={() => pickDay(DAYS)} />}
 
       <main className="grid-wrap">
         {error && <p className="note stop" role="alert">{error}</p>}
