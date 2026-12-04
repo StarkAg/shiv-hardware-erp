@@ -201,6 +201,12 @@ async function startWhatsApp() {
         state.me = s.user?.id?.split(':')[0]?.split('@')[0] ?? null
         state.lastError = null
         log('[whatsapp] linked as', state.me)
+        // Its QR is on a public page (/link): a phone that is not Tony's is
+        // logged out again at once, so nobody else's WhatsApp sends the bills.
+        if (PAIR_NUMBER && state.me !== PAIR_NUMBER) {
+          log(`[whatsapp] +${state.me} is not +${PAIR_NUMBER}: logging it out`)
+          void s.logout().catch(() => {})
+        }
       }
       if (connection === 'close') {
         if (sock === s) sock = null
@@ -576,7 +582,8 @@ const codeText = (code) => String(code).replace(/^(.{4})(.{4})$/, '$1-$2')
 const page = (body, refresh = true) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WhatsApp Bills</title>${refresh ? '<meta http-equiv="refresh" content="5">' : ''}
 <style>body{margin:0;font:17px/1.4 system-ui,sans-serif;background:#fff;color:#111;display:flex;justify-content:center}
-main{max-width:420px;padding:24px 16px;text-align:center}h1{font-size:22px;margin:0 0 8px}img{width:280px;max-width:100%;border:4px solid #111}
+main{max-width:420px;padding:24px 16px;text-align:center}main:has(.both){max-width:760px}
+.both{display:flex;flex-wrap:wrap;gap:24px 40px;justify-content:center}.both section{width:320px}h2{font-size:19px;margin:16px 0 4px}h1{font-size:22px;margin:0 0 8px}img{width:280px;max-width:100%;border:4px solid #111}
 .ok{color:#137333;font-weight:700}.wait{background:#ffcc00;padding:6px 10px;display:inline-block}small{color:#555}
 form{margin-top:28px}button{font:inherit;padding:10px 16px;border:2px solid #b3202a;color:#b3202a;background:#fff}
 .bad{color:#b3202a;font-weight:700}.code{font:700 40px/1.2 ui-monospace,monospace;letter-spacing:.08em;border:4px solid #111;padding:12px 16px;display:inline-block}
@@ -599,6 +606,34 @@ function loginPage(key) {
   return page(`${head}<p class="wait">${state.status === 'logged_out' ? 'Unlinked. A new QR is coming.' : 'Connecting'}</p>`)
 }
 
+/* ── the public link page: both numbers at once ───────────────────────────── */
+// /link, no key (the owner asked for it public): Tony's QR from here and the
+// Shop number's from whatsapp-reminders, side by side, each with a pairing
+// code for its own number only. Only the two shop phones can link: any other
+// number is logged out at once. Unlinking stays on the keyed /login pages.
+const SHOP_LINK = (process.env.SHOP_LINK_URL || 'https://whatsapp-reminders-production-bdaf.up.railway.app').replace(/\/$/, '')
+const htmlText = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+async function shopLink() {
+  try {
+    const res = await fetch(`${SHOP_LINK}/qr.json`, { signal: AbortSignal.timeout(5_000) })
+    return res.ok ? await res.json() : null
+  } catch { return null }
+}
+function linkPart(title, which, link) {
+  const head = `<h2>${title}</h2><p><small>+${htmlText(link?.number ?? '')}</small></p>`
+  if (!link) return `${head}<p class="wait">Not answering</p>`
+  if (link.status === 'ready') return `${head}<p class="ok">Linked to +${htmlText(link.me ?? '')}</p>`
+  if (link.pairing) return `${head}<p>On that phone: WhatsApp, Settings, Linked devices, Link a device, <b>Link with phone number instead</b>. Enter:</p><p class="code">${htmlText(link.pairing.code)}</p><p><small>Works for about 3 minutes.</small></p>`
+  const code = `<form method="post" action="/link/code?n=${which}"><button class="go">Link with a code instead</button></form>`
+  if (link.qr) return `${head}<p>On that phone: WhatsApp, Settings, Linked devices, Link a device. Scan this.</p><img alt="QR to link ${title}" src="${link.qr}">${code}`
+  return `${head}<p class="wait">${link.status === 'logged_out' ? 'Unlinked. A new QR is coming.' : 'Connecting'}</p>`
+}
+async function linkPage(error) {
+  const pairing = state.status !== 'ready' ? pairingShown() : null
+  const tony = { status: state.status, number: PAIR_NUMBER, me: state.status === 'ready' ? state.me : null, qr: state.status === 'qr' ? state.qr : null, pairing: pairing ? { code: codeText(pairing.code) } : null }
+  return page(`<h1>Link WhatsApp</h1>${error ? `<p class="bad">${htmlText(error)}</p>` : ''}<div class="both"><section>${linkPart('Tony: bills', 'tony', tony)}</section><section>${linkPart('Shop: shares and reminders', 'shop', await shopLink())}</section></div>`)
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const keyOk = LOGIN_KEY && url.searchParams.get('key') === LOGIN_KEY
@@ -606,6 +641,26 @@ http.createServer(async (req, res) => {
     // Read by the panel's WhatsApp page: whether the link is up, and to which number.
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' })
     res.end(JSON.stringify({ ok: true, status: state.status, me: state.status === 'ready' ? state.me : null, since: state.readyAt, hours: HOURS, dailyMax: DAILY_MAX, restMin: REST_MS / 60_000 }))
+    return
+  }
+  if (url.pathname === '/link' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+    res.end(await linkPage(url.searchParams.get('error')))
+    return
+  }
+  if (url.pathname === '/link/code' && req.method === 'POST') {
+    let error = ''
+    try {
+      if (url.searchParams.get('n') === 'shop') {
+        const r = await fetch(`${SHOP_LINK}/pair-code`, { method: 'POST', signal: AbortSignal.timeout(30_000) })
+        const body = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(body.error || `the Shop service answered ${r.status}`)
+      } else {
+        await requestPairing(PAIR_NUMBER)
+      }
+    } catch (err) { error = String(err?.message ?? err) }
+    res.writeHead(303, { location: `/link${error ? `?error=${encodeURIComponent(error)}` : ''}` })
+    res.end()
     return
   }
   if (!keyOk) { res.writeHead(404); res.end(); return }

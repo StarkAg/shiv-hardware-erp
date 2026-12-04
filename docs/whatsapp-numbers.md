@@ -9,9 +9,13 @@ Which number sends what. Checked 2026-10-30. Update this file when a link change
 | Meta (C) | Not looked up, ID `1348201888369392` | Convex `convex/whatsapp.ts` | Guarantee cards sent from the panel | Convex variable `WHATSAPP_PHONE_NUMBER_ID` |
 | Twilio | +91 98357 16123 | Convex `convex/twilio.ts` | One notice when a template is approved | Convex variable `TWILIO_WHATSAPP_FROM` |
 
+## Linking either number: one public page
+
+https://whatsapp-bills-production.up.railway.app/link shows Tony and Shop side by side, each with its QR or a pairing code for its own number (asked for public by the owner, 4 Dec 2026). No key: only the two shop phones can link, because each service logs out at once any number that is not its own. Unlinking stays on each service's keyed `/login` page.
+
 ## Birthday reminders
 
-Railway service `whatsapp-reminders` sends the GradeX birthdays to 87099 64141 at 12:00 am India time. It is meant to be linked to Shop as its own linked device, separate from the shop PC's link, so it works with the PC off. It sends only when the linked number is `FROM_NUMBER` (917970550954), and sends nothing on the day it is first linked. Scan the QR at `/login?key=LOGIN_KEY` (`railway variables --service whatsapp-reminders --kv`). Since 1 Nov 2026, when the phone removes the link the service moves the dead login aside on the volume (`/data/auth-logged-out-<time>`) and shows a new QR there by itself; before, the page just said "Unlinked" until someone cleared the volume by hand. To change the list, edit `whatsapp-reminders/birthdays.json`, then `npm run deploy -- --only whatsapp-reminders`.
+Railway service `whatsapp-reminders` sends the GradeX birthdays to 87099 64141 at 12:00 am India time. It is meant to be linked to Shop as its own linked device, separate from the shop PC's link, so it works with the PC off. It sends only when the linked number is `FROM_NUMBER` (917970550954), and sends nothing on the day it is first linked. Scan the QR at `/login?key=LOGIN_KEY` (`railway variables --service whatsapp-reminders --kv`). Since 4 Dec 2026 that page has an "Unlink this WhatsApp" button, as Tony's has: no need to log out from the Shop phone. Since 1 Nov 2026, when the phone removes the link the service moves the dead login aside on the volume (`/data/auth-logged-out-<time>`) and shows a new QR there by itself; before, the page just said "Unlinked" until someone cleared the volume by hand. To change the list, edit `whatsapp-reminders/birthdays.json`, then `npm run deploy -- --only whatsapp-reminders`.
 
 ## Still open
 

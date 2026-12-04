@@ -329,6 +329,12 @@ async function startWhatsApp() {
         state.readyAt = new Date().toISOString()
         state.me = s.user?.id?.split(':')[0]?.split('@')[0] ?? null
         log('[whatsapp] linked as', state.me, state.me === FROM_NUMBER ? '' : `, not ${FROM_NUMBER}: nothing will be sent`)
+        // Its QR is on a public page (whatsapp-bills /link): a phone that is
+        // not the shop's is logged out again at once.
+        if (FROM_NUMBER && state.me !== FROM_NUMBER) {
+          log(`[whatsapp] +${state.me} is not +${FROM_NUMBER}: logging it out`)
+          void s.logout().catch(() => {})
+        }
       }
       if (connection === 'close') {
         if (sock === s) sock = null
@@ -403,13 +409,17 @@ const page = (body, refresh = true) => `<!doctype html><html lang="en"><head><me
 main{max-width:420px;padding:24px 16px;text-align:center}h1{font-size:22px;margin:0 0 8px}img{width:280px;max-width:100%;border:4px solid #111}
 .ok{color:#137333;font-weight:700}.wait{background:#ffcc00;padding:6px 10px;display:inline-block}.bad{color:#b3202a;font-weight:700}
 .code{font:700 40px/1.2 ui-monospace,monospace;letter-spacing:.08em;border:4px solid #111;padding:12px 16px;display:inline-block}
-input{font:inherit;padding:10px;border:2px solid #111;width:220px}button{font:inherit;padding:10px 16px;border:2px solid #0b57d0;color:#fff;background:#0b57d0}</style></head><body><main><h1>WhatsApp Reminders</h1>${body}</main></body></html>`
+input{font:inherit;padding:10px;border:2px solid #111;width:220px}button{font:inherit;padding:10px 16px;border:2px solid #0b57d0;color:#fff;background:#0b57d0}
+form.unlink{margin-top:28px}form.unlink button{border-color:#b3202a;color:#b3202a;background:#fff}</style></head><body><main><h1>WhatsApp Reminders</h1>${body}</main></body></html>`
+
+/** The button that takes this link off the phone, as Linked devices, Log out does there. */
+const unlinkForm = (key) => `<form class="unlink" method="post" action="/logout?key=${encodeURIComponent(key)}" onsubmit="return confirm('Unlink this WhatsApp? Nothing is sent until it is linked again.')"><button>Unlink this WhatsApp</button></form>`
 
 function loginPage(key) {
   const pairing = pairingShown()
   if (state.status !== 'ready' && pairing) return page(`<p>On the phone with +${pairing.number}: WhatsApp, Settings, Linked devices, Link a device, <b>Link with phone number instead</b>. Enter this code:</p><p class="code">${codeText(pairing.code)}</p><p><small>It works for about 3 minutes. <a href="/pair?key=${encodeURIComponent(key)}">Ask for a new one</a></small></p>`)
-  if (state.status === 'ready' && state.me !== FROM_NUMBER) return page(`<p class="bad">Linked to +${state.me}, not +${FROM_NUMBER}. Nothing will be sent.</p>`)
-  if (state.status === 'ready') return page(`<p class="ok">Linked to +${state.me}</p>${state.lastSent ? `<p>Last sent: ${state.lastSent.name}, ${state.lastSent.at}</p>` : ''}`)
+  if (state.status === 'ready' && state.me !== FROM_NUMBER) return page(`<p class="bad">Linked to +${state.me}, not +${FROM_NUMBER}. Nothing will be sent.</p>${unlinkForm(key)}`)
+  if (state.status === 'ready') return page(`<p class="ok">Linked to +${state.me}</p>${state.lastSent ? `<p>Last sent: ${state.lastSent.name}, ${state.lastSent.at}</p>` : ''}${unlinkForm(key)}`)
   if (state.status === 'qr' && state.qr) return page(`<p>On the phone with +${FROM_NUMBER}: WhatsApp, Settings, Linked devices, Link a device. Scan this.</p><img alt="QR to link WhatsApp" src="${state.qr}"><p><a href="/pair?key=${encodeURIComponent(key)}">Link with phone number instead</a></p>`)
   return page(`<p class="wait">${state.status === 'logged_out' ? 'Unlinked' : 'Connecting'}</p>`)
 }
@@ -482,6 +492,35 @@ http.createServer(async (req, res) => {
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
     res.end(form())
+    return
+  }
+  // For the public link page on whatsapp-bills (/link): whether it is linked,
+  // and the QR or pairing code to link it. Only the shop's own number can be
+  // linked with them; any other is logged out (connection.update above).
+  if (url.pathname === '/qr.json') {
+    const pairing = state.status !== 'ready' ? pairingShown() : null
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+    res.end(JSON.stringify({ status: state.status, number: FROM_NUMBER, me: state.status === 'ready' ? state.me : null, qr: state.status === 'qr' ? state.qr ?? null : null, pairing: pairing ? { number: pairing.number, code: codeText(pairing.code) } : null }))
+    return
+  }
+  if (url.pathname === '/pair-code' && req.method === 'POST') {
+    try {
+      if (!FROM_NUMBER) throw new Error('No shop number is set (FROM_NUMBER).')
+      await requestPairing(FROM_NUMBER)
+      return json(res, 200, { ok: true })
+    } catch (err) {
+      return json(res, 400, { ok: false, error: String(err?.message ?? err) })
+    }
+  }
+  // Unlink: the link is logged out on WhatsApp's side, and the close that
+  // follows puts the old login aside and shows a new QR (startWhatsApp).
+  if (url.pathname === '/logout' && req.method === 'POST' && LOGIN_KEY && url.searchParams.get('key') === LOGIN_KEY) {
+    if (sock) {
+      log('[whatsapp] unlinked from the login page')
+      void sock.logout().catch((err) => log('[whatsapp] unlink failed:', err?.message ?? err))
+    }
+    res.writeHead(303, { location: `/login?key=${encodeURIComponent(LOGIN_KEY)}` })
+    res.end()
     return
   }
   res.writeHead(404)
