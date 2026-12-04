@@ -33,7 +33,10 @@ No AI. It is plain pixel rules over the photo, about 100 ms a photo.
 4. A flap that sticks out past the rest of an edge (4% top and bottom, 2.5% at
    the sides) is left out.
 5. A margin of 2.5% of the page width is added on every side.
-6. The writing is never cut: the crop always covers all of it plus 1%.
+6. The writing is never cut: the crop always covers all of it plus 1%. Only
+   marks on the paper (or within 2% of it) count here: a blue keyboard light
+   on the counter once pulled the cut up to the photo's top, so the bill came
+   out whole (4 Dec 2026).
 7. Edge check: a cut line that still runs through paper (more than 20% of it)
    is moved outward until it does not.
 8. A leaning page is turned level, if its left and right edges agree on the lean.

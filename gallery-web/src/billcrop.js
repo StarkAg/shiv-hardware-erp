@@ -102,12 +102,11 @@ function look(photo, ang, ctx) {
   let data = img.data
 
   // The writing: its core, and its outermost marks (never cut).
-  const { xs, ys } = marks(img, ctx.bg)
-  if (xs.length < 150) return null
-  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b)
+  const { xs: mx, ys: my } = marks(img, ctx.bg)
+  if (mx.length < 150) return null
+  const xs = [...mx].sort((a, b) => a - b), ys = [...my].sort((a, b) => a - b)
   const qt = (a, p) => a[Math.floor(p * (a.length - 1))]
   const wx0 = qt(xs, 0.002), wx1 = qt(xs, 0.998), wy0 = qt(ys, 0.002), wy1 = qt(ys, 0.998)
-  const ex0 = qt(xs, 0.0003), ex1 = qt(xs, 0.9997), ey0 = qt(ys, 0.0003), ey1 = qt(ys, 0.9997)
 
   // The page's own paper colour: the lighter part of what is round the writing.
   const cols = []
@@ -148,6 +147,17 @@ function look(photo, ang, ctx) {
   const furthest = (vals, ok, outward) => { const v = vals.filter((_, i) => ok[i]); return outward < 0 ? Math.min(...v) : Math.max(...v) }
   const top = furthest(tv, keep.T, -1), bot = furthest(bv, keep.B, 1)
   const lft = furthest(lv, keep.L, -1), rgt = furthest(rv, keep.R, 1)
+
+  // The outermost writing, of the marks on or just beside this paper only: a
+  // blue light or a pen lying on the counter is not writing (4 Dec 2026: a
+  // keyboard's blue light pulled the cut up to the top of the photo).
+  const tol = 0.02 * Math.max(w, h), onIt = []
+  for (let i = 0; i < mx.length; i += 1) {
+    if (mx[i] >= lft - tol && mx[i] <= rgt + tol && my[i] >= top - tol && my[i] <= bot + tol) onIt.push(i)
+  }
+  const ox = onIt.map((i) => mx[i]).sort((a, b) => a - b), oy = onIt.map((i) => my[i]).sort((a, b) => a - b)
+  const ex0 = ox.length ? qt(ox, 0.0003) : wx0, ex1 = ox.length ? qt(ox, 0.9997) : wx1
+  const ey0 = oy.length ? qt(oy, 0.0003) : wy0, ey1 = oy.length ? qt(oy, 0.9997) : wy1
 
   const M = MARGIN * (rgt - lft)
   let x0 = Math.max(0, Math.min(lft - M, ex0 - 0.01 * w)), x1 = Math.min(w - 1, Math.max(rgt + M, ex1 + 0.01 * w))
