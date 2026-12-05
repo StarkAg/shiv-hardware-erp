@@ -66,6 +66,14 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    photos, or a second copy of the same paper.
    `npx convex run --prod voucherInbox:discardQueued '{"groupId":"…","why":"…","confirm":true}'`
    takes it off the queue; a file a voucher still holds is never deleted.
+   **No need to ask** (owner, 5 Dec 2026): when the bill or its photo is already
+   in the books, delete the queue copy straight away, after checking it
+   thoroughly: same party, date, slip number, goods and amount, by looking at
+   the photo the voucher already holds (`billFlow:photoUrls` with the voucher's
+   bill card gives its URL). A priced copy of a slip already filed as unpriced
+   Goods Received counts too: write its price in `why`, keep a copy in
+   `Code_Play\statement-photos\`, and report the price, because the GRN is
+   priced on the panel (Bills to Come), not from the command line.
 
    **Goods with no price** (a challan) are filed as Goods Received (GRN), to be
    priced when the bill comes, against a supplier already in the books:
