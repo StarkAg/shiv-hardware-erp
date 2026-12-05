@@ -3,7 +3,10 @@
 // when it does not; the build's hashed files are kept once fetched, since a
 // new build brings new names. Nothing here holds quotations — those live in
 // the app and the shop's database.
-const CACHE = 'shiv-counter-v1'
+// v2 (5 Dec 2026): v1 kept /counter/ (the icon and the install manifest)
+// cache-first under names that never change, so a phone kept the old icon and
+// name after they were changed. Bumping the name clears v1.
+const CACHE = 'shiv-counter-v2'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => {
@@ -33,7 +36,23 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/counter/')) {
+  // The icon and the install manifest keep their names when they change, so
+  // the network first, and the last copy only without a signal.
+  if (url.pathname.startsWith('/counter/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE)
+      try {
+        const response = await fetch(request, { cache: 'no-store' })
+        if (response.ok) await cache.put(request, response.clone())
+        return response
+      } catch {
+        return (await cache.match(request)) ?? Response.error()
+      }
+    })())
+    return
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE)
       const hit = await cache.match(request)
