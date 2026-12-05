@@ -133,17 +133,14 @@ final confirmation.
 ## 8. "Missing Epson card DEVMODE file"
 
 Seen on 5 Dec 2026 (GC-2026-0104, from the phone). The DEVMODE is in git
-(`print-server/data/epson-card.devmode`, since 22 Nov 2026), so this means the
-print server is running from a copy of the repo that does not have it: on the
-shop PC it ran from the old `Shiv_Panel\shiv-panel` folder. Do not capture a new
-one; bring that copy up to date and restart the print server:
+(`print-server/data/epson-card.devmode`, since 22 Nov 2026), and the server
+finds it there by itself. The cause was a line left in `print-server/.env`
+from the old computer, `EPSON_CARD_DEVMODE_PATH=C:\Users\tonya\...\Shiv_Panel\...`,
+pointing at a folder this PC does not have. The fix was to delete that line
+and restart the print server (end the `node server.mjs` under `run.mjs`; the
+runner starts it again in a few seconds; only `.mjs` edits restart it by
+themselves, not `.env` edits).
 
-```powershell
-cd <the folder named in the error, without \print-server\data\...>
-git pull
-```
-
-If that folder is not a git clone, run the print server from the up-to-date
-`shiv-hardware-erp` folder instead (`npm run print:server`), or copy
-`print-server/data/epson-card.devmode` from it into the folder the error names.
-Run `capture-epson-card-devmode.ps1` only when the printer or the card media changes.
+Do not capture a new DEVMODE for this. Run `capture-epson-card-devmode.ps1`
+only when the printer or the card media changes. If the error names a path,
+look in `.env` for a leftover path first.
