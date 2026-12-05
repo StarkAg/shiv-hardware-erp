@@ -71,7 +71,6 @@ const TARGETS = [
   site('mica', 'mica-web', 'mica-web', 'shivhardware-mica.vercel.app', 'Mica Match'),
   site('prices', 'prices-web', 'shivhardware-prices', 'shivhardware-prices.vercel.app', 'Price List (makers rates)'),
   site('print', 'print-web', 'print-web', 'shivhardware-print.vercel.app', 'Shiv Print'),
-  site('stock', 'stock-web', 'stock-web', 'shivhardware-stock.vercel.app', 'Stock'),
   site('voucher', 'voucher-web', 'shivhardware-voucher', 'shivhardware-voucher.vercel.app', 'Voucher'),
   site('bill', 'bill-web', 'shivhardware-bill', 'shivhardware-bill.vercel.app', 'Shiv Bill (sale bill from a phone)'),
   site('qr', 'qr-redirect', 'gcvf', 'gcvf.vercel.app', 'Guarantee QR link'),

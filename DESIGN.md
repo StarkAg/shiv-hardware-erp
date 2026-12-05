@@ -185,7 +185,7 @@ node ~/.claude/skills/web-designer/scripts/shoot.mjs http://localhost:PORT/ --ap
 | Voucher Bill Shooter | `voucher-web/` | Signs, 11 Oct 2026 |
 | Shiv Print | `print-web/` | Signs, 11 Oct 2026 |
 | Inventory | `inventory-web/` | Signs, 11 Oct 2026 |
-| Stock (the laptop panel) | `stock-web/` | Signs, 11 Oct 2026 |
+| Stock (the laptop panel) | `archive/stock-web/` | archived 5 Dec 2026, not deployed |
 | Attendance | `attendance-web/` | Signs, 11 Oct 2026 |
 | Sort (bill sorting) | `sort-web/` | Signs, 11 Oct 2026 |
 | Cashier | `cash-web/` | Signs round the book, 11 Oct 2026: the register page stays the drawn paper page, and Online keeps its yellow highlighter |

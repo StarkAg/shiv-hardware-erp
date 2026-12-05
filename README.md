@@ -20,7 +20,6 @@ every screen and every device reads.
 | [`src/`](src/) | **The panel.** Day book, bill builder, Bill Flow intake and fulfillment, party accounts, account masters, trash, cash review, quotations, guarantee cards, inventory, rates, toto. React + TypeScript + Vite + Tailwind, HashRouter so it works from `file://` too. | Web (Vercel), desktop (Electron), Android (Capacitor) |
 | [`convex/`](convex/) | **The books and the backend.** Vouchers and their Dr/Cr lines, ledgers and groups, the bill snapshot, trash, cash sync, the photo-bill reader, attendance, WhatsApp and Twilio. | Convex |
 | [`cash-web/`](cash-web/) | **The cash book.** The counter's drawer, keyboard-first and offline-first, one line per note; it syncs through `convex/cash.ts` and posts Receipts and Payments into the books. Optional multi-page bill photos queue offline and appear in Bill Flow intake. | PWA (Vercel) |
-| [`stock-web/`](stock-web/) | **The stock panel.** Catalogue and rates on a laptop, one Convex row. | PWA (Vercel) |
 | [`attendance-web/`](attendance-web/) | **Attendance.** Who came in, and when. | PWA (Vercel) |
 | [`voucher-web/`](voucher-web/) | **Voucher Bill Shooter.** Phone camera for photos to attach to a voucher. Its waiting queue is separate from bill sorting. | Web (Vercel) |
 | [`sort-web/`](sort-web/) | **Bill sorting.** Photograph and name the old paper backlog, then place it by bookmark. | Web (Vercel) |
@@ -110,7 +109,6 @@ npm run print:server           # print server alone, on :3333
 
 ```bash
 npm --prefix cash-web run dev
-npm --prefix stock-web run dev
 npm --prefix attendance-web run dev
 npm run cloud:api
 ```
@@ -166,7 +164,7 @@ a collaborator is added, rotate every key first.
 | File | Holds |
 |---|---|
 | `.env.local` | `CONVEX_DEPLOYMENT`, `VITE_CONVEX_URL`, `VITE_CONVEX_SITE_URL`, cloud relay URL and key |
-| `cash-web/.env`, `stock-web/.env`, `attendance-web/.env` | the Convex URL each PWA talks to |
+| `cash-web/.env`, `attendance-web/.env` | the Convex URL each PWA talks to |
 | `cloud-api/.env` | Convex URL, relay key, port |
 | `print-server/.env` | printer names, relay credentials, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY` |
 

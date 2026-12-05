@@ -33,7 +33,6 @@ export const SHOP_APPS = [
   { app: 'Workshop', name: 'Workshop', url: 'https://shivhardware-workshop.vercel.app/' },
   { app: 'Workshop Counter', name: 'Workshop Counter', url: 'https://shivhardware-workshop-counter.vercel.app/' },
   { app: 'Inventory', name: 'Inventory', url: 'https://shivhardware-inventory.vercel.app/' },
-  { app: 'Stock', name: 'Stock', url: 'https://shivhardware-stock.vercel.app/' },
   { app: 'Mica', name: 'Mica Match', url: 'https://shivhardware-mica.vercel.app/' },
   { app: 'Attendance', name: 'Attendance', url: 'https://shivhardware-attendance.vercel.app/' },
   { app: 'Vouchers', name: 'Voucher Bill Shooter', url: 'https://shivhardware-voucher.vercel.app/' },

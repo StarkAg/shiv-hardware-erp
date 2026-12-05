@@ -233,7 +233,6 @@ export const APPS = [
   { key: 'workshop', name: 'Workshop', url: 'https://shivhardware-workshop.vercel.app', dir: 'workshop-web/public/workshop' },
   { key: 'workshop-counter', name: 'Workshop Counter', url: 'https://shivhardware-workshop-counter.vercel.app', dir: 'workshop-web/public/counter' },
   { key: 'inventory', name: 'Inventory', url: 'https://shivhardware-inventory.vercel.app', dir: 'inventory-web/public' },
-  { key: 'stock', name: 'Stock', url: 'https://shivhardware-stock.vercel.app', dir: 'stock-web/public' },
   { key: 'prices', name: 'Price List', url: 'https://shivhardware-prices.vercel.app', dir: 'prices-web/public' },
   { key: 'mica', name: 'Mica Match', url: 'https://shivhardware-mica.vercel.app', dir: 'mica-web/public' },
   { key: 'voucher', name: 'Voucher Photos', url: 'https://shivhardware-voucher.vercel.app', dir: 'voucher-web/public' },
