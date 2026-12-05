@@ -83,6 +83,9 @@ describe('supplier account fixes from the command line', () => {
     const out = await t.mutation(internal.cliBooks.setDiscount, { bill: String((paid as any).number), discount: 166, confirm: true })
     expect(out).toMatchObject({ saved: true })
     expect(await balance(t, party)).toBe(0)
+    // The day paper lists the money that moved: 9586 cleared, 166 let off, 9420 paid.
+    const day = await t.query(api.reports.dayBook, {})
+    expect(day.find((x: any) => x.vchType === 'Payment')).toMatchObject({ amount: 9586, discount: 166 })
     expect((await t.query(api.bills.get, {}))?.bills.filter((b: any) => b.kind === 'payment')).toHaveLength(1)
   })
 })

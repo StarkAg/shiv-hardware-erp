@@ -33,6 +33,8 @@ const dayRank = (typeName?: string) => SAME_DAY_ORDER[typeName ?? ""] ?? 5;
 
 /** The party's side that money taken with a bill lands on. */
 const SETTLED_SIDE: Record<string, "Dr" | "Cr"> = { Sale: "Cr", Purchase: "Dr" };
+/** Where a settlement discount is written (billLedger: allowed on a receipt, received on a payment). */
+const DISCOUNT_ACCOUNTS = new Set(["Discount Allowed", "Discount Received"]);
 /** Where a settlement discount is posted: allowed on a receipt, received on a payment. */
 const DISCOUNT_ACCOUNT = /^Discount (Allowed|Received)$/;
 
@@ -493,6 +495,15 @@ export const dayBook = query({
                   .reduce((t, l) => t + l.amount, 0)
               )
             : 0,
+          // Let off when the account was settled (Discount Received on a
+          // payment, Allowed on a receipt). The voucher clears the party for
+          // money and discount together; the day paper lists only the money
+          // that moved (owner, 5 Dec 2026: Bijay 9,586 less 166, paid 9,420).
+          discount: round2(
+            lines
+              .filter((l) => DISCOUNT_ACCOUNTS.has(ledgerById.get(l.ledgerId)?.name ?? ""))
+              .reduce((t, l) => t + l.amount, 0)
+          ),
           firstItem: isGrn(vch) ? firstItem(vch) : undefined,
           attachmentUrls: await urlsFor(ctx, vch.attachments),
         };

@@ -286,7 +286,9 @@ function PaperFor({ day }: { day: string }) {
   for (const v of [...(vouchers ?? [])].sort((a, b) => (a.createdAt ?? a.date) - (b.createdAt ?? b.date))) {
     const place = placeOf(v)
     const type = place.type
-    const amount = v.status === 'final' && v.amount != null ? (place.minus ? -v.amount : v.amount) : null
+    // The money that moved: a payment or receipt less what was let off on it.
+    const paidOut = v.status === 'final' && v.amount != null ? v.amount - (v.discount ?? 0) : null
+    const amount = paidOut === null ? null : place.minus ? -paidOut : paidOut
     const list = byType.get(type) ?? []
     const to = v.partyLedgerId
       ? `/ledger/${v.partyGroup === 'Sundry Creditors' ? 'suppliers' : 'customers'}/${v.partyLedgerId}`

@@ -60,7 +60,9 @@ export function sortDay(vouchers) {
   const sorted = [...(vouchers ?? [])].sort((a, b) => (a.createdAt ?? a.date) - (b.createdAt ?? b.date))
   for (const v of sorted) {
     const place = placeOf(v)
-    const amount = v.status === 'final' && v.amount != null ? (place.minus ? -v.amount : v.amount) : null
+    // The money that moved: a payment or receipt less what was let off on it.
+    const paidOut = v.status === 'final' && v.amount != null ? v.amount - (v.discount ?? 0) : null
+    const amount = paidOut === null ? null : place.minus ? -paidOut : paidOut
     const list = byType.get(place.type) ?? []
     list.push({ party: v.party, partyId: v.partyLedgerId, amount, tag: place.tag })
     byType.set(place.type, list)
