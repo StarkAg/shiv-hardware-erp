@@ -33,7 +33,6 @@
     "release:android": "node scripts/release-android.mjs",
     "test": "vitest run",
     "test:inventory-pwa": "npm --prefix inventory-web run build && node tests/inventoryPwa.browser.mjs",
-    "test:mechanic": "npm --prefix mechanic-web run build && node tests/mechanic.browser.mjs",
     "test:print-runner": "node tests/printRunner.mjs",
     "sync": "node scripts/autosave.mjs start",
     "save": "node scripts/autosave.mjs save",

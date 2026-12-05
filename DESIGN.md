@@ -180,7 +180,7 @@ node ~/.claude/skills/web-designer/scripts/shoot.mjs http://localhost:PORT/ --ap
 | App | Folder | State |
 |---|---|---|
 | Shiv Workshop, Workshop Counter | `workshop-web/` | Signs, 11 Oct 2026 |
-| Shiv Mechanic | `mechanic-web/` | Signs, 11 Oct 2026 |
+| Shiv Mechanic | `archive/mechanic-web/` | archived 5 Dec 2026, not deployed |
 | QR Pay | `pay-web/` | Signs, 11 Oct 2026 |
 | Voucher Bill Shooter | `voucher-web/` | Signs, 11 Oct 2026 |
 | Shiv Print | `print-web/` | Signs, 11 Oct 2026 |
@@ -192,7 +192,7 @@ node ~/.claude/skills/web-designer/scripts/shoot.mjs http://localhost:PORT/ --ap
 | Bill Photos | `gallery-web/` | Signs, 4 Dec 2026 (built in it; the viewer is black so white paper stands out) |
 | Bill Shoot | `billshoot-web/` | Signs, 12 Oct 2026 |
 | Shiv Money | `money-web/` | Signs, 23 Oct 2026 (built in it) |
-| Orders, and its Workshop panel | `order-web/` | Signs, 11 Oct 2026 (what it prints is unchanged) |
+| Orders, and its Workshop panel | `archive/order-web/` | archived 5 Dec 2026, not deployed |
 | Price List | `prices-web/` | Signs, 14 Oct 2026 (built in it) |
 | Mica Match | `mica-web/` | Signs lettering and shapes on a dark ground, 11 Oct 2026 |
 | Shiv Counter (desktop app and shivhardware-counter site) | `src/counter.tsx`, `src/counter-signs.css` | Signs, 26 Oct 2026, as a layer over the screens it shares with the panel (the panel's `stone` and brass colours read variables that only the counter changes). What prints, and its preview, is unchanged: `.a4-page`, `.print-root` and `.print-doc` keep the old look |

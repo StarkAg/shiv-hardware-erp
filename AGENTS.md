@@ -24,7 +24,7 @@ copy of the tool there).
   the shop site (its deploy is automatic) AND `npm run deploy -- --only qr` here.
 - No emojis anywhere in the project: not in any app's screens, printed bills,
   generated HTML, WhatsApp text or log lines. Use an icon: lucide-react in the
-  panel (`src/`), the app's own inline SVG icons in cash-web, order-web, sort-web
+  panel (`src/`), the app's own inline SVG icons in cash-web, sort-web
   and the other small apps, and an inline `<svg>` in HTML strings. Symbols such as
   ✓ ✕ ★ ☀ ⚠ count as emojis. `npm run check:emoji` lists any that slip in; run
   it before committing UI work.
