@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" fill="#0054b4"/>
-  <!-- A quotation page, corner folded, with the guarantee seal. -->
-  <path d="M24 16 H62 L78 32 V84 H24 Z" fill="#ffffff"/>
-  <path d="M62 16 V32 H78" fill="none" stroke="#0054b4" stroke-width="3.5"/>
-  <rect x="31" y="30" width="24" height="4.5" fill="#0054b4"/>
-  <rect x="31" y="40" width="36" height="4.5" fill="#0054b4"/>
-  <rect x="31" y="50" width="36" height="4.5" fill="#0054b4"/>
-  <circle cx="61" cy="69" r="9" fill="none" stroke="#0054b4" stroke-width="4.5"/>
+  <!-- A till: its display on a stalk, the keys, and the cash drawer. -->
+  <rect x="30" y="16" width="40" height="15" fill="#ffffff"/>
+  <rect x="36" y="21" width="20" height="5" fill="#0054b4"/>
+  <rect x="46" y="31" width="8" height="6" fill="#ffffff"/>
+  <path d="M22 37 H78 L83 70 H17 Z" fill="#ffffff"/>
+  <rect x="29" y="44" width="10" height="7" fill="#0054b4"/>
+  <rect x="45" y="44" width="10" height="7" fill="#0054b4"/>
+  <rect x="61" y="44" width="10" height="7" fill="#0054b4"/>
+  <rect x="29" y="56" width="10" height="7" fill="#0054b4"/>
+  <rect x="45" y="56" width="10" height="7" fill="#0054b4"/>
+  <rect x="61" y="56" width="10" height="7" fill="#0054b4"/>
+  <rect x="15" y="74" width="70" height="10" fill="#ffffff"/>
+  <rect x="42" y="77.5" width="16" height="3" fill="#0054b4"/>
 </svg>

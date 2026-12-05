@@ -22,15 +22,21 @@ export const ICONS = {
     <rect x="45" y="68" width="10" height="9" fill="${W}"/>
     <rect x="32" y="77" width="36" height="5" fill="${W}"/>
   `),
-  // Quotations and guarantee cards: a page with its corner folded and a seal.
+  // The counter, where every bill, quotation and card is made: a till.
   counter: svg(`
-    <!-- A quotation page, corner folded, with the guarantee seal. -->
-    <path d="M24 16 H62 L78 32 V84 H24 Z" fill="${W}"/>
-    <path d="M62 16 V32 H78" fill="none" stroke="${BLUE}" stroke-width="3.5"/>
-    <rect x="31" y="30" width="24" height="4.5" fill="${BLUE}"/>
-    <rect x="31" y="40" width="36" height="4.5" fill="${BLUE}"/>
-    <rect x="31" y="50" width="36" height="4.5" fill="${BLUE}"/>
-    <circle cx="61" cy="69" r="9" fill="none" stroke="${BLUE}" stroke-width="4.5"/>
+    <!-- A till: its display on a stalk, the keys, and the cash drawer. -->
+    <rect x="30" y="16" width="40" height="15" fill="${W}"/>
+    <rect x="36" y="21" width="20" height="5" fill="${BLUE}"/>
+    <rect x="46" y="31" width="8" height="6" fill="${W}"/>
+    <path d="M22 37 H78 L83 70 H17 Z" fill="${W}"/>
+    <rect x="29" y="44" width="10" height="7" fill="${BLUE}"/>
+    <rect x="45" y="44" width="10" height="7" fill="${BLUE}"/>
+    <rect x="61" y="44" width="10" height="7" fill="${BLUE}"/>
+    <rect x="29" y="56" width="10" height="7" fill="${BLUE}"/>
+    <rect x="45" y="56" width="10" height="7" fill="${BLUE}"/>
+    <rect x="61" y="56" width="10" height="7" fill="${BLUE}"/>
+    <rect x="15" y="74" width="70" height="10" fill="${W}"/>
+    <rect x="42" y="77.5" width="16" height="3" fill="${BLUE}"/>
   `),
   // A sale bill from the phone: a till slip with a torn foot.
   bill: svg(`
@@ -225,7 +231,7 @@ export const ICONS = {
 // it already has (only those are written, so no app gets files it never used).
 export const APPS = [
   { key: 'panel', name: 'Panel', url: 'https://shiv-panel.vercel.app', dir: 'public', ico: 'favicon.ico', files: [] },
-  { key: 'counter', name: 'Counter (Shiv Quotation)', url: 'https://shivhardware-counter.vercel.app', dir: 'public/counter' },
+  { key: 'counter', name: 'Counter', url: 'https://shivhardware-counter.vercel.app', dir: 'public/counter' },
   { key: 'cash', name: 'Cash Book', url: 'https://shivhardware-cash.vercel.app', dir: 'cash-web/public' },
   { key: 'khata', name: 'Accounts', url: 'https://shivhardware-khata.vercel.app', dir: 'khata-web/public' },
   { key: 'money', name: 'Profit', url: 'https://shivhardware-money.vercel.app', dir: 'money-web/public' },

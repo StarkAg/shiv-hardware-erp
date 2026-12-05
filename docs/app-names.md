@@ -18,7 +18,7 @@ the phone (the full name says "Shiv Hardware"). The web addresses did not change
 | Workshop Counter | Workshop Desk | the shop's side of the workshop app ("Counter" means the POS) | `workshop-web/` |
 | Shiv Order (Android) | Company Order | the door order to the company's WhatsApp group | `shiv-order/` |
 
-| Shiv Quotation / Shiv Counter | Counter | the counter website and its Android app (`counter.html`, `public/counter/`, `shiv-counter/`) | |
+| Shiv Quotation / Shiv Counter | Counter | the counter website and its Android app; icon a till (5 Dec 2026), the most used app (`counter.html`, `public/counter/`, `shiv-counter/`) | |
 
 Unchanged: Panel, Bill Photos, Attendance, Mica Match, Price List, QR Pay, Workshop.
 

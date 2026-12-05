@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The sign alone, for the adaptive icon: drawn in the middle 72 of 108 so
+<!-- The sign alone, for the adaptive icon: drawn in the middle 64 of 108 so
      every launcher's mask (circle, squircle, square) leaves it whole. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateX="18" android:translateY="18" android:scaleX="0.72" android:scaleY="0.72">
-    <path android:fillColor="#FFFFFF" android:pathData="M24,16H62L78,32V84H24Z" />
-    <path android:strokeColor="#0054B4" android:strokeWidth="3.5" android:pathData="M62,16V32H78" />
-    <path android:fillColor="#0054B4" android:pathData="M31,30h24v4.5h-24zM31,40h36v4.5h-36zM31,50h36v4.5h-36z" />
-    <path android:strokeColor="#0054B4" android:strokeWidth="4.5" android:pathData="M52,69a9,9 0 1,0 18,0a9,9 0 1,0 -18,0" />
+    <group android:translateX="22" android:translateY="22" android:scaleX="0.64" android:scaleY="0.64">
+        <path android:fillColor="#FFFFFF" android:pathData="M30,16h40v15h-40zM46,31h8v6h-8zM22,37H78L83,70H17ZM15,74h70v10h-70z" />
+        <path android:fillColor="#0054B4" android:pathData="M36,21h20v5h-20zM29,44h10v7h-10zM45,44h10v7h-10zM61,44h10v7h-10zM29,56h10v7h-10zM45,56h10v7h-10zM61,56h10v7h-10zM42,77.5h16v3h-16z" />
     </group>
 </vector>
