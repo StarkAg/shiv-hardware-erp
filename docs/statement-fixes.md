@@ -13,6 +13,7 @@ reaches. Each says what it would do first; add `"confirm":true` to do it.
 | A payment the books do not have | `cliBooks:post` `"kind":"payment"`, `"mode":"cash"` / `"upi"` / `"online"` |
 | A supplier's credit note (rate difference) | `cliBooks:post` `"kind":"return"`: Goods Return to the supplier, the shop owes less |
 | "Less 165" when an account was settled | `cliBooks:setDiscount` on the payment's bill: the party is cleared for money plus discount, the discount goes to Discount Received |
+| A bill posted on the paper's date that the register enters a day later | `cliBooks:setDate` with the bill number, the register's date and `why`: moved as Save does, the paper date kept in the notes |
 | A delivery filed twice (same day, same goods as a priced bill) | `cliBooks:removeDelivery` with `why`: to the Trash, with its bill, restorable |
 
 Photos kept on the shop PC (statement pages, priced slips) are attached by

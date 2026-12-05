@@ -176,6 +176,31 @@ export const setDiscount = internalMutation({
   },
 })
 
+/**
+ * Moves a posted bill to another day, as Save does when its date is changed:
+ * a paper written on one day and entered in the register the next is the
+ * register's day (owner, 5 Dec 2026: challan 1646 dated 4/12, on the 5/12
+ * register, goes in on 5/12).
+ */
+export const setDate = internalMutation({
+  args: { bill: v.string(), date: v.string(), why: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, date, why, confirm }) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('The date must be YYYY-MM-DD.')
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
+    if (date > today) throw new Error(`The date ${date} is after today (${today}).`)
+    if (!why.trim()) throw new Error('Say why the date changes.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    const from = String(bill.date).slice(0, 10)
+    if (from === date) throw new Error(`Bill ${number} is already dated ${date}.`)
+    const plan = { bill: `BILL-${bill.number}`, party: bill.customerName, kind: bill.kind, from, to: date, why }
+    if (!confirm) return { dryRun: true, plan }
+    const notes = [String(bill.notes ?? '').trim(), `Dated ${from} on paper; entered ${date}: ${why.trim()}`].filter(Boolean).join(' ')
+    const res = await postBillWith(ctx, { bill: { ...bill, date, notes }, attachments: bill.attachments ?? [], keepAsBill: true })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
 /** Upload links for photos kept on the shop PC (a statement page, a priced slip). */
 export const uploadUrls = internalMutation({
   args: { count: v.number() },

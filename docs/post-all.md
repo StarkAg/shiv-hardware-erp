@@ -94,6 +94,11 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    a person, the register line with the same amount names the account (owner,
    5 Dec 2026: slip 82 "Sri Tony Bhaiya", 9081 paid 5/12, is the register's
    "9080 Haryana Sales, Rmg").
+   The register's date is the entry date: a bill or challan on today's register
+   goes in today, even when the paper is dated a day earlier (owner, 5 Dec 2026:
+   Krishna Shakti challan 1646, dated 4/12, on the 5/12 register, goes in on 5/12;
+   "the register is like 80% right"). A bill already posted on the paper's date is
+   moved with `cliBooks:setDate` (`docs/statement-fixes.md`).
    Once its lines are checked it leaves the queue (the owner keeps the queue
    clear, one photo per open doubt at most), but first its photo is saved on the
    shop PC as `Code_Play\register-photos\register-YYYY-MM-DD.jpg`, because

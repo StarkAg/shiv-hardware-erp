@@ -88,4 +88,17 @@ describe('supplier account fixes from the command line', () => {
     expect(day.find((x: any) => x.vchType === 'Payment')).toMatchObject({ amount: 9586, discount: 166 })
     expect((await t.query(api.bills.get, {}))?.bills.filter((b: any) => b.kind === 'payment')).toHaveLength(1)
   })
+
+  it("moves a posted bill to the register's day", async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    const out = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-04', amount: 500, confirm: true })
+    const number = String((out as any).number)
+    expect(await t.mutation(internal.cliBooks.setDate, { bill: number, date: '2026-12-05', why: 'on the 5/12 register' })).toMatchObject({ dryRun: true, plan: { from: '2026-12-04', to: '2026-12-05' } })
+    await t.mutation(internal.cliBooks.setDate, { bill: number, date: '2026-12-05', why: 'on the 5/12 register', confirm: true })
+    const vouchers = await t.run(ctx => ctx.db.query('vouchers').collect())
+    const moved = vouchers.filter(x => x.amount === 500)
+    expect(moved).toHaveLength(1)
+    expect(new Date(moved[0].date).toISOString().slice(0, 10)).toBe('2026-12-05')
+  })
 })
