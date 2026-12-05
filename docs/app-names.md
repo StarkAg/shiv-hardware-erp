@@ -30,3 +30,8 @@ Customer phones by "Shiv Intro". The PIN screen shows the new name through
 
 A phone that already has an app on its home screen keeps the old name under the
 icon until the app is removed and added again; iPhone takes the name when it is added.
+
+An app's service worker must not keep its icon or manifest cache-first: they
+keep their file names when they change. The Counter's did (`public/counter-sw.js`
+v1), and Chrome kept offering the old icon to install after the till went live;
+v2 fetches `/counter/` from the network first.
