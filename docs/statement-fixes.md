@@ -14,6 +14,7 @@ reaches. Each says what it would do first; add `"confirm":true` to do it.
 | A supplier's credit note (rate difference) | `cliBooks:post` `"kind":"return"`: Goods Return to the supplier, the shop owes less |
 | "Less 165" when an account was settled | `cliBooks:setDiscount` on the payment's bill: the party is cleared for money plus discount, the discount goes to Discount Received |
 | A bill posted on the paper's date that the register enters a day later | `cliBooks:setDate` with the bill number, the register's date and `why`: moved as Save does, the paper date kept in the notes |
+| A running slip (goods on several days, paid on one) posted as one purchase on the paid day | `cliBooks:toPayment` on that bill (`paid`, `discount` for a rupee short, `mode`, `why`): it becomes the day's payment, keeping its number and photo; then `cliBooks:post` each purchase on its own day |
 | A delivery filed twice (same day, same goods as a priced bill) | `cliBooks:removeDelivery` with `why`: to the Trash, with its bill, restorable |
 
 Photos kept on the shop PC (statement pages, priced slips) are attached by
@@ -37,3 +38,9 @@ Accounts (Discount Allowed is under Sales Accounts). Bijay Hardware's 166 on
 BILL-1106, 5 Dec 2026, was the first.
 
 Tests: `tests/cliBooks.test.ts`.
+
+A running slip is read line by line: each dated block is a purchase on its own
+day, and "Rcvd" with a date at the foot is the payment, the only entry on that
+day's register (owner, 5 Dec 2026: Haryana Sales slip 82, goods 16/11, 19/11,
+30/11, 2/12, total 9081, paid 9080 on 5/12, was first posted as a 5/12
+purchase; "9080 sale is not today").

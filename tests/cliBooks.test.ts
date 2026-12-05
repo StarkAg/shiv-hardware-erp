@@ -101,4 +101,26 @@ describe('supplier account fixes from the command line', () => {
     expect(moved).toHaveLength(1)
     expect(new Date(moved[0].date).toISOString().slice(0, 10)).toBe('2026-12-05')
   })
+
+  it('splits a paid running slip into purchases on their days and the payment', async () => {
+    const t = convexTest(schema, modules)
+    const { party } = await books(t)
+    // A first settlement discount opens Discount Received, as in the books.
+    await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-01', amount: 166, mode: 'cash', confirm: true })
+    const paid = await t.mutation(internal.cliBooks.post, { kind: 'payment', party: 'M/s Example Sales', date: '2026-12-01', amount: 165, mode: 'cash', confirm: true })
+    await t.mutation(internal.cliBooks.setDiscount, { bill: String((paid as any).number), discount: 1, confirm: true })
+    const slip = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-05', amount: 9080, refNo: 'Slip 82', confirm: true })
+    const number = String((slip as any).number)
+    const args = { bill: number, paid: 9080, discount: 1, mode: 'cash' as const, why: 'paid 5/12; goods 16/11 to 2/12' }
+    expect(await t.mutation(internal.cliBooks.toPayment, args)).toMatchObject({ dryRun: true, plan: { to: 'payment 9080 cash', cleared: 9081 } })
+    await t.mutation(internal.cliBooks.toPayment, { ...args, confirm: true })
+    for (const [date, amount] of [['2026-11-16', 3675], ['2026-11-19', 1950], ['2026-11-30', 1776], ['2026-12-02', 1680]] as const) {
+      await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date, amount, refNo: 'Slip 82', confirm: true })
+    }
+    expect(await balance(t, party)).toBe(0)
+    const bills = (await t.query(api.bills.get, {}))?.bills ?? []
+    expect(bills.find((b: any) => String(b.number) === number)).toMatchObject({ kind: 'payment', total: 9081, discount: 1 })
+    const day = await t.query(api.reports.dayBook, { from: Date.parse('2026-12-05'), to: Date.parse('2026-12-05') + 86_399_999 })
+    expect(day.filter((x: any) => x.vchType === 'Purchase')).toHaveLength(0)
+  })
 })

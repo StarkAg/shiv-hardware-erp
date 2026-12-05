@@ -201,6 +201,54 @@ export const setDate = internalMutation({
   },
 })
 
+/**
+ * A purchase posted as bought-and-paid on the day it was paid, when the paper
+ * is a running account: the goods came on their own days and only the money
+ * moved that day (owner, 5 Dec 2026: Haryana Sales slip 82, goods 16/11 to
+ * 2/12, paid 5/12, was posted as a 5/12 purchase). The bill becomes that day's
+ * payment, keeping its number and photo; the purchases are posted on their
+ * own days with `post`. A rupee or two short of the slip total is let off as a
+ * discount, as the payment screen saves it.
+ */
+export const toPayment = internalMutation({
+  args: {
+    bill: v.string(), paid: v.number(), discount: v.optional(v.number()),
+    mode: v.optional(v.union(v.literal('cash'), v.literal('upi'), v.literal('online'))),
+    why: v.string(), confirm: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { bill: number, paid, discount, mode, why, confirm }) => {
+    if (!why.trim()) throw new Error('Say why the purchase becomes a payment.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    if (bill.kind !== 'purchase') throw new Error(`Bill ${number} is not a purchase.`)
+    const money = Math.round(paid * 100) / 100
+    const off = Math.round((discount ?? 0) * 100) / 100
+    if (!(money > 0)) throw new Error('The payment must be more than 0.')
+    if (off < 0 || off >= 1000) throw new Error('The discount must be from 0 to under 1000.')
+    if (off > 0 && !(await ctx.db.query('ledgers').filter((q) => q.eq(q.field('name'), 'Discount Received')).first())) {
+      throw new Error('There is no Discount Received account; save a discount once with setDiscount first.')
+    }
+    const cleared = Math.round((money + off) * 100) / 100
+    const payMode = mode ?? (bill.paymentMode as 'cash' | 'upi' | 'online' | undefined) ?? 'cash'
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName, date: String(bill.date).slice(0, 10),
+      from: `purchase ${bill.total}`, to: `payment ${money} ${payMode}`, ...(off ? { discount: off, cleared } : {}), why,
+    }
+    if (!confirm) return { dryRun: true, plan }
+    const { paidAmount: _p, ...rest } = bill as any
+    const notes = [String(bill.notes ?? '').trim(), `Was posted as a purchase of ${bill.total}; now the payment: ${why.trim()}`].filter(Boolean).join(' ')
+    const res = await postBillWith(ctx, {
+      bill: {
+        ...rest, kind: 'payment', paid: false, paymentMode: payMode, notes,
+        items: [{ id: `${bill.id}-1`, description: '', qty: 1, unit: 'Pc', amount: 0 }],
+        total: cleared, moneyAmount: cleared, ...(off ? { discount: off } : {}),
+      },
+      attachments: bill.attachments ?? [], keepAsBill: true,
+    })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
 /** Upload links for photos kept on the shop PC (a statement page, a priced slip). */
 export const uploadUrls = internalMutation({
   args: { count: v.number() },

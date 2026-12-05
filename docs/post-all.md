@@ -99,6 +99,9 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    Krishna Shakti challan 1646, dated 4/12, on the 5/12 register, goes in on 5/12;
    "the register is like 80% right"). A bill already posted on the paper's date is
    moved with `cliBooks:setDate` (`docs/statement-fixes.md`).
+   A running slip with several dated blocks and "Rcvd" at the foot is several
+   purchases on their own days and one payment on the paid day; only the payment
+   is today's (Haryana Sales slip 82, 5 Dec 2026).
    Once its lines are checked it leaves the queue (the owner keeps the queue
    clear, one photo per open doubt at most), but first its photo is saved on the
    shop PC as `Code_Play\register-photos\register-YYYY-MM-DD.jpg`, because
