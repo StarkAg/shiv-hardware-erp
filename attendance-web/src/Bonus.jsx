@@ -1,4 +1,4 @@
-import { monthPay, ladderFor, ladderLine, halves, TUESDAY_SHARE, BONUS_STEPS } from './pay.js'
+import { monthPay, ladderFor, ladderLine, halves, bonusGiven, TUESDAY_SHARE, BONUS_STEPS } from './pay.js'
 
 /*
  * The Bonus tab: the attendance ladder (pay.js) for every phone, no PIN.
@@ -28,7 +28,7 @@ export function BonusView({ cursor, setCursor, staff, statusFor, loading, todayK
       return { date: d, status, future: isAhead(d, status) }
     })
     const guards = entries.filter((e) => e.date.getDay() === 1 || e.date.getDay() === 3)
-    return { name, r: monthPay({ entries }), guards }
+    return { name, r: monthPay({ entries, given: bonusGiven(name, y, m0) }), guards }
   })
   // The steps are the same for everyone while nobody has a closed day of their own.
   const ladder = ladderFor(rows[0]?.r.open ?? 0)
@@ -57,7 +57,7 @@ export function BonusView({ cursor, setCursor, staff, statusFor, loading, todayK
           <div className="bnlist">
             {rows.map(({ name, r, guards }) => {
               const top = r.steps[r.steps.length - 1].need
-              const lost = r.missed.length > 0
+              const lost = r.missed.length > 0 && !r.given
               const marks = [r.need, ...r.steps.map((s) => s.need)]
               // Tuesday pay can survive a miss; the bonus steps cannot.
               const earned = [r.unlocked, ...r.steps.map((s) => !lost && s.reached)]

@@ -45,6 +45,15 @@ export const BONUS_STEPS = [
   { share: 0.85, amount: 500 },
 ];
 
+/**
+ * A month's bonus the owner gave although a Monday or Wednesday was missed:
+ * the miss is let go for the bonus only (the steps reached still decide how
+ * much; a lost Tuesday stays lost). Name -> months as 'YYYY-MM'.
+ * Anand, Nov 2026: the owner, 5 Dec 2026.
+ */
+export const BONUS_GIVEN = { Anand: ['2026-11'] };
+export const bonusGiven = (name, y, m0) => (BONUS_GIVEN[name] ?? []).includes(`${y}-${String(m0 + 1).padStart(2, '0')}`);
+
 /** 'P' full day · 'H' half day · 'C' shop closed · 'N' or '' not attended. */
 const PRESENT = 'P';
 const HALF = 'H';
@@ -74,6 +83,7 @@ const dates = (ds) => `${ds.map((d) => ordinal(d.getDate())).join(', ')} ${MON[d
 export function lostLine(r) {
   if (!r.missed.length) return '';
   const lost = r.lostTuesdays;
+  if (r.given) return `${lost.length ? `${dates(lost)} ${lost.length === 1 ? 'Tuesday' : 'Tuesdays'} lost · ` : ''}Bonus ₹${r.bonus} given by the owner`;
   // A miss at the month's edge has no Tuesday here to lose, only the bonus.
   return lost.length ? `${dates(lost)} ${lost.length === 1 ? 'Tuesday' : 'Tuesdays'} lost` : `No bonus: ${dates(r.missed)} not a full day`;
 }
@@ -103,8 +113,9 @@ export function ladderLine(r) {
  * @param entries  [{ date: Date, status, future?: boolean }] — every day of the month
  * @param rate     the day's pay
  * @param advances already drawn this month
+ * @param given    the owner gave this month's bonus despite a miss (BONUS_GIVEN)
  */
-export function monthPay({ entries, rate = 0, advances = 0 }) {
+export function monthPay({ entries, rate = 0, advances = 0, given = false }) {
   let attended = 0;
   let paidDays = 0;
   let open = 0;
@@ -141,7 +152,7 @@ export function monthPay({ entries, rate = 0, advances = 0 }) {
   const unlocked = enough && tuesdaysPaid > 0;
   const steps = ladder.bonus.map((s) => ({ ...s, reached: attended >= s.need }));
   // Each step is Tuesday pay plus its bonus, and any missed Monday or Wednesday costs the bonus.
-  const bonus = enough && missed.length === 0 ? steps.reduce((n, s) => (s.reached ? s.amount : n), 0) : 0;
+  const bonus = enough && (missed.length === 0 || given) ? steps.reduce((n, s) => (s.reached ? s.amount : n), 0) : 0;
   const base = paidDays * rate;
   const tueBonus = enough ? tuesdaysPaid * rate : 0;
   // The most attendance the rest of the month can still reach.
@@ -165,6 +176,8 @@ export function monthPay({ entries, rate = 0, advances = 0 }) {
     base,
     tueBonus,
     bonus,
+    // The bonus is here only because the owner gave it (a miss let go).
+    given: given && missed.length > 0,
     advTotal: advances,
     net: base + tueBonus + bonus - advances,
   };

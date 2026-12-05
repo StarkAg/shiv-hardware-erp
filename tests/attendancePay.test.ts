@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error — plain JS module shared with the attendance app
-import { monthPay, ladderFor, ladderLine } from '../attendance-web/src/pay.js'
+import { monthPay, ladderFor, ladderLine, bonusGiven } from '../attendance-web/src/pay.js'
 
 /** September 2026: 1st is a Tuesday, 30 days, five Tuesdays, 25 open days. */
 const SEPT = 8
@@ -86,6 +86,18 @@ describe('the ladder', () => {
 
 describe('week by week', () => {
   const lostDates = (r: { lostTuesdays: Date[] }) => r.lostTuesdays.map((d) => d.getDate())
+
+  it('pays the bonus the owner gave despite a miss, the Tuesday still lost', () => {
+    const r = monthPay({ entries: month('P', { 7: 'N' }), rate, given: true })
+    expect(r.given).toBe(true)
+    expect(r.bonus).toBe(500)
+    expect(lostDates(r)).toEqual([8])
+    expect(r.tueBonus).toBe(4 * rate)
+    expect(ladderLine(r)).toContain('given by the owner')
+    expect(bonusGiven('Anand', 2026, 10)).toBe(true)
+    expect(bonusGiven('Anand', 2026, 11)).toBe(false)
+    expect(bonusGiven('Vijay', 2026, 10)).toBe(false)
+  })
 
   it('loses only the next Tuesday, and the bonus, when a Monday is missed', () => {
     // The 7th of September 2026 is a Monday, the 8th its Tuesday.

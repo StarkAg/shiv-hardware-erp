@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { monthPay, ladderLine, lostLine, halves } from './pay.js'
+import { monthPay, ladderLine, lostLine, halves, bonusGiven } from './pay.js'
 import { monthBook, monthEvents } from './payBook.js'
 import { RunChase } from './cricket/lazy.jsx'
 import { PaySheet, readPending } from './PaySheet.jsx'
@@ -54,7 +54,7 @@ function extrasFor({ name, rate, cursor, statusFor, todayKey }) {
     const status = statusFor(d, name)
     return { date: d, status, future: dateKey(d) > todayKey || (dateKey(d) === todayKey && !status) }
   })
-  const r = monthPay({ entries, rate })
+  const r = monthPay({ entries, rate, given: bonusGiven(name, y, m0) })
   const lost = new Set(r.lostTuesdays.map((d) => d.getDate()))
   const tuesdayDays = entries.filter((e) => e.date.getDay() === 2).map((e) => ({
     day: e.date.getDate(),
@@ -324,9 +324,9 @@ function TuesdayNote({ name, rate, r, ahead, cricket }) {
   const top = r.steps[r.steps.length - 1].need
   const rungs = [
     { need: r.need, say: `Tuesday pay, ${inr(r.tuesdaysPaid * rate)} for ${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays`, on: r.unlocked },
-    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached && !r.missed.length })),
+    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached && (!r.missed.length || r.given) })),
   ]
-  const lost = r.missed.length ? `${lostLine(r)}. No bonus. ` : ''
+  const lost = r.missed.length ? (r.given ? `${lostLine(r)}. ` : `${lostLine(r)}. No bonus. `) : ''
   return (
     <div className="paytue">
       <div className="mgttl">Tuesday pay and bonus, not in the sum above</div>
@@ -367,7 +367,7 @@ function ToPay({ book, extra }) {
     : `Not earned yet: ${halves(r.attended)} of ${halves(r.need)} days`
   const reached = r.steps.filter((s) => s.reached).at(-1)
   const bonusSay = r.bonus
-    ? `${halves(r.attended)} days, the ${inr(r.bonus)} step`
+    ? `${halves(r.attended)} days, the ${inr(r.bonus)} step${r.given ? ', given by the owner' : ''}`
     : r.enough && r.missed.length && reached
       ? 'Lost: a Monday or Wednesday was not a full day'
       : `Needs ${halves(r.steps[0].need)} days and every Monday and Wednesday`
