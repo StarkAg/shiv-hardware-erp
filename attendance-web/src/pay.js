@@ -48,11 +48,16 @@ export const BONUS_STEPS = [
 /**
  * A month's bonus the owner gave although a Monday or Wednesday was missed:
  * the miss is let go for the bonus only (the steps reached still decide how
- * much; a lost Tuesday stays lost). Name -> months as 'YYYY-MM'.
- * Anand, Nov 2026: the owner, 5 Dec 2026.
+ * much; a lost Tuesday stays lost). Months as 'YYYY-MM': BONUS_GIVEN_ALL for
+ * every worker, BONUS_GIVEN for one by name.
+ * Nov 2026, for everyone: the owner, 5 Dec 2026.
  */
-export const BONUS_GIVEN = { Anand: ['2026-11'] };
-export const bonusGiven = (name, y, m0) => (BONUS_GIVEN[name] ?? []).includes(`${y}-${String(m0 + 1).padStart(2, '0')}`);
+export const BONUS_GIVEN_ALL = ['2026-11'];
+export const BONUS_GIVEN = {};
+export const bonusGiven = (name, y, m0) => {
+  const key = `${y}-${String(m0 + 1).padStart(2, '0')}`;
+  return BONUS_GIVEN_ALL.includes(key) || (BONUS_GIVEN[name] ?? []).includes(key);
+};
 
 /** 'P' full day · 'H' half day · 'C' shop closed · 'N' or '' not attended. */
 const PRESENT = 'P';

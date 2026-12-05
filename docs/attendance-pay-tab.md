@@ -93,11 +93,11 @@ half day.
 - It stops at 85% on purpose: the owner wants about 22 days from each, not
   everyone every day.
 - The bonus, like Tuesday pay, is not in the register and stays out of the sum.
-- A bonus the owner gives despite a miss goes in `BONUS_GIVEN` in
-  `attendance-web/src/pay.js` (name and month). The miss is let go for the
+- A bonus the owner gives despite a miss goes in `attendance-web/src/pay.js`:
+  `BONUS_GIVEN_ALL` (a month, for everyone) or `BONUS_GIVEN` (one worker). The miss is let go for the
   bonus only: the steps reached still decide the amount, and a lost Tuesday
-  stays lost. Pay and Bonus say "given by the owner". First one: Anand, Nov
-  2026 (owner, 5 Dec 2026).
+  stays lost. Pay and Bonus say "given by the owner". First one: November 2026,
+  for everyone (owner, 5 Dec 2026).
 - The Bonus tab (no PIN, `attendance-web/src/Bonus.jsx`) shows the month's
   steps in days, then each worker's climb with a mark at each step, a line in
   days such as "Tuesday pay ✓ · 1 more day for ₹500" or "3rd Nov Tuesday lost",

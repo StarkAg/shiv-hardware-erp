@@ -96,7 +96,8 @@ describe('week by week', () => {
     expect(ladderLine(r)).toContain('given by the owner')
     expect(bonusGiven('Anand', 2026, 10)).toBe(true)
     expect(bonusGiven('Anand', 2026, 11)).toBe(false)
-    expect(bonusGiven('Vijay', 2026, 10)).toBe(false)
+    expect(bonusGiven('Vijay', 2026, 10)).toBe(true)
+    expect(bonusGiven('Vijay', 2026, 9)).toBe(false)
   })
 
   it('loses only the next Tuesday, and the bonus, when a Monday is missed', () => {
