@@ -42,30 +42,35 @@ function useFullScreen() {
 
 const KEY = 'flex min-h-14 items-center gap-2 border-2 border-stone-900 bg-white px-3 font-[family-name:var(--sign)] text-lg font-bold uppercase text-stone-900 active:translate-y-0.5'
 
+// The header's keys: 44px on a phone, the full key on a wide screen.
+const HEAD_KEY = `${KEY} max-sm:min-h-11 max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-base`
+
 export function PosHome() {
   const full = useFullScreen()
   const canFill = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen)
   return (
     <div className="mobile-panel-screen flex flex-col overflow-y-auto bg-white">
-      <header className="flex items-center justify-between gap-3 border-b-4 border-stone-900 px-4 pb-3 pt-4">
-        <div>
-          <p className="font-[family-name:var(--sign)] text-3xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
+      {/* Slim on a phone (owner, 5 Dec 2026): the name and Counter on one line,
+          a small Exit POS; the wide screen keeps the big sign. */}
+      <header className="flex items-center justify-between gap-2 border-b-4 border-stone-900 px-3 py-1.5 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-4">
+        <div className="flex min-w-0 items-baseline gap-2 overflow-hidden sm:block">
+          <p className="whitespace-nowrap font-[family-name:var(--sign)] text-xl font-extrabold uppercase leading-none tracking-wide text-stone-900 sm:text-3xl">
             Shiv Hardware
           </p>
-          <p className="mt-1 font-[family-name:var(--sign)] text-lg font-bold uppercase leading-none tracking-[0.18em] text-muted">
+          <p className="whitespace-nowrap font-[family-name:var(--sign)] text-sm font-bold uppercase leading-none tracking-[0.18em] text-muted max-[359px]:hidden sm:mt-1 sm:text-lg">
             Counter
           </p>
         </div>
         {posByToggle && (
           <div className="flex shrink-0 gap-2">
             {canFill && !full && (
-              <button type="button" onClick={enterFullScreen} style={{ touchAction: 'manipulation' }} className={KEY}>
-                <Maximize size={22} strokeWidth={2.4} />
+              <button type="button" onClick={enterFullScreen} style={{ touchAction: 'manipulation' }} className={HEAD_KEY} aria-label="Full screen">
+                <Maximize size={20} strokeWidth={2.4} />
                 <span className="hidden sm:inline">Full screen</span>
               </button>
             )}
-            <button type="button" onClick={() => setPosMode(false)} style={{ touchAction: 'manipulation' }} className={KEY}>
-              <LogOut size={22} strokeWidth={2.4} />
+            <button type="button" onClick={() => setPosMode(false)} style={{ touchAction: 'manipulation' }} className={HEAD_KEY}>
+              <LogOut size={20} strokeWidth={2.4} />
               Exit POS
             </button>
           </div>
