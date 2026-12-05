@@ -18,7 +18,7 @@ describe('supplier account fixes from the command line', () => {
     const bank = await ctx.db.insert('groups', { name: 'Bank Accounts', nature: 'asset', normalSide: 'Dr', sort: 3 })
     const led = (name: string, groupId: any, side: 'Dr' | 'Cr' = 'Dr') =>
       ctx.db.insert('ledgers', { name, groupId, openingBalance: 0, openingSide: side, openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
-    await led('Purchases', buy); await led('Purchase Return', buy); await led('Discount Received', other, 'Cr')
+    await led('Purchases', buy); await led('Purchase Return', buy); void other
     await led('Bank', bank); await led('Cash', bank)
     const party = await led('M/s Example Sales', cr, 'Cr')
     await ctx.db.insert('voucherTypes', { name: 'Purchase', abbr: 'PUR', sort: 0 })

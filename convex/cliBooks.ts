@@ -151,8 +151,23 @@ export const setDiscount = internalMutation({
     // drawer still gives up only the money (billLedger: total less discount).
     const paid = Number(bill.total) || 0
     const cleared = Math.round((paid + off) * 100) / 100
-    const plan = { bill: `BILL-${bill.number}`, party: bill.customerName, paid, discount: off, cleared }
+    // The first discount received opens its account, beside the purchases it
+    // cheapens, as Discount Allowed sits under Sales Accounts.
+    const account = await ctx.db.query('ledgers').filter((q) => q.eq(q.field('name'), 'Discount Received')).first()
+    const purchases = account ? null : await ctx.db.query('groups').filter((q) => q.eq(q.field('name'), 'Purchase Accounts')).first()
+    if (!account && !purchases) throw new Error('There is no Purchase Accounts group to open Discount Received in.')
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName, paid, discount: off, cleared,
+      ...(account ? {} : { opens: 'Discount Received, under Purchase Accounts' }),
+    }
     if (!confirm) return { dryRun: true, plan }
+    if (!account) {
+      const now = Date.now()
+      await ctx.db.insert('ledgers', {
+        name: 'Discount Received', groupId: purchases!._id, openingBalance: 0, openingSide: 'Cr',
+        openingAsOf: now, active: true, createdAt: now, updatedAt: now,
+      })
+    }
     const res = await postBillWith(ctx, {
       bill: { ...bill, total: cleared, moneyAmount: cleared, discount: off },
       attachments: bill.attachments ?? [], keepAsBill: true,
