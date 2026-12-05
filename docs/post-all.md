@@ -102,6 +102,12 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    A running slip with several dated blocks and "Rcvd" at the foot is several
    purchases on their own days and one payment on the paid day; only the payment
    is today's (Haryana Sales slip 82, 5 Dec 2026).
+   **Any mismatch with the register is reported to the owner straight away**,
+   plainly, as a likely staff mistake: a register amount, party, date or item that
+   differs from the paper or the books, or a line on one and not the other. It is
+   never evened out with a round-off or a guess (owner, 5 Dec 2026: "if any
+   mismatch happens with the register paper flag it and tell it straight to me,
+   it means staff is making a mistake").
    Once its lines are checked it leaves the queue (the owner keeps the queue
    clear, one photo per open doubt at most), but first its photo is saved on the
    shop PC as `Code_Play\register-photos\register-YYYY-MM-DD.jpg`, because
