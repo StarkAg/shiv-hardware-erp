@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 and later: the blue edge to edge, the sign on top. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_counter_blue" />
+    <foreground android:drawable="@drawable/ic_counter_fg" />
+</adaptive-icon>

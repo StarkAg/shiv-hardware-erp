@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Signs blue (DESIGN.md): the app icon's ground. -->
+    <color name="ic_counter_blue">#0054B4</color>
+</resources>
