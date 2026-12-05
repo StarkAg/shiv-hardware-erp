@@ -129,3 +129,21 @@ In `print-server/tools/`:
 Print the two-slot test target. If the **blue frame sits clean on both cards with
 even margins**, the geometry is locked — then print a real guarantee card as the
 final confirmation.
+
+## 8. "Missing Epson card DEVMODE file"
+
+Seen on 5 Dec 2026 (GC-2026-0104, from the phone). The DEVMODE is in git
+(`print-server/data/epson-card.devmode`, since 22 Nov 2026), so this means the
+print server is running from a copy of the repo that does not have it: on the
+shop PC it ran from the old `Shiv_Panel\shiv-panel` folder. Do not capture a new
+one; bring that copy up to date and restart the print server:
+
+```powershell
+cd <the folder named in the error, without \print-server\data\...>
+git pull
+```
+
+If that folder is not a git clone, run the print server from the up-to-date
+`shiv-hardware-erp` folder instead (`npm run print:server`), or copy
+`print-server/data/epson-card.devmode` from it into the folder the error names.
+Run `capture-epson-card-devmode.ps1` only when the printer or the card media changes.

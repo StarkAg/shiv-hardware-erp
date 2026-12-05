@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowRight, ChevronDown, Delete } from 'lucide-react'
 import { enterFlowAdvance } from '../lib/enterFlow'
 
@@ -141,6 +141,14 @@ export function PosNumberPad() {
   // leave nothing focused for a moment, and the pad closed after the inches
   // (owner, 4 Dec 2026).
   const movedAt = useRef(0)
+  // When a key of the pad was touched. Safari on an iPhone takes the focus
+  // off the box at a tap on a key, whatever the key's pointerdown says, and
+  // the pad closed after the first figure (owner, 5 Dec 2026). A focus lost
+  // that way is given back to the same box and the pad stays.
+  const padAt = useRef(0)
+  // The box in hand, for the listeners set up once.
+  const boxNow = useRef<NumberBox | null>(null)
+  boxNow.current = box
 
   useEffect(() => {
     // Touch comes before focus: shut the keyboard out before it opens.
@@ -149,6 +157,8 @@ export function PosNumberPad() {
       if (!isNumberBox(event.target)) return
       const el = event.target
       silence(el)
+      // The same box given its focus back after a pad tap: keep what is being typed.
+      if (el === boxNow.current) return
       typed.current = el.value
       fresh.current = true
       setShown(el.value)
@@ -158,7 +168,13 @@ export function PosNumberPad() {
       if (Date.now() - movedAt.current < 600) return
       // Focus moves after focusout; look once it has landed.
       window.setTimeout(() => {
-        if (!isNumberBox(document.activeElement)) setBox(null)
+        if (isNumberBox(document.activeElement)) return
+        const held = boxNow.current
+        if (held?.isConnected && Date.now() - padAt.current < 800) {
+          held.focus({ preventScroll: true })
+          return
+        }
+        setBox(null)
       }, 0)
     }
     // A new page takes the box away without always saying so.
@@ -258,7 +274,10 @@ export function PosNumberPad() {
   }
 
   // A key must not take the focus from the box, or the pad would close.
-  const keep = (event: ReactPointerEvent) => event.preventDefault()
+  const keep = (event: ReactPointerEvent | ReactMouseEvent) => {
+    padAt.current = Date.now()
+    event.preventDefault()
+  }
   const dot = takesDot(box)
   const label = labelOf(box)
 
@@ -266,6 +285,7 @@ export function PosNumberPad() {
     <div
       ref={pad}
       onPointerDown={keep}
+      onMouseDown={keep}
       className="no-print fixed inset-x-0 bottom-0 z-[60] border-t-4 border-stone-900 bg-white pb-[env(safe-area-inset-bottom)]"
       style={{ touchAction: 'manipulation' }}
     >
@@ -294,7 +314,7 @@ export function PosNumberPad() {
         <button
           type="button"
           tabIndex={-1}
-          onClick={() => box.blur()}
+          onClick={() => { padAt.current = 0; setBox(null); box.blur() }}
           style={{ boxShadow: 'inset 0 -4px 0 #c9cfd5' }}
           className="flex min-h-[3.6rem] items-center justify-center gap-1 bg-stone-100 font-[family-name:var(--sign)] text-xl font-bold uppercase text-stone-900 active:translate-y-0.5"
         >
