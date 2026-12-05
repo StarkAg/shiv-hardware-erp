@@ -90,6 +90,10 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    amounts on account, dated at the top) is not a voucher: it is not posted. It is
    what the day's entries are checked against once the queue is posted (Day Check,
    `docs/day-check.md`): every line on it should be in the Day Book.
+   The register is the owner's own record of the day, so where a slip names only
+   a person, the register line with the same amount names the account (owner,
+   5 Dec 2026: slip 82 "Sri Tony Bhaiya", 9081 paid 5/12, is the register's
+   "9080 Haryana Sales, Rmg").
    Once its lines are checked it leaves the queue (the owner keeps the queue
    clear, one photo per open doubt at most), but first its photo is saved on the
    shop PC as `Code_Play\register-photos\register-YYYY-MM-DD.jpg`, because
