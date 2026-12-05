@@ -25,4 +25,14 @@ statement line by line with the party's vouchers (whole ledger, `--limit 3000`)
 before changing anything, and check the balance afterwards
 (`migrateLedger:partyStatement` gives the ledger lines; add the opening balance).
 
+A delivery on the same day as a priced bill for the same goods is usually not a
+duplicate: it is that bill's own delivery, linked by `billedIn` (Mahadev BILL-31,
+214, 403, 416, 456, found 5 Dec 2026, each billed in BILL-164, 488, 487, 486,
+485). Look at `billedIn` before calling one a duplicate; `removeDelivery`
+refuses a billed one.
+
+The first settlement discount opens **Discount Received** under Purchase
+Accounts (Discount Allowed is under Sales Accounts). Bijay Hardware's 166 on
+BILL-1106, 5 Dec 2026, was the first.
+
 Tests: `tests/cliBooks.test.ts`.
