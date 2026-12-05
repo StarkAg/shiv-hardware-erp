@@ -53,6 +53,14 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    order date, sale and receipt on delivery) and multi-page slips are often
    posted already, with their photos.
 
+   **A date a day off is the same entry** (owner, 5 Dec 2026). A supplier's
+   statement or the register can show a payment or bill a day early or late,
+   because one side records it the next day: Murli Plywood's statement said
+   25,000 paid 23/11, and the books have it on 22/11 (BILL-759, cheque). Match by
+   party and amount within a day or two before calling anything missing, and do
+   not post it again. Search the party's whole ledger, not a short list of recent
+   vouchers (`npx convex data vouchers --prod --limit 3000`).
+
    **Duplicates** may be deleted (owner, 29 Nov 2026): a queue photo whose file
    is already on a voucher, a second photo of a bill already posted with its own
    photos, or a second copy of the same paper.
