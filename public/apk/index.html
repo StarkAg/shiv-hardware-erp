@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<meta name="color-scheme" content="light" />
+<title>Android apps — Shiv Hardware</title>
+<link rel="icon" href="/counter/icon.svg" type="image/svg+xml" />
+<!--
+  The shop's Android apps, each straight to its newest APK (owner, 5 Dec 2026:
+  "make a apk page to download the android apps directly apk").
+
+  Every link is GitHub's .../releases/latest/download/<file>, which always
+  gives the newest release, so a new release needs no change here. The
+  version line under each app is read from GitHub when the page opens; without
+  a signal the buttons still work. To add an app, publish its APK to a public
+  releases repo (scripts/release-android.mjs) and add it to APPS below.
+  Signs look (DESIGN.md): white, black print, blue for the one thing to do.
+-->
+<style>
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url(fonts/barlow-condensed-800.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; src: url(fonts/barlow-semi-condensed-500.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; src: url(fonts/barlow-semi-condensed-600.woff2) format('woff2'); font-display: swap; }
+  :root { --ink: #0e1318; --grey: #4c5660; --hair: #c9cfd5; --key: #edf0f3; --blue: #0054b4; --sign: 'Barlow Condensed', 'Arial Narrow', sans-serif; --line: 'Barlow Semi Condensed', Arial, sans-serif; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 500 16px/1.4 var(--line); -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+  header { border-bottom: 4px solid var(--ink); padding: calc(14px + env(safe-area-inset-top)) 0 12px; }
+  h1 { margin: 0; font: 800 28px/1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+  header p { margin: 6px 0 0; color: var(--grey); font-size: 15px; }
+  .apps { list-style: none; margin: 0; padding: 0; }
+  .app { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .app svg { width: 64px; height: 64px; display: block; grid-row: span 2; }
+  .name { margin: 0; font: 800 24px/1.05 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+  .what { margin: 2px 0 0; color: var(--grey); font-size: 15px; }
+  .ver { margin: 4px 0 0; color: var(--grey); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .get { grid-column: 1 / -1; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; background: var(--blue); color: #fff; text-decoration: none; font: 800 22px/1 var(--sign); text-transform: uppercase; letter-spacing: .04em; }
+  .get:active { transform: translateY(2px); }
+  .get:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  h2 { margin: 28px 0 0; font: 800 15px/1 var(--sign); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); }
+  ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: step; border-top: 2px solid var(--ink); }
+  ol li { counter-increment: step; display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+  ol li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); font: 800 19px/1 var(--sign); }
+  .note { margin: 16px 0 0; color: var(--grey); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Shiv Hardware apps</h1>
+    <p>Android apps for the shop phones. Each button downloads the newest APK.</p>
+  </header>
+
+  <ul class="apps" id="apps"></ul>
+
+  <h2>How to install</h2>
+  <ol>
+    <li><span>Tap <b>Download APK</b> and wait for it to finish.</span></li>
+    <li><span>Open the downloaded file from the message at the top, or from Files.</span></li>
+    <li><span>The first time only, Android asks to allow installing from this browser: switch on <b>Allow from this source</b> and go back.</span></li>
+    <li><span>Tap <b>Install</b>, then open the app and enter the shop PIN once.</span></li>
+  </ol>
+  <p class="note">After that the apps update themselves: when a new version is out they say "Update ready", and one tap installs it.</p>
+</div>
+
+<script>
+  const BLUE = '#0054b4'
+  const APPS = [
+    {
+      name: 'Counter',
+      what: 'Bills, quotations, guarantee cards and slips at the counter.',
+      repo: 'StarkAg/shiv-counter-releases',
+      file: 'Shiv_Counter.apk',
+      // The till (design/icons/icons.mjs "counter").
+      icon: `<rect width="100" height="100" fill="${BLUE}"/><path fill="#fff" d="M30 16h40v15H30zM46 31h8v6h-8zM22 37h56l5 33H17zM15 74h70v10H15z"/><path fill="${BLUE}" d="M36 21h20v5H36zM29 44h10v7H29zM45 44h10v7H45zM61 44h10v7H61zM29 56h10v7H29zM45 56h10v7H45zM61 56h10v7H61zM42 77.5h16v3H42z"/>`,
+    },
+    {
+      name: 'Company Order',
+      what: 'Door orders to the company WhatsApp group, without rates.',
+      repo: 'StarkAg/shiv-order-releases',
+      file: 'Shiv_Order.apk',
+      // A door and a send arrow (shiv-order ic_order.xml).
+      icon: `<rect width="100" height="100" fill="${BLUE}"/><path fill="#fff" d="M25 17h37.5v66.5H25z"/><path fill="#0e1318" d="M52 48h6.5v8.5H52z"/><path fill="#fff" d="M69 37.5l18.5 12.5L69 62.5v-8.5h-2v-8h2z"/>`,
+    },
+  ]
+
+  const list = document.getElementById('apps')
+  const download = (a) => `https://github.com/${a.repo}/releases/latest/download/${a.file}`
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  for (const a of APPS) {
+    const li = document.createElement('li')
+    li.className = 'app'
+    li.innerHTML = `
+      <svg viewBox="0 0 100 100" aria-hidden="true">${a.icon}</svg>
+      <div><p class="name">${esc(a.name)}</p><p class="what">${esc(a.what)}</p><p class="ver">Newest version</p></div>
+      <a class="get" href="${download(a)}" download>
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:26px;height:26px;grid-row:auto"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+        Download APK
+      </a>`
+    list.appendChild(li)
+    // The version line, from GitHub; the button does not wait for it.
+    fetch(`https://api.github.com/repos/${a.repo}/releases/latest`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rel) => {
+        if (!rel) return
+        const file = (rel.assets || []).find((x) => x.name === a.file)
+        const day = new Date(rel.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        const size = file ? ` · ${(file.size / 1048576).toFixed(1)} MB` : ''
+        li.querySelector('.ver').textContent = `Version ${String(rel.name || rel.tag_name).replace(/^Shiv (Counter|Order)\s*/, '')} · ${day}${size}`
+      })
+      .catch(() => {})
+  }
+</script>
+</body>
+</html>

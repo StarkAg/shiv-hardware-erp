@@ -48,6 +48,7 @@ copy of the tool there).
   and the plan: `docs/one-tap-phone-print.md`.
 - Which WhatsApp number sends what: `docs/whatsapp-numbers.md`.
 - What each app is called, and why the PIN screen names were kept: `docs/app-names.md`.
+- The page to download the Android apps (shivhardware-counter.vercel.app/apk/): `docs/apk-page.md`.
 - When the owner says "post all": post every bill in the voucher queue into the books,
   carefully, one at a time, looking at each photo first, as `docs/post-all.md` lays out.
 - Any job that runs longer than about a minute or goes through many items (posting bills,

@@ -21,6 +21,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname === '/counter-sw.js') return
+  // The APK page (/apk/) is its own page: kept out, or a visit there would be
+  // kept as the Counter's offline copy of '/'.
+  if (url.pathname.startsWith('/apk')) return
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
