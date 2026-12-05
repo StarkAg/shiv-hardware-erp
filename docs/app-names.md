@@ -18,7 +18,9 @@ the phone (the full name says "Shiv Hardware"). The web addresses did not change
 | Workshop Counter | Workshop Desk | the shop's side of the workshop app ("Counter" means the POS) | `workshop-web/` |
 | Shiv Order (Android) | Company Order | the door order to the company's WhatsApp group | `shiv-order/` |
 
-Unchanged: Panel, Counter, Bill Photos, Attendance, Mica Match, Price List, QR Pay, Workshop.
+| Shiv Quotation / Shiv Counter | Counter | the counter website and its Android app (`counter.html`, `public/counter/`, `shiv-counter/`) | |
+
+Unchanged: Panel, Bill Photos, Attendance, Mica Match, Price List, QR Pay, Workshop.
 
 The name an app gives its PIN screen (`<PinGate app=...>`: Cash, Vouchers, Sort,
 Inventory, Money, Bill Shoot, Shiv Intro, Workshop Counter) did **not** change.

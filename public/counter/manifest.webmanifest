@@ -1,18 +1,38 @@
 {
-  "name": "Shiv Quotation — Shiv Hardware Store",
-  "short_name": "Shiv Quotation",
-  "description": "Quotations and guarantee cards for Shiv Hardware Store — share as JPG, print at the shop from anywhere.",
+  "name": "Counter — Shiv Hardware",
+  "short_name": "Counter",
+  "description": "Bills, quotations and guarantee cards at the Shiv Hardware counter.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f1e8",
-  "theme_color": "#b98f4b",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
-    { "src": "/counter/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/counter/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/counter/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/counter/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/counter/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/counter/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/counter/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/counter/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

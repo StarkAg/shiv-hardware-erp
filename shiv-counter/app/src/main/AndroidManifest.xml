@@ -21,7 +21,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_counter"
-        android:label="Shiv Counter"
+        android:label="Counter"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <!-- Upright only, like a counter machine; the keyboard and turning the
