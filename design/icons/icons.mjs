@@ -226,7 +226,6 @@ export const ICONS = {
 export const APPS = [
   { key: 'panel', name: 'Panel', url: 'https://shiv-panel.vercel.app', dir: 'public', ico: 'favicon.ico', files: [] },
   { key: 'counter', name: 'Counter (Shiv Quotation)', url: 'https://shivhardware-counter.vercel.app', dir: 'public/counter' },
-  { key: 'bill', name: 'Shiv Bill', url: 'https://shivhardware-bill.vercel.app', dir: 'bill-web/public' },
   { key: 'cash', name: 'Cashier', url: 'https://shivhardware-cash.vercel.app', dir: 'cash-web/public' },
   { key: 'khata', name: 'Shiv Accounts', url: 'https://shivhardware-khata.vercel.app', dir: 'khata-web/public' },
   { key: 'money', name: 'Shiv Money', url: 'https://shivhardware-money.vercel.app', dir: 'money-web/public' },

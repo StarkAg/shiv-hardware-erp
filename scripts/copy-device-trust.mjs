@@ -9,7 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const APPS = ['cash-web', 'print-web', 'sort-web', 'voucher-web', 'mica-web', 'inventory-web', 'attendance-web', 'khata-web', 'workshop-web', 'prices-web', 'billshoot-web', 'intro-web', 'bill-web', 'gallery-web']
+const APPS = ['cash-web', 'print-web', 'sort-web', 'voucher-web', 'mica-web', 'inventory-web', 'attendance-web', 'khata-web', 'workshop-web', 'prices-web', 'billshoot-web', 'intro-web', 'gallery-web']
   .map((app) => [app, path.join(root, app, 'src', 'deviceTrust')])
 // Shiv Rates, in the ShivLedger repo under separate-apps/, reads the panel's bills.
 const rates = path.join(root, 'separate-apps', 'ShivLedger', 'rates')

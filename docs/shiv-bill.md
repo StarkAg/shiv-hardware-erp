@@ -1,5 +1,8 @@
 # Shiv Bill (bill-web): a sale bill from a phone
 
+> Archived on 5 Dec 2026 at the owner's word: the code is in `archive/bill-web/` and is no
+> longer deployed. A sale bill from a phone is now made with BILL on the Counter POS home.
+
 https://shivhardware-bill.vercel.app, built 2026-11-20 because the panel's
 bill form is a desktop screen and is cramped on a phone.
 

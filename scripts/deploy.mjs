@@ -72,7 +72,6 @@ const TARGETS = [
   site('prices', 'prices-web', 'shivhardware-prices', 'shivhardware-prices.vercel.app', 'Price List (makers rates)'),
   site('print', 'print-web', 'print-web', 'shivhardware-print.vercel.app', 'Shiv Print'),
   site('voucher', 'voucher-web', 'shivhardware-voucher', 'shivhardware-voucher.vercel.app', 'Voucher'),
-  site('bill', 'bill-web', 'shivhardware-bill', 'shivhardware-bill.vercel.app', 'Shiv Bill (sale bill from a phone)'),
   site('qr', 'qr-redirect', 'gcvf', 'gcvf.vercel.app', 'Guarantee QR link'),
   site('khata', 'khata-web', 'shivhardware-khata', 'shivhardware-khata.vercel.app', 'Shiv Accounts (accounts to read)'),
   site('pay', 'pay-web', 'shivhardware-pay', 'shivhardware-pay.vercel.app', 'QR Pay (QR photo to a UPI app)'),
