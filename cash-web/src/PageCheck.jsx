@@ -106,7 +106,7 @@ export default function PageCheck({ todayKey, store, closes, guard, cashAtStart,
             <button type="button" className="pc-quiet" onClick={onBack}>Back</button>
             <h2>Check a page</h2>
           </div>
-          <p>Photograph a page of the register. Every line is read and every total is checked, then it can all go in the Cashier.</p>
+          <p>Photograph a page of the register. Every line is read and every total is checked, then it can all go in the Cash Book.</p>
           {photo && <img className="pc-photo" src={photo} alt="The page" />}
           <button type="button" className="pc-go" disabled={reading} onClick={() => camera.current?.click()}>{reading ? 'Reading the page…' : 'Take a photo'}</button>
           <button type="button" className="pc-quiet" disabled={reading} onClick={() => gallery.current?.click()}>Choose a photo</button>
@@ -235,7 +235,7 @@ export default function PageCheck({ todayKey, store, closes, guard, cashAtStart,
       {page.out.map((l) => <Line key={l.id} line={l} repeat={check.repeats.has(l.id)} onChange={(patch) => change('out', l.id, patch)} onRemove={() => remove('out', l.id)} />)}
       <button type="button" className="pc-add" onClick={() => add('out')}>+ Add a line</button>
 
-      <h3>What goes in the Cashier</h3>
+      <h3>What goes in the Cash Book</h3>
       <dl className="pc-goes">
         <div><dt>Cash in</dt><dd>{inr(check.cashIn)}</dd></div>
         <div><dt>Cash out</dt><dd>{inr(check.cashOut)}</dd></div>
@@ -247,7 +247,7 @@ export default function PageCheck({ todayKey, store, closes, guard, cashAtStart,
       {openingDiffers && (
         <label className="pc-choice">
           <input type="checkbox" checked={setOpening} onChange={(e) => setSetOpening(e.target.checked)} />
-          <span>Set the Cashier's opening to the page's O/B, {inr(page.opening)}. It has {inr(carried)} carried to this day. Takes the cash password.</span>
+          <span>Set the Cash Book's opening to the page's O/B, {inr(page.opening)}. It has {inr(carried)} carried to this day. Takes the cash password.</span>
         </label>
       )}
       {drawer != null && (
@@ -256,13 +256,13 @@ export default function PageCheck({ todayKey, store, closes, guard, cashAtStart,
           <span>Count the drawer at {inr(drawer)} and close this day{closed ? `, replacing the ${inr(closed.counted)} already counted` : ''}.</span>
         </label>
       )}
-      {others.length > 0 && <p className="pc-problem">This day already has {others.length} other {others.length === 1 ? 'line' : 'lines'} in the Cashier, such as {inr(others[0].amount)} {others[0].name}. Adding this page may count that money twice.</p>}
+      {others.length > 0 && <p className="pc-problem">This day already has {others.length} other {others.length === 1 ? 'line' : 'lines'} in the Cash Book, such as {inr(others[0].amount)} {others[0].name}. Adding this page may count that money twice.</p>}
       {inFuture && <p className="pc-problem">The date is after today. Check it against the page.</p>}
 
       <div className="pc-foot">
         {sure && <p className="pc-sure">{others.length ? 'This day already has lines. ' : ''}{!check.agrees ? 'Not every sum agrees. ' : ''}Add it anyway?</p>}
         <button type="button" className="pc-go" disabled={blocked} onClick={addAll}>
-          {sure ? 'Yes, add to Cashier' : fresh.length ? `Add all ${fresh.length} to Cashier` : 'Add to Cashier'}
+          {sure ? 'Yes, add to Cash Book' : fresh.length ? `Add all ${fresh.length} to Cash Book` : 'Add to Cash Book'}
         </button>
       </div>
     </div>

@@ -377,7 +377,7 @@ function Lists({ tab, setTab, onOpen, saving }) {
         <div className="brandrow">
           <img src="/icon-192.png" alt="" />
           <div>
-            <div className="brand">Shiv Accounts</div>
+            <div className="brand">Accounts</div>
           </div>
           <LiveLight />
         </div>

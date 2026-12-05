@@ -1,6 +1,6 @@
 {
-  "name": "Shiv Print",
-  "short_name": "Shiv Print",
+  "name": "Print",
+  "short_name": "Print",
   "description": "Print any paper at Shiv Hardware from anywhere.",
   "start_url": "/",
   "scope": "/",

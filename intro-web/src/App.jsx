@@ -91,7 +91,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <img src="/icon-192.png" alt="" />
-        <h1 className="brand">Shiv Intro</h1>
+        <h1 className="brand">New Customer</h1>
       </header>
 
       <main className="body">

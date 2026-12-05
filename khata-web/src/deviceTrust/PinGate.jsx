@@ -13,6 +13,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import {
+  appName,
   SHOP_APPS, authorizeClient, deviceToken, forgetDevice, inIosSafari, onForgotten, openApp, recoverToken,
   stillTrusted, trustDevice, usePassInLink,
 } from './deviceTrust.js'
@@ -86,7 +87,7 @@ export function PinGate({ convexUrl, app, client, children }) {
             ))}
           </div>
           {inIosSafari() && <p style={styles.note}>On iPhone, add each app to the Home Screen and open it from there.</p>}
-          <button type="button" style={styles.button} onClick={done}>Continue to {app}</button>
+          <button type="button" style={styles.button} onClick={done}>Continue to {appName(app)}</button>
         </div>
       </div>
     )

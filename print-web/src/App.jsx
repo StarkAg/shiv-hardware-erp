@@ -207,7 +207,7 @@ export default function App() {
     <main className="page">
       <header className="top">
         <img src="/icon.svg" alt="" />
-        <h1>Shiv Print</h1>
+        <h1>Print</h1>
       </header>
 
       <div className="scroll">
@@ -263,7 +263,7 @@ export default function App() {
           />
         </label>
         {notifications === 'install-first' && (
-          <p className="muted">On iPhone: tap Share, then Add to Home Screen, open Shiv Print from there, then turn on notifications.</p>
+          <p className="muted">On iPhone: tap Share, then Add to Home Screen, open Print from there, then turn on notifications.</p>
         )}
         {notifications !== 'granted' && notifications !== 'unsupported' && notifications !== 'install-first' && (
           <button

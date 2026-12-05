@@ -292,7 +292,7 @@ export default function App() {
   }
   return <div className="app">
     <header className="top">
-      <h1>Inventory</h1>
+      <h1>Stock</h1>
       <nav className="seg" aria-label="Sections">
         <button className={tab === 'stock' ? 'on' : ''} aria-pressed={tab === 'stock'} onClick={() => { setTab('stock'); setError('') }}>Stock</button>
         <button className={tab === 'edit' ? 'on' : ''} aria-pressed={tab === 'edit'} onClick={() => { setTab('edit'); setError('') }}>Edit</button>

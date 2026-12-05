@@ -1,6 +1,6 @@
 {
-  "name": "Shiv Intro",
-  "short_name": "Shiv Intro",
+  "name": "New Customer",
+  "short_name": "New Customer",
   "description": "A new customer: save them on the main phone, and send them the shop's card.",
   "id": "/",
   "start_url": "/",

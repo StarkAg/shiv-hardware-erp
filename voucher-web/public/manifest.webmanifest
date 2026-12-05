@@ -1,6 +1,6 @@
 {
-  "name": "Voucher Bill Shooter — Shiv Hardware",
-  "short_name": "Voucher Photos",
+  "name": "Scan — Shiv Hardware",
+  "short_name": "Scan",
   "description": "Photograph bill pages for vouchers; they wait in the panel to be attached.",
   "id": "/",
   "start_url": "/",

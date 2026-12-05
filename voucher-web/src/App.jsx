@@ -474,7 +474,7 @@ export default function App() {
       <div className="scanner">
         <header className="top">
           <span className="mark" aria-hidden="true">SH</span>
-          <div className="top-copy"><h1>Voucher Bill Shooter</h1><small>Shiv Hardware</small></div>
+          <div className="top-copy"><h1>Scan</h1><small>Shiv Hardware</small></div>
           <div className="top-side">
             <span className={`status${failed ? ' error' : pending ? ' busy' : ''}`} role="status" aria-live="polite">{failed ? `${failed} failed` : pending ? `${pending} sending` : 'Ready'}</span>
             <button

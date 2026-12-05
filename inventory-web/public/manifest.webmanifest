@@ -1,6 +1,6 @@
 {
-  "name": "Shiv Hardware Inventory",
-  "short_name": "Shiv Stock",
+  "name": "Shiv Hardware Stock",
+  "short_name": "Stock",
   "description": "Local-first stock counts for Shiv Hardware.",
   "start_url": "/",
   "display": "standalone",

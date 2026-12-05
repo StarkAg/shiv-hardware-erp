@@ -1,6 +1,6 @@
 {
-  "name": "Name Bills — Shiv Hardware",
-  "short_name": "Name Bills",
+  "name": "Bill Names — Shiv Hardware",
+  "short_name": "Bill Names",
   "description": "Sorting the bill backlog: photograph each slip and name its customer.",
   "id": "/",
   "start_url": "/",

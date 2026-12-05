@@ -125,10 +125,10 @@ export function checkPage(page) {
   const problems = []
   if (signWrong) problems.push(`The page says "${written.differenceWords}", but the sum makes the drawer ${short > 0 ? 'short' : 'over'}.`)
   if (unpaired.length) {
-    problems.push(`Online on the left, not repeated on the right: ${unpaired.map((l) => l.amount).join(', ')}. The page's balance counts this as drawer money; the Cashier will not.`)
+    problems.push(`Online on the left, not repeated on the right: ${unpaired.map((l) => l.amount).join(', ')}. The page's balance counts this as drawer money; the Cash Book will not.`)
   }
   if (paidOnline.length) problems.push(`Online on the right with no match on the left: ${paidOnline.map((l) => l.amount).join(', ')}. These go in as paid from the bank.`)
-  if (expected !== balance && !unpaired.length && !paidOnline.length) problems.push(`The Cashier will expect ${expected} in the drawer, the page says ${balance}.`)
+  if (expected !== balance && !unpaired.length && !paidOnline.length) problems.push(`The Cash Book will expect ${expected} in the drawer, the page says ${balance}.`)
   const unread = [...page.in, ...page.out].filter((l) => !l.struck && l.amount == null).length
   if (unread) problems.push(`${unread} ${unread === 1 ? 'figure' : 'figures'} could not be read. Type them in from the photo.`)
   if (page.opening == null) problems.push('The O/B on the page could not be read.')

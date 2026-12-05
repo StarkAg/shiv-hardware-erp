@@ -1,6 +1,6 @@
 {
-  "name": "Cashier",
-  "short_name": "Cashier",
+  "name": "Cash Book",
+  "short_name": "Cash Book",
   "description": "Shiv Hardware cash register — write the day's cash and online money in and out, and count the drawer each evening.",
   "id": "/",
   "start_url": "/",

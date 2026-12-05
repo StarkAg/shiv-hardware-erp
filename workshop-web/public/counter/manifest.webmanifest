@@ -1,6 +1,6 @@
 {
-  "name": "Shiv Workshop Counter",
-  "short_name": "W Counter",
+  "name": "Shiv Workshop Desk",
+  "short_name": "Workshop Desk",
   "description": "The shop's side of the workshop: photograph a work order, send it to the workshop, and read the measurements they send back.",
   "id": "/",
   "start_url": "/",

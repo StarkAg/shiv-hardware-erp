@@ -27,18 +27,26 @@ const forgotten = new Set()
 export const SHOP_APPS = [
   { app: 'Panel', name: 'Panel', url: 'https://shiv-panel.vercel.app/' },
   { app: 'Counter', name: 'Counter', url: 'https://shivhardware-counter.vercel.app/' },
-  { app: 'Cash', name: 'Cashier', url: 'https://shivhardware-cash.vercel.app/' },
-  { app: 'Accounts', name: 'Shiv Accounts', url: 'https://shivhardware-khata.vercel.app/' },
+  { app: 'Cash', name: 'Cash Book', url: 'https://shivhardware-cash.vercel.app/' },
+  { app: 'Accounts', name: 'Accounts', url: 'https://shivhardware-khata.vercel.app/' },
   { app: 'Workshop', name: 'Workshop', url: 'https://shivhardware-workshop.vercel.app/' },
-  { app: 'Workshop Counter', name: 'Workshop Counter', url: 'https://shivhardware-workshop-counter.vercel.app/' },
-  { app: 'Inventory', name: 'Inventory', url: 'https://shivhardware-inventory.vercel.app/' },
+  { app: 'Workshop Counter', name: 'Workshop Desk', url: 'https://shivhardware-workshop-counter.vercel.app/' },
+  { app: 'Inventory', name: 'Stock', url: 'https://shivhardware-inventory.vercel.app/' },
   { app: 'Mica', name: 'Mica Match', url: 'https://shivhardware-mica.vercel.app/' },
   { app: 'Attendance', name: 'Attendance', url: 'https://shivhardware-attendance.vercel.app/' },
-  { app: 'Vouchers', name: 'Voucher Bill Shooter', url: 'https://shivhardware-voucher.vercel.app/' },
-  { app: 'Sort', name: 'Sort', url: 'https://shivhardware-sort.vercel.app/' },
-  { app: 'Print', name: 'Shiv Print', url: 'https://shivhardware-print.vercel.app/' },
+  { app: 'Vouchers', name: 'Scan', url: 'https://shivhardware-voucher.vercel.app/' },
+  { app: 'Sort', name: 'Bill Names', url: 'https://shivhardware-sort.vercel.app/' },
+  { app: 'Print', name: 'Print', url: 'https://shivhardware-print.vercel.app/' },
   { app: 'Price List', name: 'Price List', url: 'https://shivhardware-prices.vercel.app/' },
 ]
+
+/**
+ * The name each app goes by now, from the name it gives its PIN screen. The
+ * PIN names are saved with every trusted phone (and Shiv Intro's server finds
+ * its phones by its own), so they stay; the apps were renamed on 5 Dec 2026.
+ */
+const SHOWN = { 'Bill Shoot': 'Send Bill', Money: 'Profit', 'Shiv Intro': 'New Customer' }
+export const appName = (app) => SHOP_APPS.find((a) => a.app === app)?.name ?? SHOWN[app] ?? app
 
 export function deviceToken() {
   try { return localStorage.getItem(KEY) || null } catch { return null }

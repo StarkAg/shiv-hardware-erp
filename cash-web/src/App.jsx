@@ -553,7 +553,7 @@ export default function App() {
           <img className="logo" src="/logo.png" alt="Shiv Hardware" />
           <div>
             <div className="brand">Shiv Hardware</div>
-            <div className="sub">Cashier</div>
+            <div className="sub">Cash Book</div>
           </div>
         </div>
         <div className="headbtns">

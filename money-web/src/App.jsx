@@ -70,7 +70,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">Shiv Money</div>
+        <div className="brand">Profit</div>
         <nav className="tabs" aria-label="Screens">
           <button type="button" className={tab === 'count' ? 'on' : ''} onClick={() => setTab('count')}>Count</button>
           <button type="button" className={tab === 'saved' ? 'on' : ''} onClick={() => setTab('saved')}>Saved{counts?.length ? ` (${counts.length})` : ''}</button>

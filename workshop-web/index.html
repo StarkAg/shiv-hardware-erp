@@ -13,7 +13,7 @@
       (function () {
         var shop = /counter/i.test(location.hostname) || /[?&]side=shop\b/.test(location.search)
         var dir = shop ? '/counter' : '/workshop'
-        var name = shop ? 'Shiv Workshop Counter' : 'Shiv Workshop'
+        var name = shop ? 'Shiv Workshop Desk' : 'Shiv Workshop'
         document.title = name
         var add = function (tag, attrs) {
           var el = document.createElement(tag)
@@ -23,7 +23,7 @@
         add('link', { rel: 'manifest', href: dir + '/manifest.webmanifest' })
         add('link', { rel: 'icon', type: 'image/png', href: dir + '/icon-192.png' })
         add('link', { rel: 'apple-touch-icon', href: dir + '/apple-touch-icon.png' })
-        add('meta', { name: 'apple-mobile-web-app-title', content: shop ? 'W Counter' : 'Workshop' })
+        add('meta', { name: 'apple-mobile-web-app-title', content: shop ? 'Workshop Desk' : 'Workshop' })
       })()
     </script>
   </head>

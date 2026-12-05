@@ -205,7 +205,7 @@ class MainActivity : Activity() {
     private fun showPin() {
         root.removeAllViews()
         val col = column()
-        col.addView(title("Shiv Order"))
+        col.addView(title("Company Order"))
         col.addView(small("Door orders to the Shiv Hardware WhatsApp group, from the Shop WhatsApp.\n\nEnter the shop PIN once to trust this phone."), gap(8))
         val pin = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD

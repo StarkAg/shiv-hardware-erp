@@ -73,7 +73,7 @@ export default function App() {
   return (
     <div className={`app app-${tab}`}>
       <header className="bar">
-        <div><h1>Shiv Hardware</h1><span className="bar-caption">Bill sorting</span></div>
+        <div><h1>Shiv Hardware</h1><span className="bar-caption">Bill Names</span></div>
         <span className="step-label">
           {pending.length > 0 && (
             <em className={`sync${stuck ? ' late' : ''}`} title={stuck?.error}>

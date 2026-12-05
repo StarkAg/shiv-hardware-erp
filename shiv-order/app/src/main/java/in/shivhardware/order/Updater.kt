@@ -80,7 +80,7 @@ class Updater(private val activity: Activity) {
 
     private fun offer(release: Release) {
         val message = buildString {
-            append("A new Shiv Order is ready: ${release.name}.")
+            append("A new Company Order is ready: ${release.name}.")
             if (release.notes.isNotBlank()) append("\n\n${release.notes.take(400)}")
             append("\n\nFinish what is on the screen first: the app restarts to update.")
         }
@@ -179,7 +179,7 @@ class Updater(private val activity: Activity) {
         waitingApk = apk
         AlertDialog.Builder(activity)
             .setTitle("Allow updates")
-            .setMessage("Android asks once to let Shiv Order install its own updates.\n\nOn the next screen switch on \"Allow from this source\", then press Back.")
+            .setMessage("Android asks once to let Company Order install its own updates.\n\nOn the next screen switch on \"Allow from this source\", then press Back.")
             .setCancelable(false)
             .setPositiveButton("Open setting") { _, _ ->
                 val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))

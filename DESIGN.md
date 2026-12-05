@@ -122,6 +122,8 @@ Sizes that do not change: tap targets at least 44px (main buttons 56 to
 
 ## Words
 
+- App names: one plain word for what the app does, no "Shiv" in front (`docs/app-names.md`).
+
 - Short and plain. The staff are trained: no instructions where the button says it.
 - Say whose turn it is: "Yours to do", "With the shop", "With the workshop".
 - Count work in **pieces**, not boards (a job may be an aluminium door or windows).
@@ -179,25 +181,25 @@ node ~/.claude/skills/web-designer/scripts/shoot.mjs http://localhost:PORT/ --ap
 
 | App | Folder | State |
 |---|---|---|
-| Shiv Workshop, Workshop Counter | `workshop-web/` | Signs, 11 Oct 2026 |
+| Shiv Workshop, Workshop Desk | `workshop-web/` | Signs, 11 Oct 2026 |
 | Shiv Mechanic | `archive/mechanic-web/` | archived 5 Dec 2026, not deployed |
 | QR Pay | `pay-web/` | Signs, 11 Oct 2026 |
-| Voucher Bill Shooter | `voucher-web/` | Signs, 11 Oct 2026 |
-| Shiv Print | `print-web/` | Signs, 11 Oct 2026 |
-| Inventory | `inventory-web/` | Signs, 11 Oct 2026 |
+| Scan (was Voucher Bill Shooter) | `voucher-web/` | Signs, 11 Oct 2026 |
+| Print | `print-web/` | Signs, 11 Oct 2026 |
+| Stock (was Inventory) | `inventory-web/` | Signs, 11 Oct 2026 |
 | Stock (the laptop panel) | `archive/stock-web/` | archived 5 Dec 2026, not deployed |
 | Attendance | `attendance-web/` | Signs, 11 Oct 2026 |
-| Sort (bill sorting) | `sort-web/` | Signs, 11 Oct 2026 |
-| Cashier | `cash-web/` | Signs round the book, 11 Oct 2026: the register page stays the drawn paper page, and Online keeps its yellow highlighter |
+| Bill Names (was Sort) | `sort-web/` | Signs, 11 Oct 2026 |
+| Cash Book (was Cashier) | `cash-web/` | Signs round the book, 11 Oct 2026: the register page stays the drawn paper page, and Online keeps its yellow highlighter |
 | Bill Photos | `gallery-web/` | Signs, 4 Dec 2026 (built in it; the viewer is black so white paper stands out) |
-| Bill Shoot | `billshoot-web/` | Signs, 12 Oct 2026 |
-| Shiv Money | `money-web/` | Signs, 23 Oct 2026 (built in it) |
+| Send Bill (was Bill Shoot) | `billshoot-web/` | Signs, 12 Oct 2026 |
+| Profit (was Shiv Money) | `money-web/` | Signs, 23 Oct 2026 (built in it) |
 | Orders, and its Workshop panel | `archive/order-web/` | archived 5 Dec 2026, not deployed |
 | Price List | `prices-web/` | Signs, 14 Oct 2026 (built in it) |
 | Mica Match | `mica-web/` | Signs lettering and shapes on a dark ground, 11 Oct 2026 |
 | Shiv Counter (desktop app and shivhardware-counter site) | `src/counter.tsx`, `src/counter-signs.css` | Signs, 26 Oct 2026, as a layer over the screens it shares with the panel (the panel's `stone` and brass colours read variables that only the counter changes). What prints, and its preview, is unchanged: `.a4-page`, `.print-root` and `.print-doc` keep the old look |
 | The shop PIN screen | `src/lib/deviceTrust/PinGate.jsx` | wears Signs in any app that has it |
-| Shiv Accounts | `khata-web/` | kept in the older parchment and brass look: Tony tried Signs on it on 11 Oct 2026 and wanted the earlier version back |
+| Accounts (was Shiv Accounts) | `khata-web/` | kept in the older parchment and brass look: Tony tried Signs on it on 11 Oct 2026 and wanted the earlier version back |
 | Everything else | | still the older parchment and brass look |
 
 ## The one exception: the attendance cricket theme

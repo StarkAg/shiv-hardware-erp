@@ -15,7 +15,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_order"
-        android:label="Shiv Order"
+        android:label="Company Order"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
