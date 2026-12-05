@@ -1,0 +1,172 @@
+/**
+ * Putting a supplier's account right from the command line (owner, 5 Dec 2026:
+ * "do all from cli or code"), when the paper is a statement or a priced slip
+ * rather than a bill waiting in the voucher queue. Every call goes through the
+ * same path as Save (billLedger.postBillWith), says what it would do without
+ * `confirm: true`, and only works on an account already in the books.
+ *
+ *   npx convex run --prod cliBooks:post '{"kind":"purchase","party":"…","date":"YYYY-MM-DD","amount":0,"grn":["BILL-841"]}'
+ *   npx convex run --prod cliBooks:removeDelivery '{"party":"…","ref":"BILL-31","why":"…"}'
+ *   npx convex run --prod cliBooks:setDiscount '{"bill":"1106","discount":166}'
+ *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
+ *
+ * How it is used: docs/statement-fixes.md.
+ */
+import { internalMutation } from './_generated/server'
+import type { MutationCtx } from './_generated/server'
+import type { Doc, Id } from './_generated/dataModel'
+import { v } from 'convex/values'
+import { postBillWith } from './billLedger'
+import { findParty } from './lib/parties'
+import { GRN_TYPE } from './lib/receipts'
+import { readBills } from './lib/billRows'
+import { trashVoucher, binBillOf } from './vouchers'
+
+const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+async function partyOf(ctx: MutationCtx, name: string) {
+  const party = await findParty(ctx, name.trim())
+  if (!party) throw new Error(`"${name}" is not an account in the books.`)
+  return party
+}
+
+/** One of this party's Goods Received, by its id or its reference (BILL-841, Slip 13). */
+async function deliveryOf(ctx: MutationCtx, party: Doc<'ledgers'>, ref: string) {
+  const grnType = await ctx.db.query('voucherTypes').withIndex('by_name', (q) => q.eq('name', GRN_TYPE)).unique()
+  if (!grnType) throw new Error('There is no Goods Received series.')
+  const id = ctx.db.normalizeId('vouchers', ref)
+  const found = id
+    ? [await ctx.db.get(id)].filter(Boolean) as Doc<'vouchers'>[]
+    : (await ctx.db.query('vouchers').collect()).filter((x) =>
+        x.typeId === grnType._id && x.partyLedgerId === party._id && x.refNo === ref)
+  if (found.length !== 1) throw new Error(`${ref}: ${found.length ? 'more than one' : 'no'} delivery of ${party.name} has that reference.`)
+  const grn = found[0]
+  if (grn.typeId !== grnType._id) throw new Error(`${ref} is not a Goods Received.`)
+  if (grn.partyLedgerId !== party._id) throw new Error(`${ref} is another account's delivery.`)
+  return grn
+}
+
+const kinds = v.union(v.literal('purchase'), v.literal('payment'), v.literal('return'))
+
+/**
+ * A purchase, a payment, or a supplier's credit note (kind "return": Goods
+ * Return to the supplier, so the shop owes less). A purchase can bill earlier
+ * deliveries (`grn`), as Bills to Come does: they are linked to it and leave
+ * the list. Photos are file ids from `uploadUrls`.
+ */
+export const post = internalMutation({
+  args: {
+    kind: kinds,
+    party: v.string(),
+    date: v.string(),
+    amount: v.number(),
+    refNo: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    mode: v.optional(v.union(v.literal('cash'), v.literal('upi'), v.literal('online'))),
+    grn: v.optional(v.array(v.string())),
+    photos: v.optional(v.array(v.id('_storage'))),
+    confirm: v.optional(v.boolean()),
+  },
+  handler: async (ctx, a) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) throw new Error('The date must be YYYY-MM-DD.')
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
+    if (a.date > today) throw new Error(`The date ${a.date} is after today (${today}).`)
+    const amount = Math.round(a.amount * 100) / 100
+    if (!(amount > 0)) throw new Error('The amount must be more than 0.')
+    if (a.grn?.length && a.kind !== 'purchase') throw new Error('Only a purchase bills deliveries.')
+    const party = await partyOf(ctx, a.party)
+
+    const grns = []
+    for (const ref of a.grn ?? []) {
+      const grn = await deliveryOf(ctx, party, ref)
+      if (grn.status !== 'received' || grn.billedIn) throw new Error(`${ref} is already billed.`)
+      grns.push(grn)
+    }
+
+    const money = a.kind === 'payment'
+    const dayMs = Date.parse(`${a.date}T00:00:00Z`)
+    const near = (await ctx.db.query('vouchers').withIndex('by_date', (q) => q.gte('date', dayMs - 3 * 86_400_000).lte('date', dayMs + 3 * 86_400_000)).collect())
+      .filter((x) => x.partyLedgerId === party._id && Math.abs((x.amount ?? 0) - amount) < 0.01)
+    const plan = {
+      kind: a.kind, party: party.name, date: a.date, amount, ref: (a.refNo ?? '').trim(),
+      ...(money ? { mode: a.mode ?? 'upi' } : {}),
+      ...(grns.length ? { bills: grns.map((g) => `${g.refNo ?? g._id} of ${day(g.date)}`) } : {}),
+      photos: a.photos?.length ?? 0,
+      ...(near.length ? { possibleDuplicate: near.map((x) => `${x.refNo || x._id} on ${day(x.date)}`) } : {}),
+    }
+    if (!a.confirm) return { dryRun: true, plan }
+
+    const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+    const attachments = (a.photos ?? []).map((storageId) => ({ storageId, kind: money ? ('receipt' as const) : ('bill' as const) }))
+    const line = { id: `${id}-1`, description: money ? '' : 'Bill', ...(money ? {} : { amountOnly: true }), qty: 1, unit: 'Pc', amount: money ? 0 : amount }
+    const bill = {
+      id, number: '', kind: a.kind, date: a.date, customerName: party.name, customerPhone: '',
+      ref: plan.ref, items: [line], total: amount, ...(money ? { moneyAmount: amount } : {}),
+      paid: false, paymentMode: a.mode ?? 'upi', upiRef: '', notes: (a.notes ?? '').trim(), attachments,
+      ...(grns.length ? { grnIds: grns.map((g) => g._id) } : {}),
+    }
+    const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null, partyLedgerId: party._id })
+    return { posted: true, plan, number: res.number, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * A delivery that is the same goods as a bill already priced in the books
+ * (filed twice), sent to the Trash with its bill, where it can be restored.
+ * Only an unpriced, unbilled Goods Received with no ledger lines.
+ */
+export const removeDelivery = internalMutation({
+  args: { party: v.string(), ref: v.string(), why: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { party: name, ref, why, confirm }) => {
+    if (!why.trim()) throw new Error('Say which priced bill it duplicates.')
+    const party = await partyOf(ctx, name)
+    const grn = await deliveryOf(ctx, party, ref)
+    if (grn.status !== 'received' || grn.billedIn) throw new Error(`${ref} is billed; it is not a loose delivery.`)
+    const lines = await ctx.db.query('voucherEntries').withIndex('by_voucher', (q) => q.eq('voucherId', grn._id)).first()
+    if (lines) throw new Error(`${ref} has ledger lines; it is not a loose delivery.`)
+    const plan = { remove: ref, party: party.name, date: day(grn.date), why }
+    if (!confirm) return { dryRun: true, plan }
+    const trashId = await trashVoucher(ctx, grn._id as Id<'vouchers'>)
+    await binBillOf(ctx, grn, trashId)
+    return { removed: true, plan }
+  },
+})
+
+/**
+ * The amount let off when a payment settled a supplier's account (Radhay's
+ * ledger, 9586 less 165, paid 9420). Saved on the payment's bill as the
+ * payment screen saves it, to Discount Received.
+ */
+export const setDiscount = internalMutation({
+  args: { bill: v.string(), discount: v.number(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, discount, confirm }) => {
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    if (bill.kind !== 'payment') throw new Error(`Bill ${number} is not a payment.`)
+    const off = Math.round(discount * 100) / 100
+    if (!(off > 0)) throw new Error('Give the discount in rupees, above 0.')
+    if (off >= 1000) throw new Error('A settlement discount of 1000 or more needs the panel, not the command line.')
+    if (Number(bill.discount) > 0) throw new Error(`Bill ${number} already has a discount of ${bill.discount}.`)
+    // The party is cleared for the money and the discount together; the
+    // drawer still gives up only the money (billLedger: total less discount).
+    const paid = Number(bill.total) || 0
+    const cleared = Math.round((paid + off) * 100) / 100
+    const plan = { bill: `BILL-${bill.number}`, party: bill.customerName, paid, discount: off, cleared }
+    if (!confirm) return { dryRun: true, plan }
+    const res = await postBillWith(ctx, {
+      bill: { ...bill, total: cleared, moneyAmount: cleared, discount: off },
+      attachments: bill.attachments ?? [], keepAsBill: true,
+    })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/** Upload links for photos kept on the shop PC (a statement page, a priced slip). */
+export const uploadUrls = internalMutation({
+  args: { count: v.number() },
+  handler: async (ctx, { count }) => {
+    const urls: string[] = []
+    for (let i = 0; i < Math.min(Math.max(count, 0), 20); i++) urls.push(await ctx.storage.generateUploadUrl())
+    return urls
+  },
+})

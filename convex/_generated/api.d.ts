@@ -23,6 +23,7 @@ import type * as cash from "../cash.js";
 import type * as catalog from "../catalog.js";
 import type * as chain from "../chain.js";
 import type * as clearPile from "../clearPile.js";
+import type * as cliBooks from "../cliBooks.js";
 import type * as contactBackups from "../contactBackups.js";
 import type * as crons from "../crons.js";
 import type * as customerScreen from "../customerScreen.js";
@@ -124,6 +125,7 @@ declare const fullApi: ApiFromModules<{
   catalog: typeof catalog;
   chain: typeof chain;
   clearPile: typeof clearPile;
+  cliBooks: typeof cliBooks;
   contactBackups: typeof contactBackups;
   crons: typeof crons;
   customerScreen: typeof customerScreen;

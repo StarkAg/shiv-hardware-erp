@@ -1,0 +1,88 @@
+import { convexTest } from './trustedConvex'
+import { describe, expect, it } from 'vitest'
+import schema from '../convex/schema'
+import { api, internal } from '../convex/_generated/api'
+
+const modules = import.meta.glob('../convex/**/*.ts')
+
+/**
+ * Putting a supplier's account right from the command line (convex/cliBooks.ts,
+ * docs/statement-fixes.md): billing deliveries, posting statement lines, a
+ * credit note, removing a delivery filed twice, a settlement discount.
+ */
+describe('supplier account fixes from the command line', () => {
+  const books = (t: ReturnType<typeof convexTest>) => t.run(async ctx => {
+    const cr = await ctx.db.insert('groups', { name: 'Sundry Creditors', nature: 'liability', normalSide: 'Cr', sort: 0 })
+    const buy = await ctx.db.insert('groups', { name: 'Purchase Accounts', nature: 'expense', normalSide: 'Dr', sort: 1 })
+    const other = await ctx.db.insert('groups', { name: 'Indirect Incomes', nature: 'income', normalSide: 'Cr', sort: 2 })
+    const bank = await ctx.db.insert('groups', { name: 'Bank Accounts', nature: 'asset', normalSide: 'Dr', sort: 3 })
+    const led = (name: string, groupId: any, side: 'Dr' | 'Cr' = 'Dr') =>
+      ctx.db.insert('ledgers', { name, groupId, openingBalance: 0, openingSide: side, openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
+    await led('Purchases', buy); await led('Purchase Return', buy); await led('Discount Received', other, 'Cr')
+    await led('Bank', bank); await led('Cash', bank)
+    const party = await led('M/s Example Sales', cr, 'Cr')
+    await ctx.db.insert('voucherTypes', { name: 'Purchase', abbr: 'PUR', sort: 0 })
+    await ctx.db.insert('voucherTypes', { name: 'Payment', abbr: 'PAY', sort: 1 })
+    await ctx.db.insert('voucherTypes', { name: 'Goods Return', abbr: 'GR', sort: 2 })
+    const grnType = await ctx.db.insert('voucherTypes', { name: 'Goods Received', abbr: 'GRN', sort: 11 })
+    const grn = await ctx.db.insert('vouchers', {
+      typeId: grnType, voucherNo: 1, fy: '2026-27', date: Date.parse('2026-11-13'), partyLedgerId: party,
+      refNo: 'Slip 12', status: 'received', attachments: [], createdAt: 1, updatedAt: 1,
+    })
+    return { party, grn }
+  })
+  const balance = (t: ReturnType<typeof convexTest>, party: any) => t.run(async ctx => {
+    const lines = await ctx.db.query('voucherEntries').withIndex('by_ledger', q => q.eq('ledgerId', party)).collect()
+    return lines.reduce((s, l) => s + (l.side === 'Cr' ? l.amount : -l.amount), 0)
+  })
+
+  it('bills a delivery: dry run first, then priced and linked', async () => {
+    const t = convexTest(schema, modules)
+    const { party, grn } = await books(t)
+    const args = { kind: 'purchase' as const, party: 'M/s Example Sales', date: '2026-11-13', amount: 3201, grn: ['Slip 12'] }
+    expect(await t.mutation(internal.cliBooks.post, args)).toMatchObject({ dryRun: true, plan: { bills: ['Slip 12 of 2026-11-13'] } })
+    expect(await balance(t, party)).toBe(0)
+    expect(await t.mutation(internal.cliBooks.post, { ...args, confirm: true })).toMatchObject({ posted: true })
+    expect(await balance(t, party)).toBe(3201)
+    const delivery = await t.run(ctx => ctx.db.get(grn))
+    expect(delivery?.billedIn).toBeTruthy()
+    await expect(t.mutation(internal.cliBooks.post, { ...args, confirm: true })).rejects.toThrow(/already billed/)
+  })
+
+  it('posts a credit note as a goods return to the supplier', async () => {
+    const t = convexTest(schema, modules)
+    const { party } = await books(t)
+    await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-09-20', amount: 5000, confirm: true })
+    await t.mutation(internal.cliBooks.post, { kind: 'return', party: 'M/s Example Sales', date: '2026-09-24', amount: 1040, refNo: 'CN 88', confirm: true })
+    expect(await balance(t, party)).toBe(3960)
+  })
+
+  it('refuses an account not in the books', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    await expect(t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'Nobody', date: '2026-11-13', amount: 10 })).rejects.toThrow(/not an account/)
+  })
+
+  it('removes a loose delivery to the Trash, and not a billed one', async () => {
+    const t = convexTest(schema, modules)
+    const { grn } = await books(t)
+    const args = { party: 'M/s Example Sales', ref: 'Slip 12', why: 'same goods as PUR 4' }
+    expect(await t.mutation(internal.cliBooks.removeDelivery, args)).toMatchObject({ dryRun: true })
+    expect(await t.run(ctx => ctx.db.get(grn))).not.toBeNull()
+    expect(await t.mutation(internal.cliBooks.removeDelivery, { ...args, confirm: true })).toMatchObject({ removed: true })
+    expect(await t.run(ctx => ctx.db.get(grn))).toBeNull()
+    expect(await t.run(ctx => ctx.db.query('trash').collect())).toHaveLength(1)
+  })
+
+  it('saves a settlement discount on a payment, clearing the account', async () => {
+    const t = convexTest(schema, modules)
+    const { party } = await books(t)
+    await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-11-20', amount: 9586, confirm: true })
+    const paid = await t.mutation(internal.cliBooks.post, { kind: 'payment', party: 'M/s Example Sales', date: '2026-12-05', amount: 9420, mode: 'cash', confirm: true })
+    expect(await balance(t, party)).toBe(166)
+    const out = await t.mutation(internal.cliBooks.setDiscount, { bill: String((paid as any).number), discount: 166, confirm: true })
+    expect(out).toMatchObject({ saved: true })
+    expect(await balance(t, party)).toBe(0)
+    expect((await t.query(api.bills.get, {}))?.bills.filter((b: any) => b.kind === 'payment')).toHaveLength(1)
+  })
+})

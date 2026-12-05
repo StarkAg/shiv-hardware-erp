@@ -1,0 +1,28 @@
+# Putting a supplier's account right from the command line
+
+The owner's word (5 Dec 2026): "do all from cli or code". When a supplier's
+statement or a priced slip shows what the books lack, an AI session fixes it
+from the command line with `convex/cliBooks.ts`, not by sending the owner to
+the panel. No PIN is typed: these are internal functions only the deploy key
+reaches. Each says what it would do first; add `"confirm":true` to do it.
+
+| Paper says | Call |
+|---|---|
+| A bill for goods already filed as Goods Received (unpriced) | `cliBooks:post` with `"kind":"purchase"`, the amount, and `"grn":["BILL-841"]` (the delivery's reference or id). It bills the delivery as Bills to Come does. |
+| A bill the books do not have | `cliBooks:post` `"kind":"purchase"` |
+| A payment the books do not have | `cliBooks:post` `"kind":"payment"`, `"mode":"cash"` / `"upi"` / `"online"` |
+| A supplier's credit note (rate difference) | `cliBooks:post` `"kind":"return"`: Goods Return to the supplier, the shop owes less |
+| "Less 165" when an account was settled | `cliBooks:setDiscount` on the payment's bill: the party is cleared for money plus discount, the discount goes to Discount Received |
+| A delivery filed twice (same day, same goods as a priced bill) | `cliBooks:removeDelivery` with `why`: to the Trash, with its bill, restorable |
+
+Photos kept on the shop PC (statement pages, priced slips) are attached by
+asking `cliBooks:uploadUrls` for links, POSTing each JPEG to one, and passing
+the returned `storageId`s as `"photos"`.
+
+Rules, as in `docs/post-all.md`: the account must already exist; a date a day
+off is the same entry; check `possibleDuplicate` before confirming; compare the
+statement line by line with the party's vouchers (whole ledger, `--limit 3000`)
+before changing anything, and check the balance afterwards
+(`migrateLedger:partyStatement` gives the ledger lines; add the opening balance).
+
+Tests: `tests/cliBooks.test.ts`.

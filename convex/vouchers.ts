@@ -870,7 +870,7 @@ async function refuseIfFromBill(ctx: MutationCtx, voucher: Doc<"vouchers">) {
  * voucher; this is the other way round. `bills.remove` trashes its voucher
  * directly, so a bill is never binned twice.
  */
-async function binBillOf(ctx: MutationCtx, voucher: Doc<"vouchers">, voucherTrashId: Id<"trash"> | null) {
+export async function binBillOf(ctx: MutationCtx, voucher: Doc<"vouchers">, voucherTrashId: Id<"trash"> | null) {
   if (!voucherTrashId) return;
   const bill = await billForVoucher(ctx, voucher);
   if (!bill?.id) return;
