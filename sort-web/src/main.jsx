@@ -4,6 +4,7 @@ import { ConvexProvider, ConvexReactClient } from 'convex/react'
 import App from './App.jsx'
 import { PinGate } from './deviceTrust/PinGate.jsx'
 import './index.css'
+import { keepCurrent } from './update.js'
 
 // The live client, not the HTTP one: two people can be naming from two phones
 // at once, and each needs to see the tray shrink as the other works — otherwise
@@ -24,3 +25,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ConvexProvider>
   </React.StrictMode>,
 )
+
+// A deploy reaches a phone that never closes the app (update.js).
+keepCurrent()

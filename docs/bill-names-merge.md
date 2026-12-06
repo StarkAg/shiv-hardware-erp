@@ -56,6 +56,22 @@ Kept (bookmark)  <=  absorbed (bookmark, now free):
 | Ajay Kumar Ji, Dunni Ghato (S129) | Ajay Kumar Ji, Duni Ghato (S426, ticked) | the tick |
 | Dileep Kumar Ji, Cantonment (S255) | Dilip Kumar Ji, Cantonment (S411) | nothing but the name |
 
+Second round, same day ("check and merge the similar names"): a name spelt
+two ways, an entry with no place or only "RMG" beside one with the village
+(as with Pradeep Gupta), or one phone and one place:
+
+| Kept | Absorbed | Moved |
+|---|---|---|
+| Subhash Singh Ji (S19) | Subash Singh Ji, Chattar (S423) | nothing but the name |
+| M/s Rajesh Kumar Ji, Patratu Basti (S350) | Rajesh Kumar Ji (S235) | nothing but the name |
+| M/s Arjun Prajapati Jee, Chutupalu Jaydiha (S357) | M/s Arjun Kumhar Jee, Chutupalu Jaydiha (S177), same phone | nothing but the name |
+| Ashish Sharma Jee, Ram (S58) | Ashish Shami Ji (S63) | 1 bill |
+| Pramod Singh Jee, Chhatar (S73) | Pramod Singh Ji, RMG (S128) | 1 bill, 3 vouchers, 2 ledger lines |
+| Anil Sharma Jee, Bijuliya (S126) | Anil Sharma Ji, RMG (S07) | 1 bill |
+| Suresh Rai Ji, Banjari (S98) | Suresh Rai Ji, RMG (S101) | 1 bill |
+
+Backup of round two: `Documents\shiv-backups\bill-names-merge-2026-12-06-round2.json`.
+
 No ledger entries or opening balances were on any absorbed account. A copy
 of every record involved, taken just before, is on this PC in
 `Documents\shiv-backups\bill-names-merge-2026-12-06.json`.
@@ -63,10 +79,8 @@ of every record involved, taken just before, is on this PC in
 The first run left Parmanand Singh holding S425 by name as well as S83; the
 merge now gives such a number back, and `filing:dropStaleHolds` cleared it.
 
-Not merged, same name but very likely different people (different places,
-mostly different phones): Ajay Kumar Ji (Chotki Dundi; Block), Sumit Kumar,
-Shailendra Singh, Roshan Kumar, Pappu Jee, Vikram Kumar, Mithlesh Kumar,
-Sandeep Kumar, Deepak Poddar, Pramod Singh, Anil Sharma, Suresh Rai, and
-"Rajesh Kumar Ji" (no place) beside "Rajesh Kumar Ji, Patratu Basti".
-Asked about, not merged: "Ram Kishor Yadav Ji" and "Ramkeshwar Yadav Ji",
-both Chotkakana, both on 8002381058.
+Not merged, same name but two different phones or two separate villages:
+Sumit Kumar, Shailendra Singh, Roshan Kumar, Pappu Jee, Vikram Kumar,
+Mithlesh Kumar, Sandeep Kumar, Deepak Poddar, Ajay Kumar (Dunni Ghato,
+Chotki Dundi, Block), Haresh/Harish Kumar. Ram Kishor Yadav Ji and
+Ramkeshwar Yadav Ji (Chotkakana, one phone): the owner said no.
