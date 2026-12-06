@@ -46,11 +46,14 @@ async function deliveryOf(ctx: MutationCtx, party: Doc<'ledgers'>, ref: string) 
   return grn
 }
 
-const kinds = v.union(v.literal('purchase'), v.literal('payment'), v.literal('return'))
+const kinds = v.union(v.literal('purchase'), v.literal('payment'), v.literal('receipt'), v.literal('return'))
 
 /**
- * A purchase, a payment, or a supplier's credit note (kind "return": Goods
- * Return to the supplier, so the shop owes less). A purchase can bill earlier
+ * A purchase, a payment, a supplier's credit note (kind "return": Goods
+ * Return to the supplier, so the shop owes less), or a receipt from a customer:
+ * the second part of a queued slip that paid two things at once, such as an
+ * order's advance or an older balance brought forward (voucherInbox.postQueued
+ * posts one voucher per slip). A purchase can bill earlier
  * deliveries (`grn`), as Bills to Come does: they are linked to it and leave
  * the list. Photos are file ids from `uploadUrls`.
  */
@@ -83,7 +86,7 @@ export const post = internalMutation({
       grns.push(grn)
     }
 
-    const money = a.kind === 'payment'
+    const money = a.kind === 'payment' || a.kind === 'receipt'
     const dayMs = Date.parse(`${a.date}T00:00:00Z`)
     const near = (await ctx.db.query('vouchers').withIndex('by_date', (q) => q.gte('date', dayMs - 3 * 86_400_000).lte('date', dayMs + 3 * 86_400_000)).collect())
       .filter((x) => x.partyLedgerId === party._id && Math.abs((x.amount ?? 0) - amount) < 0.01)
