@@ -18,9 +18,10 @@
  * data-haptic="off" for none. Pad keys buzz as the finger lands (pointerdown),
  * everything else on the click, so a scroll that starts on a tile stays quiet.
  *
- * A screen that cannot buzz clicks instead (lib/keySound): the shop's tablet,
- * whose motor does nothing (6 Dec 2026), and anything with no vibration at
- * all, such as an iPhone. And every key pressed in the touch look flashes
+ * A screen that cannot buzz clicks instead (lib/keySound): anything with no
+ * vibration at all, such as an iPhone, and the shop's tablet on app 1.5, whose
+ * short pulses its motor did not turn for (1.6 sends Android's own key click,
+ * which it feels). And every key pressed in the touch look flashes
  * dark for a moment (.pos-pressed, counter-signs.css), so a press is seen as
  * well as heard.
  */
@@ -28,7 +29,7 @@ import { keySound, warmSound } from './keySound'
 
 export type HapticKind = 'key' | 'tap' | 'confirm' | 'reject'
 
-type HapticBridge = { haptic?: (kind: string) => void }
+type HapticBridge = { haptic?: (kind: string) => void; version?: () => string }
 
 // The browser's own buzz, in milliseconds, where the app's is not there.
 const BROWSER_MS: Record<HapticKind, number | number[]> = {
@@ -77,13 +78,25 @@ function canBuzz() {
   return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 }
 
+/**
+ * Whether the app's buzz is one the shop's tablet can feel. App 1.5 sent short
+ * plain pulses its motor does not turn for; 1.6 sends Android's own key click,
+ * the keyboard's buzz, which it does. Until the tablet takes 1.6 it clicks.
+ */
+function buzzFelt() {
+  const version = bridge()?.version?.()
+  if (!version) return true
+  const [major = 0, minor = 0] = version.split('.').map((n) => parseInt(n, 10) || 0)
+  return major > 1 || (major === 1 && minor >= 6)
+}
+
 const PRESSED = 'pos-pressed'
 // Long enough to be seen on a quick tap.
 const FLASH_MS = 130
 
 /** Every control in the touch look buzzes when touched. Called once by startPosApp. */
 export function startHaptics() {
-  const clicks = document.documentElement.classList.contains('pos-tablet') || !canBuzz()
+  const clicks = !canBuzz() || (document.documentElement.classList.contains('pos-tablet') && !buzzFelt())
   const feel = (kind: HapticKind) => {
     haptic(kind)
     if (clicks) keySound(kind)

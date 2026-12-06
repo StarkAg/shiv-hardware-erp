@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -292,24 +293,40 @@ class MainActivity : Activity() {
         fun version(): String = BuildConfig.VERSION_NAME
 
         /**
-         * A short buzz, as src/lib/haptics.ts asks: "key" (a number pad key),
-         * "tap" (a tile, a button), "confirm" (Next, Bill), "reject" (a key that
-         * does nothing). Plain one-shots rather than Android's preset ticks,
-         * which a tablet's small motor can make too faint to feel.
+         * A buzz, as src/lib/haptics.ts asks: "key" (a number pad key), "tap"
+         * (a tile, a button), "confirm" (Next, Bill), "reject" (a key that does
+         * nothing).
+         *
+         * From 1.6 it is Android's own key click, sent as touch feedback: the
+         * very buzz the phone's keyboard and home screen make. The shop's
+         * tablet (Lenovo TB-8705X) buzzes for its keyboard but not for the
+         * plain 14-18 ms pulses 1.5 sent (6 Dec 2026: both in its vibration
+         * log, only the keyboard's felt). The device's own click is tuned to its
+         * motor, so it is felt wherever the keyboard's is. Android 8 and 9 have
+         * no preset clicks: they get a pulse long enough for a motor to spin up.
          */
         @JavascriptInterface
         fun haptic(kind: String) {
             val v = vibrator ?: return
-            val strong = v.hasAmplitudeControl()
-            fun shot(ms: Long, amplitude: Int) =
-                VibrationEffect.createOneShot(ms, if (strong) amplitude else VibrationEffect.DEFAULT_AMPLITUDE)
-            val effect = when (kind) {
-                "key" -> shot(18, 200)
-                "confirm" -> shot(32, 255)
-                "reject" -> VibrationEffect.createWaveform(longArrayOf(0, 22, 60, 22), -1)
-                else -> shot(14, 160)
-            }
-            try { v.vibrate(effect) } catch (e: Exception) { /* the motor is busy or off: no buzz */ }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val effect = VibrationEffect.createPredefined(
+                        when (kind) {
+                            "confirm" -> VibrationEffect.EFFECT_HEAVY_CLICK
+                            "reject" -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                            else -> VibrationEffect.EFFECT_CLICK
+                        },
+                    )
+                    v.vibrate(effect, TOUCH)
+                } else {
+                    val effect = when (kind) {
+                        "confirm" -> VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE)
+                        "reject" -> VibrationEffect.createWaveform(longArrayOf(0, 35, 70, 35), -1)
+                        else -> VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE)
+                    }
+                    v.vibrate(effect, TOUCH)
+                }
+            } catch (e: Exception) { /* the motor is busy or off: no buzz */ }
         }
 
         /** Whether this phone or tablet can buzz at all. */
@@ -321,6 +338,12 @@ class MainActivity : Activity() {
         private const val HOST = "shivhardware-counter.vercel.app"
         private const val HOME = "https://$HOST/"
         private const val PICK_FILE = 41
+
+        /** A buzz as touch feedback, as the keyboard sends it: Android plays it at the touch strength. */
+        private val TOUCH: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
 
         private val OFFLINE_PAGE = """
             <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">

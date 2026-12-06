@@ -85,17 +85,25 @@ keypad".
   toggle on, `navigator.vibrate` does it. App 1.4 and older, an iPhone, and a
   tablet with no vibration motor stay silent. `ShivCounterAndroid.hasHaptics()`
   says whether the device can buzz at all.
-- **The tablet cannot buzz; it clicks and flashes.** The TB-8705X takes a
-  vibration and nothing moves (6 Dec 2026: the app's buzz is in Android's
-  vibration log, and even a three-second `cmd vibrator vibrate 3000` was not
-  felt; Android still reports a vibrator, so `hasHaptics()` cannot tell).
-  The owner: "give something else than vibration, but I need some feedback".
-  So on a tablet (`html.pos-tablet`), and on anything with no vibration at
-  all, every key clicks (`src/lib/keySound.ts`: a few milliseconds of tone
-  made with Web Audio, through the media volume, so the volume key sets it),
-  and in the touch look every key pressed flashes dark (`.pos-pressed`,
-  counter-signs.css). Pad keys click as the finger lands, Next gives two
-  rising ticks, a dead key a low double knock. Website only: no new APK.
+- **Why 1.5 did not buzz on the tablet, and 1.6 does.** On the TB-8705X the
+  owner felt the keyboard's buzz but never the app's (6 Dec 2026). Android's
+  vibration log (`adb shell dumpsys vibrator`) showed the difference: the
+  keyboard (Gboard) and the Lenovo home screen send Android's own key click
+  (`Prebaked{mEffectId=0}`, usage 13, touch feedback), which the device plays
+  as its motor needs; 1.5 sent plain 14 to 18 ms pulses (`OneShot`, usage 0),
+  too short for that motor to turn. So from 1.6 `haptic()` sends the same
+  click as the keyboard: `VibrationEffect.createPredefined` (click for a key
+  or tile, heavy click for Next, double click for a dead key) with touch
+  feedback attributes. Android 8 and 9 have no preset clicks and get 30 to
+  45 ms pulses. If a device's buzz is ever in the log but not felt, compare
+  it with what that device's keyboard sends there.
+- **Clicks and the flash.** Where nothing can buzz (an iPhone), and on the
+  tablet while it is still on app 1.5, every key clicks
+  (`src/lib/keySound.ts`: a few milliseconds of tone made with Web Audio,
+  through the media volume, so the volume key sets it). In the touch look
+  every key pressed flashes dark (`.pos-pressed`, counter-signs.css), buzz or
+  not. Pad keys click as the finger lands, Next gives two rising ticks, a
+  dead key a low double knock.
 
 ## The app updates itself
 
