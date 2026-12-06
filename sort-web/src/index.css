@@ -795,3 +795,23 @@ button:focus-visible, .field:focus-visible, .btn:focus-visible { outline: 3px so
 .photo-viewer :focus-visible, .shoot :focus-visible, .full :focus-visible { outline-color: #fff; }
 .ask :focus-visible { outline-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .btn:active:not(:disabled) { transform: none; } }
+
+/* Merging one customer written two ways (Ledger.jsx). Blue is "do this". */
+.btn.must { background: var(--must); border-color: var(--must); color: #fff; box-shadow: none; }
+.lg-row.picking { justify-content: flex-start; }
+.lg-row.picking .lg-slot { margin-left: auto; }
+.lg-row.picked { background: color-mix(in srgb, var(--must) 12%, transparent); box-shadow: inset 4px 0 0 var(--must); }
+.lg-pick { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--ink); background: #fff; color: #fff; }
+.lg-row.picked .lg-pick, .lg-keep-row.on .lg-pick { background: var(--must); border-color: var(--must); }
+.lg-mergebar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 10px 14px 12px;
+  background: #fff; border-top: 2px solid var(--ink); }
+.lg-mergebar .hint { margin: 0; }
+.lg-mergebar .ask-acts { margin-top: 10px; }
+.lg-mergebar .btn { min-height: 52px; }
+.lg-keep { display: grid; gap: 8px; margin-top: 14px; }
+.lg-keep-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px;
+  border: 2px solid var(--line); background: #fff; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.lg-keep-row.on { border-color: var(--must); box-shadow: inset 4px 0 0 var(--must); }
+.lg-keep-row .lg-slot { margin-left: auto; }
+.lg-move { margin: 12px 0 0; font-size: 18px; line-height: 1.45; }

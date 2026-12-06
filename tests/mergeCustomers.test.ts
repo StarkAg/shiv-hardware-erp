@@ -1,0 +1,89 @@
+/// <reference types="vite/client" />
+/**
+ * Two customers the shop says are one, merged from the Bill Names Ledger
+ * (filing.mergeCustomers): "Pradeep Gupta Jee, Bazaar Tand" on one bookmark
+ * and "Pradeep Gupta Ji, Ramgarh" on another.
+ *
+ * The kept one keeps their name and bookmark, the other's slips move onto it,
+ * the other's bookmark comes free, and the books end up with one account.
+ */
+import { convexTest } from './trustedConvex'
+import { describe, expect, it } from 'vitest'
+import schema from '../convex/schema'
+import { api } from '../convex/_generated/api'
+
+const modules = import.meta.glob('../convex/**/*.ts')
+
+async function shop() {
+  const t = convexTest(schema, modules)
+  await t.run(async (ctx) => {
+    const debtors = await ctx.db.insert('groups', { name: 'Sundry Debtors', nature: 'asset', normalSide: 'Dr', sort: 0 })
+    const income = await ctx.db.insert('groups', { name: 'Sales Accounts', nature: 'income', normalSide: 'Cr', sort: 1 })
+    const led = { openingBalance: 0, openingSide: 'Dr' as const, openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 }
+    await ctx.db.insert('ledgers', { ...led, name: 'Sales', groupId: income, openingSide: 'Cr' as const })
+    await ctx.db.insert('voucherTypes', { name: 'Sale', abbr: 'SAL', sort: 0 })
+  })
+  return t
+}
+
+const shoot = (t: ReturnType<typeof convexTest>, at: number) =>
+  t.run(async (ctx) => {
+    const storageId = await ctx.storage.store(new Blob([`slip-${at}`], { type: 'image/jpeg' }))
+    return ctx.db.insert('inbox', { storageId, at })
+  })
+
+const ledgerNamed = (t: ReturnType<typeof convexTest>, name: string) =>
+  t.run(async (ctx) => (await ctx.db.query('ledgers').collect()).find((l) => l.name === name)?._id ?? null)
+
+describe('merging two customers on the Bill Names Ledger', () => {
+  it('puts every slip on the kept bookmark and leaves one account', async () => {
+    const t = await shop()
+    // Bazaar Tand is named first (S01), Ramgarh second (S02), Ramgarh twice.
+    await t.mutation(api.filing.nameIt, { inboxId: await shoot(t, 1000), partyName: 'Pradeep Gupta Jee, Bazaar Tand' })
+    await t.mutation(api.filing.nameIt, { inboxId: await shoot(t, 2000), partyName: 'Pradeep Gupta Ji, Ramgarh' })
+    await t.mutation(api.filing.nameIt, { inboxId: await shoot(t, 3000), partyName: 'Pradeep Gupta Ji, Ramgarh' })
+    const keep = (await ledgerNamed(t, 'Pradeep Gupta Jee, Bazaar Tand'))!
+    const gone = (await ledgerNamed(t, 'Pradeep Gupta Ji, Ramgarh'))!
+    const before = await t.query(api.filing.folders, {})
+    expect(before.map((r) => r.slotLabel).sort()).toEqual(['S01', 'S02'])
+
+    const res = await t.mutation(api.filing.mergeCustomers, { keep, absorb: [gone] })
+    expect(res).toMatchObject({ name: 'Pradeep Gupta Jee, Bazaar Tand', slotLabel: 'S01', freed: ['S02'] })
+
+    const after = await t.query(api.filing.folders, {})
+    expect(after.map((r) => [r.name, r.bills, r.slotLabel])).toEqual([['Pradeep Gupta Jee, Bazaar Tand', 3, 'S01']])
+    expect(await ledgerNamed(t, 'Pradeep Gupta Ji, Ramgarh')).toBeNull()
+    const vouchers = await t.run((ctx) => ctx.db.query('vouchers').collect())
+    expect(vouchers.every((v) => v.partyLedgerId === keep)).toBe(true)
+    const rows = await t.run((ctx) => ctx.db.query('filing').collect())
+    expect(rows.every((r) => r.partyLedgerId === keep && (r.slot === undefined || r.slot === 1))).toBe(true)
+
+    // The freed number goes to the next new customer.
+    const next = await t.mutation(api.filing.addCustomer, { name: 'Suresh Traders' })
+    expect(next.slotLabel).toBe('S02')
+  })
+
+  it('moves a bookmark held by name, and a tick, when the kept one has none', async () => {
+    const t = await shop()
+    await t.mutation(api.filing.addCustomer, { name: 'K S N Public School Binjhar' })
+    await t.mutation(api.filing.addCustomer, { name: 'M/s KSN Public School, Bingtar' })
+    const keep = (await ledgerNamed(t, 'K S N Public School Binjhar'))!
+    const gone = (await ledgerNamed(t, 'M/s KSN Public School, Bingtar'))!
+
+    const res = await t.mutation(api.filing.mergeCustomers, { keep, absorb: [gone] })
+    expect(res).toMatchObject({ slotLabel: 'S01', freed: ['S02'] })
+    const state = await t.run(async (ctx) => ({
+      holds: await ctx.db.query('filingHolds').collect(),
+      marks: await ctx.db.query('sortMarks').collect(),
+    }))
+    expect(state.holds.map((h) => [h.partyLedgerId, h.slot])).toEqual([[keep, 1]])
+    expect(state.marks.map((m) => m.partyLedgerId)).toEqual([keep])
+  })
+
+  it('refuses merging a customer into themselves', async () => {
+    const t = await shop()
+    await t.mutation(api.filing.addCustomer, { name: 'Raj Kumar' })
+    const keep = (await ledgerNamed(t, 'Raj Kumar'))!
+    await expect(t.mutation(api.filing.mergeCustomers, { keep, absorb: [keep] })).rejects.toThrow('second customer')
+  })
+})

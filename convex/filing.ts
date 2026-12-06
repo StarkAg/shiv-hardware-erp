@@ -7,6 +7,7 @@ import { record } from "./lib/history";
 import { requirePin } from "./lib/pin";
 import { properText } from "./lib/text";
 import { api } from "./_generated/api";
+import { mergeAccounts } from "./merge";
 
 /**
  * Where each piece of paper goes.
@@ -1278,6 +1279,70 @@ export const freeHold = mutation({
       entityId: partyLedgerId,
     });
     return { freed: true };
+  },
+});
+
+/**
+ * Customers the shop says are one (owner, 6 Dec 2026, of "Pradeep Gupta Jee,
+ * Bazaar Tand" on S77 and "Pradeep Gupta Ji, Ramgarh" on S117: "merge all
+ * these types"), made one from the Ledger screen.
+ *
+ * The kept customer keeps their name and bookmark. Every slip of the others
+ * still on the table or in the stack is moved onto that bookmark, so the
+ * place walk calls out the one number for all of them; the bookmarks they held
+ * come free, and the screen says which ones to empty onto the kept one. Then
+ * the accounts themselves are merged (merge.ts): bills, payments, opening
+ * balances and all, so the books have one customer too.
+ */
+export const mergeCustomers = mutation({
+  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")) },
+  handler: async (ctx, { keep, absorb }) => {
+    const kept = await ctx.db.get(keep);
+    if (!kept) throw new ConvexError("That customer is gone");
+    const gone: Doc<"ledgers">[] = [];
+    for (const id of new Set(absorb)) {
+      if (id === keep) continue;
+      const doc = await ctx.db.get(id);
+      if (!doc) throw new ConvexError("One of those customers is gone");
+      gone.push(doc);
+    }
+    if (!gone.length) throw new ConvexError("Pick a second customer to merge");
+
+    const held = await slotsHeld(ctx);
+    let target = held.get(String(keep)) ?? null;
+    const freed: number[] = [];
+    for (const g of gone) {
+      const from = held.get(String(g._id)) ?? null;
+      // A kept customer with no bookmark takes the first one going.
+      if (target === null) target = from;
+      else if (from !== null && from !== target) freed.push(from);
+      if (target === null) continue;
+      const rows = await ctx.db
+        .query("filing")
+        .withIndex("by_party", (q) => q.eq("partyLedgerId", g._id))
+        .collect();
+      for (const r of rows) {
+        if (r.stage !== "filed" && r.slot !== undefined && r.slot !== target) {
+          await ctx.db.patch(r._id, { slot: target });
+        }
+      }
+    }
+
+    // A folder only the absorbed one had is kept by the merge; two folders
+    // stay two pieces of paper, so the screen names the one to empty.
+    const folders = gone
+      .filter((g) => g.folder && kept.folder && JSON.stringify(g.folder) !== JSON.stringify(kept.folder))
+      .map((g) => `${g.folder!.cabinet}/${g.folder!.drawer}/${g.folder!.no}`);
+
+    await mergeAccounts(ctx, gone.map((g) => ({ keep: kept, gone: g })), false, " (Bill Names)");
+
+    return {
+      name: kept.name,
+      absorbed: gone.map((g) => g.name),
+      slotLabel: target === null ? null : slotLabel(target),
+      freed: [...new Set(freed)].sort((a, b) => a - b).map(slotLabel),
+      folders,
+    };
   },
 });
 
