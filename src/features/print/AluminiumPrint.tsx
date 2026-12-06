@@ -244,8 +244,10 @@ export function AluminiumPrint({ quote }: { quote: Quotation }) {
   return (
     <A4Page>
       <div
-        className="mx-auto pt-[46mm] text-black"
-        style={{ width: '160mm', fontFamily: '"Times New Roman", Times, serif' }}
+        className="pt-[46mm] text-black"
+        // Fixed 25mm sides, not mx-auto: the phone's shared JPG (html-to-image)
+        // sometimes lost the auto margin and drew the quote against the left edge.
+        style={{ width: '160mm', marginLeft: '25mm', marginRight: '25mm', fontFamily: '"Times New Roman", Times, serif' }}
       >
         <div className="mb-[1.5mm] flex items-center justify-between gap-[6mm]">
           <img src={headerImage} alt="" className="block" style={{ width: '83.4mm', height: '45mm' }} />
