@@ -300,7 +300,7 @@ function PaperFor({ day }: { day: string }) {
       party: v.party,
       amount,
       tag: place.tag,
-      item: v.firstItem ? `${v.firstItem.text}${v.firstItem.more > 0 ? ` +${v.firstItem.more}` : ''}` : undefined,
+      item: v.firstItem ? `${v.firstItem.text}${v.firstItem.more > 0 ? ` +${v.firstItem.more} (${v.firstItem.count} in all)` : ''}` : undefined,
     })
     byType.set(type, list)
 

@@ -456,6 +456,14 @@ export const dayBook = query({
           .filter(Boolean)
           .join(" · "),
         more: goods.length - 1,
+        // How many came in all, by unit: "7 Pc", or "6 Pc + 2 Sht" when mixed.
+        count: [...goods.reduce((m: Map<string, number>, g: any) => {
+          const u = String(g.unit ?? "").trim();
+          return m.set(u, (m.get(u) ?? 0) + (Number(g.qty) || 0));
+        }, new Map<string, number>())]
+          .filter(([, n]) => n > 0)
+          .map(([u, n]) => `${n} ${u}`.trim())
+          .join(" + "),
       };
     };
 

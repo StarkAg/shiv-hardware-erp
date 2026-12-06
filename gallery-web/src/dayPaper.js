@@ -64,7 +64,7 @@ export function sortDay(vouchers) {
     const paidOut = v.status === 'final' && v.amount != null ? v.amount - (v.discount ?? 0) : null
     const amount = paidOut === null ? null : place.minus ? -paidOut : paidOut
     const list = byType.get(place.type) ?? []
-    list.push({ party: v.party, partyId: v.partyLedgerId, amount, tag: place.tag })
+    list.push({ party: v.party, partyId: v.partyLedgerId, amount, tag: place.tag, count: v.firstItem?.count || '' })
     byType.set(place.type, list)
     const paidOn = PAID_ON[v.vchType]
     if (paidOn && v.status === 'final' && v.settled > 0) {
@@ -173,10 +173,10 @@ export async function drawDayPaper(vouchers, dayLabel) {
         g.fillText(r.tag, tx + 7, cy + 1)
         tx += tw + 10
       }
-      const amountText = r.amount === null ? '-' : money(r.amount)
+      const amountText = r.amount === null ? (r.count || '-') : money(r.amount)
       g.font = `500 26px ${FONT}`
       const aw = g.measureText(amountText).width
-      g.fillStyle = r.unpaid || r.amount === null ? '#b91c1c' : '#1c1917'
+      g.fillStyle = r.unpaid || (r.amount === null && !r.count) ? '#b91c1c' : '#1c1917'
       g.fillText(fit(r.party ?? '', lx + inner - aw - 24 - tx), tx, cy + 1)
       g.fillText(amountText, lx + inner - aw, cy + 1)
     })
@@ -216,8 +216,8 @@ export async function drawDayPaper(vouchers, dayLabel) {
     others.forEach((r, n) => {
       const cy = oy + 30 + n * LINE + LINE / 2
       g.font = `500 26px ${FONT}`
-      const a = r.amount === null ? '-' : money(r.amount)
-      g.fillStyle = r.amount === null ? '#b91c1c' : '#1c1917'
+      const a = r.amount === null ? (r.count || '-') : money(r.amount)
+      g.fillStyle = r.amount === null && !r.count ? '#b91c1c' : '#1c1917'
       g.fillText(fit(`${r.tag ? `${r.tag}  ` : ''}${r.party ?? ''}`, W - PAD * 2 - 260), PAD + 18, cy)
       g.fillText(a, W - PAD - 18 - g.measureText(a).width, cy)
     })

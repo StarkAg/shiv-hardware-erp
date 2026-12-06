@@ -93,7 +93,11 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    The register is the owner's own record of the day, so where a slip names only
    a person, the register line with the same amount names the account (owner,
    5 Dec 2026: slip 82 "Sri Tony Bhaiya", 9081 paid 5/12, is the register's
-   "9080 Haryana Sales, Rmg").
+   "9080 Haryana Sales, Rmg"). A running slip like that is not one purchase on
+   the day it was paid: each line is a purchase on its own day, and the day it
+   was paid is a payment (`cliBooks:toPayment`, then `cliBooks:post` per line).
+   Done 6 Dec 2026: BILL-1096 became the 5/12 payment of 9080 (1 let off),
+   purchases BILL-1135 to 1138 on 16/11, 19/11, 30/11 and 2/12.
    The register's date is the entry date: a bill or challan on today's register
    goes in today, even when the paper is dated a day earlier (owner, 5 Dec 2026:
    Krishna Shakti challan 1646, dated 4/12, on the 5/12 register, goes in on 5/12;
