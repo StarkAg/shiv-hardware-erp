@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.content.res.Resources
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.net.Uri
@@ -18,6 +19,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
+import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -34,6 +36,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -70,6 +73,27 @@ class MainActivity : Activity() {
         v?.takeIf { it.hasVibrator() }
     }
 
+    /** See Bridge.buzzInfo. */
+    @SuppressLint("DiscouragedApi")
+    private fun vibrationReport(): String {
+        val res = Resources.getSystem()
+        fun pattern(name: String): JSONArray {
+            val out = JSONArray()
+            val id = res.getIdentifier(name, "array", "android")
+            if (id != 0) try { res.getIntArray(id).forEach { out.put(it) } } catch (e: Exception) { /* not on this device */ }
+            return out
+        }
+        return JSONObject().apply {
+            put("sdk", Build.VERSION.SDK_INT)
+            put("motor", vibrator != null)
+            put("strength", vibrator?.hasAmplitudeControl() ?: false)
+            put("click", pattern("config_virtualKeyVibePattern"))
+            put("heavy", pattern("config_longPressVibePattern"))
+            put("double", pattern("config_doubleClickVibePattern"))
+            put("tick", pattern("config_clockTickVibePattern"))
+        }.toString()
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,6 +119,8 @@ class MainActivity : Activity() {
         }
         root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        // In the log for `adb logcat -s ShivCounter`: how this device's motor is driven.
+        Log.i("ShivCounter", "vibration ${vibrationReport()}")
 
         // Full screen, like a counter machine: the bars come back with a swipe from the edge.
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -328,6 +354,30 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) { /* the motor is busy or off: no buzz */ }
         }
+
+        /**
+         * One buzz of `ms` milliseconds (from 1.7), for the Counter's Vibration
+         * strength keys. The shop's tablet has no strength control in its
+         * motor, so a longer pulse is the only way to a harder buzz: its own
+         * click is one fixed short pulse (6 Dec 2026, owner: "harder and more
+         * stiff"). Kept between 10 and 150 ms, so a key never hums.
+         */
+        @JavascriptInterface
+        fun buzz(ms: Int) {
+            val v = vibrator ?: return
+            try {
+                v.vibrate(VibrationEffect.createOneShot(ms.coerceIn(10, 150).toLong(), VibrationEffect.DEFAULT_AMPLITUDE), TOUCH)
+            } catch (e: Exception) { /* the motor is busy or off: no buzz */ }
+        }
+
+        /**
+         * What this device's motor is told for each of Android's preset
+         * buzzes where its own driver has none: the on and off times, in ms,
+         * from Android's settings (`config_virtualKeyVibePattern` and the like),
+         * and whether it can set a strength. For finding what a device feels.
+         */
+        @JavascriptInterface
+        fun buzzInfo(): String = vibrationReport()
 
         /** Whether this phone or tablet can buzz at all. */
         @JavascriptInterface
