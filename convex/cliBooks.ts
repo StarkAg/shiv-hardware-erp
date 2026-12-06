@@ -7,6 +7,7 @@
  *
  *   npx convex run --prod cliBooks:post '{"kind":"purchase","party":"…","date":"YYYY-MM-DD","amount":0,"grn":["BILL-841"]}'
  *   npx convex run --prod cliBooks:removeDelivery '{"party":"…","ref":"BILL-31","why":"…"}'
+ *   npx convex run --prod cliBooks:setItems '{"bill":"1135","items":[{"description":"…","qty":700,"unit":"Rft","amount":3675}]}'
  *   npx convex run --prod cliBooks:setDiscount '{"bill":"1106","discount":166}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
  *
@@ -247,6 +248,49 @@ export const toPayment = internalMutation({
         total: cleared, moneyAmount: cleared, ...(off ? { discount: off } : {}),
       },
       attachments: bill.attachments ?? [], keepAsBill: true,
+    })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * The goods lines of a purchase posted as one amount, read off its slip
+ * (owner, 6 Dec 2026: "generate the purchases as per these", Haryana slip 82).
+ * The lines must come to the bill's total, so no balance moves. `photoFrom`
+ * puts another bill's photo on it too, when one slip covers several bills.
+ */
+export const setItems = internalMutation({
+  args: {
+    bill: v.string(),
+    items: v.array(v.object({ description: v.string(), qty: v.number(), unit: v.string(), amount: v.number() })),
+    photoFrom: v.optional(v.string()),
+    confirm: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { bill: number, items, photoFrom, confirm }) => {
+    const bills = await readBills(ctx)
+    const find = (n: string) => bills.find((b: any) => String(b?.number) === n.replace(/^BILL-/, ''))
+    const bill = find(number)
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    if (bill.kind !== 'purchase') throw new Error(`Bill ${number} is not a purchase.`)
+    if (!items.length) throw new Error('Give at least one line.')
+    for (const i of items) {
+      if (!i.description.trim() || !(i.qty > 0) || !(i.amount > 0)) throw new Error(`"${i.description}": each line needs a name, a quantity and an amount.`)
+    }
+    const sum = Math.round(items.reduce((t, i) => t + i.amount, 0) * 100) / 100
+    if (Math.abs(sum - Number(bill.total)) > 0.01) throw new Error(`The lines come to ${sum}, the bill is ${bill.total}.`)
+    const from = photoFrom ? find(photoFrom) : null
+    if (photoFrom && !from) throw new Error(`There is no bill ${photoFrom}.`)
+    const have = new Set((bill.attachments ?? []).map((a: any) => a.storageId))
+    const extra = (from?.attachments ?? []).filter((a: any) => !have.has(a.storageId)).map((a: any) => ({ ...a, kind: 'bill' }))
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName, date: String(bill.date).slice(0, 10), total: bill.total,
+      lines: items.map((i) => `${i.description} ${i.qty} ${i.unit} = ${i.amount}`), photosAdded: extra.length,
+    }
+    if (!confirm) return { dryRun: true, plan }
+    const attachments = [...(bill.attachments ?? []), ...extra]
+    const res = await postBillWith(ctx, {
+      bill: { ...bill, items: items.map((i, n) => ({ id: `${bill.id}-${n + 1}`, ...i, description: i.description.trim() })), attachments },
+      attachments, keepAsBill: true,
     })
     return { saved: true, plan, voucherId: res.voucherId }
   },
