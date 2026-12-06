@@ -1285,7 +1285,10 @@ export const freeHold = mutation({
 /**
  * Customers the shop says are one (owner, 6 Dec 2026, of "Pradeep Gupta Jee,
  * Bazaar Tand" on S77 and "Pradeep Gupta Ji, Ramgarh" on S117: "merge all
- * these types"), made one from the Ledger screen.
+ * these types"). Run by hand, not from a button (owner, same day: "not merge
+ * button, you do the merging"):
+ *
+ *   npx convex run filing:mergeCustomers '{"keep":"<id>","absorb":["<id>"],"dryRun":true}'
  *
  * The kept customer keeps their name and bookmark. Every slip of the others
  * still on the table or in the stack is moved onto that bookmark, so the
@@ -1294,9 +1297,9 @@ export const freeHold = mutation({
  * the accounts themselves are merged (merge.ts): bills, payments, opening
  * balances and all, so the books have one customer too.
  */
-export const mergeCustomers = mutation({
-  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")) },
-  handler: async (ctx, { keep, absorb }) => {
+export const mergeCustomers = internalMutation({
+  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")), dryRun: v.optional(v.boolean()) },
+  handler: async (ctx, { keep, absorb, dryRun }) => {
     const kept = await ctx.db.get(keep);
     if (!kept) throw new ConvexError("That customer is gone");
     const gone: Doc<"ledgers">[] = [];
@@ -1316,7 +1319,7 @@ export const mergeCustomers = mutation({
       // A kept customer with no bookmark takes the first one going.
       if (target === null) target = from;
       else if (from !== null && from !== target) freed.push(from);
-      if (target === null) continue;
+      if (target === null || dryRun) continue;
       const rows = await ctx.db
         .query("filing")
         .withIndex("by_party", (q) => q.eq("partyLedgerId", g._id))
@@ -1334,9 +1337,11 @@ export const mergeCustomers = mutation({
       .filter((g) => g.folder && kept.folder && JSON.stringify(g.folder) !== JSON.stringify(kept.folder))
       .map((g) => `${g.folder!.cabinet}/${g.folder!.drawer}/${g.folder!.no}`);
 
-    await mergeAccounts(ctx, gone.map((g) => ({ keep: kept, gone: g })), false, " (Bill Names)");
+    const merged = await mergeAccounts(ctx, gone.map((g) => ({ keep: kept, gone: g })), Boolean(dryRun), " (Bill Names)");
 
     return {
+      dryRun: Boolean(dryRun),
+      merged,
       name: kept.name,
       absorbed: gone.map((g) => g.name),
       slotLabel: target === null ? null : slotLabel(target),

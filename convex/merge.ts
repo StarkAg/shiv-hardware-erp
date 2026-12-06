@@ -25,8 +25,8 @@ import { record } from './lib/history'
  * Accounts on two sides of the books are refused: a customer and a supplier
  * of one name are two accounts on purpose. Run with dryRun first.
  *
- * The Bill Names app merges from its own screen (`filing.mergeCustomers`),
- * which first puts the absorbed customer's paper on the kept one's bookmark
+ * Customers on the Bill Names app are merged with `filing.mergeCustomers`
+ * (run from the CLI, there is no button: owner, 6 Dec 2026), which first puts the absorbed customer's paper on the kept one's bookmark
  * and then calls `mergeAccounts` here.
  */
 
@@ -136,11 +136,23 @@ export async function mergeAccounts(
       moved.filing++
       await write(() => ctx.db.patch(row._id, { partyLedgerId: keep._id }))
     }
-    for (const table of ['filingHolds', 'sortMarks'] as const) {
-      const theirs = await ctx.db.query(table).withIndex('by_party', (q) => q.eq('partyLedgerId', gone._id)).collect()
-      const ours = await ctx.db.query(table).withIndex('by_party', (q) => q.eq('partyLedgerId', keep._id)).first()
+    {
+      const theirs = await ctx.db.query('filingHolds').withIndex('by_party', (q) => q.eq('partyLedgerId', gone._id)).collect()
+      const ours = await ctx.db.query('filingHolds').withIndex('by_party', (q) => q.eq('partyLedgerId', keep._id)).first()
       for (const [i, row] of theirs.entries()) {
         await write(() => (ours || i > 0 ? ctx.db.delete(row._id) : ctx.db.patch(row._id, { partyLedgerId: keep._id })))
+      }
+    }
+    // A tick on either stays a tick on the merged customer (owner, 6 Dec
+    // 2026: "retain marked if merged"), at the later of the two times, so the
+    // one marked last is still the one shown as last.
+    {
+      const theirs = await ctx.db.query('sortMarks').withIndex('by_party', (q) => q.eq('partyLedgerId', gone._id)).collect()
+      const ours = await ctx.db.query('sortMarks').withIndex('by_party', (q) => q.eq('partyLedgerId', keep._id)).first()
+      const latest = Math.max(ours?.at ?? 0, ...theirs.map((m) => m.at))
+      for (const row of theirs) await write(() => ctx.db.delete(row._id))
+      if (theirs.length) {
+        await write(() => (ours ? ctx.db.patch(ours._id, { at: latest }) : ctx.db.insert('sortMarks', { partyLedgerId: keep._id, at: latest }).then(() => undefined)))
       }
     }
 

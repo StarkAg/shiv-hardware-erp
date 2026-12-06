@@ -6,10 +6,9 @@
  * count alone cannot settle "is this the last of his?" — so tapping a customer
  * opens every slip they have, oldest first, with the bookmark it is sitting on.
  *
- * Nearly read-only. It can take a bill back off a customer — because this
- * screen, with the photographs side by side under one name, is where a bill
- * filed to the wrong man is actually spotted — and merge one customer written
- * two ways, because a search here is where the two turn up side by side.
+ * Nearly read-only. The one thing it can do is take a bill back off a customer
+ * — because this screen, with the photographs side by side under one name, is
+ * where a bill filed to the wrong man is actually spotted.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
@@ -73,20 +72,6 @@ export default function Ledger() {
   const adding = false
   // The bookmark just given, shown large until Done.
   const [added, setAdded] = useState(null)
-
-  /**
-   * Merging one customer written two ways (owner, 6 Dec 2026: "Pradeep Gupta
-   * Jee, Bazaar Tand" on S77 and "Pradeep Gupta Ji, Ramgarh" on S117, "merge
-   * all these types"). Search finds both; Merge, tap the ones that are the
-   * same customer, say which name stays. The server moves the rest onto that
-   * name and its bookmark (filing.mergeCustomers), and the screen then says
-   * which bookmarks to empty onto it.
-   */
-  const mergeCustomers = useMutation(anyApi.filing.mergeCustomers)
-  const [picked, setPicked] = useState(null) // the rows ticked for merging, while choosing
-  const [keepId, setKeepId] = useState(null) // set while the "keep which name" sheet is open
-  const [merging, setMerging] = useState(false)
-  const [merged, setMerged] = useState(null) // the answer, shown large until Done
 
   const giveBack = async () => {
     if (!open) return
@@ -185,49 +170,13 @@ export default function Ledger() {
   // on screen); tapping the bookmark opens the customer's page.
   const tap = (r) => {
     if (r.pending) return
-    if (picked) return pick(r)
     send(anyApi.filing.mark, { partyLedgerId: r.partyLedgerId })
-  }
-
-  const isPicked = (r) => Boolean(picked?.some((p) => p.partyLedgerId === r.partyLedgerId))
-  const pick = (r) =>
-    setPicked((list) => (list.some((p) => p.partyLedgerId === r.partyLedgerId)
-      ? list.filter((p) => p.partyLedgerId !== r.partyLedgerId)
-      : [...list, r]))
-  const startMerge = () => {
-    setError('')
-    // Two found: those two are almost certainly what is being merged.
-    const real = shown.filter((r) => !r.pending)
-    setPicked(real.length === 2 ? real : [])
-  }
-  // The name that stays, unless changed: the one with the most bills, then the lower bookmark.
-  const chooseKeep = () => {
-    if (!picked || picked.length < 2) return
-    const best = [...picked].sort((a, b) => (b.bills ?? 0) - (a.bills ?? 0) || (a.slot ?? 1e9) - (b.slot ?? 1e9))[0]
-    setKeepId(best.partyLedgerId)
-  }
-  const doMerge = async () => {
-    if (!picked || !keepId || merging) return
-    setMerging(true)
-    setError('')
-    try {
-      const res = await mergeCustomers({
-        keep: keepId,
-        absorb: picked.filter((p) => p.partyLedgerId !== keepId).map((p) => p.partyLedgerId),
-      })
-      setKeepId(null)
-      setPicked(null)
-      setMerged(res)
-    } catch (e) {
-      setKeepId(null)
-      setError(`Not merged: ${String(e?.data ?? e?.message ?? e).split('\n')[0]}`)
-    } finally {
-      setMerging(false)
-    }
-  }
-  const mergeDone = () => {
-    setMerged(null)
+    // Straight back to an empty search for the next bill (owner, 6 Dec 2026:
+    // "after I mark a name send me directly to search again and clear it").
+    // Focused inside the tap, so the phone's keyboard comes up.
     setFind('')
+    searchBox.current?.focus()
+    searchBox.current?.scrollIntoView({ block: 'nearest' })
   }
   const resetTicks = () => {
     if (!ticks.size) return
@@ -469,21 +418,14 @@ export default function Ledger() {
         />
       </div>
 
-      {typed && !picked && shown.filter((r) => !r.pending).length >= 2 && (
-        <div className="lg-ticks">
-          <span>One customer written twice?</span>
-          <button className="linkbtn" onClick={startMerge}>Merge</button>
-        </div>
-      )}
-
-      {ticks.size > 0 && !typed && !picked && (
+      {ticks.size > 0 && !typed && (
         <div className="lg-ticks">
           <span>{ticks.size} ticked</span>
           <button className="linkbtn" onClick={resetTicks}>Reset ticks</button>
         </div>
       )}
 
-      {canAdd && !picked && (
+      {canAdd && (
         <button className="lg-addrow" disabled={adding} onClick={add}>
           <b>+</b>
           <span>
@@ -505,14 +447,10 @@ export default function Ledger() {
               key={r.partyLedgerId}
               role="button"
               tabIndex={0}
-              aria-pressed={picked ? isPicked(r) : undefined}
-              className={`lg-row${r.pending ? ' pending' : ''}${picked ? ' picking' : ''}${isPicked(r) ? ' picked' : ''}${!picked && ticks.has(String(r.partyLedgerId)) ? ' ticked' : ''}${!picked && lastTick === String(r.partyLedgerId) ? ' last' : ''}`}
+              className={`lg-row${r.pending ? ' pending' : ''}${ticks.has(String(r.partyLedgerId)) ? ' ticked' : ''}${lastTick === String(r.partyLedgerId) ? ' last' : ''}`}
               onClick={() => tap(r)}
               onKeyDown={(e) => { if (e.key === 'Enter') tap(r) }}
             >
-              {picked && !r.pending && (
-                <span className="lg-pick" aria-hidden="true">{isPicked(r) && <CheckIcon size={20} />}</span>
-              )}
               <span className="lg-row-name">
                 <b>{r.name}</b>
                 <span className="hint">
@@ -525,94 +463,19 @@ export default function Ledger() {
                   named, not from when the paper reaches the table. Written by
                   the server so this and the customer's own page cannot
                   disagree about how a number is spelt. */}
-              {!picked && ticks.has(String(r.partyLedgerId)) && <span className="lg-tick" aria-label="Ticked"><CheckIcon size={18} /></span>}
+              {ticks.has(String(r.partyLedgerId)) && <span className="lg-tick" aria-label="Ticked"><CheckIcon size={18} /></span>}
               {r.slotLabel && (
                 <button
                   className="lg-slot"
-                  aria-label={picked ? `Pick ${r.name}` : `Open ${r.name}`}
+                  aria-label={`Open ${r.name}`}
                   disabled={r.pending}
-                  onClick={(e) => { e.stopPropagation(); if (picked) pick(r); else setOpen(r.partyLedgerId) }}
+                  onClick={(e) => { e.stopPropagation(); setOpen(r.partyLedgerId) }}
                 >
                   {r.slotLabel}
                 </button>
               )}
             </div>
           ))}
-        </div>
-      )}
-
-      {picked && (
-        <div className="lg-mergebar">
-          <p className="hint">
-            {picked.length < 2 ? 'Tap the names that are one customer' : `${picked.length} picked`}
-          </p>
-          <div className="ask-acts">
-            <button className="btn ghost" onClick={() => setPicked(null)}>Cancel</button>
-            <button className="btn must" disabled={picked.length < 2} onClick={chooseKeep}>
-              Merge {picked.length >= 2 ? picked.length : ''}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {picked && keepId && (
-        <div className="full sheet" onClick={() => !merging && setKeepId(null)}>
-          <div className="ask" role="dialog" aria-label="Keep which name" onClick={(e) => e.stopPropagation()}>
-            <h3>Keep which name?</h3>
-            <p className="hint">
-              The others become this customer: their bills, payments and bookmark move to it, and
-              their names come out of the books.
-            </p>
-            <div className="lg-keep" role="radiogroup" aria-label="Name to keep">
-              {picked.map((r) => (
-                <button
-                  key={r.partyLedgerId}
-                  role="radio"
-                  aria-checked={keepId === r.partyLedgerId}
-                  className={`lg-keep-row${keepId === r.partyLedgerId ? ' on' : ''}`}
-                  disabled={merging}
-                  onClick={() => setKeepId(r.partyLedgerId)}
-                >
-                  <span className="lg-pick" aria-hidden="true">{keepId === r.partyLedgerId && <CheckIcon size={20} />}</span>
-                  <span className="lg-row-name">
-                    <b>{r.name}</b>
-                    <span className="hint">
-                      {r.noPaper ? 'no bills yet' : `${r.bills} ${r.bills === 1 ? 'bill' : 'bills'}`}
-                    </span>
-                  </span>
-                  {r.slotLabel && <span className="lg-slot">{r.slotLabel}</span>}
-                </button>
-              ))}
-            </div>
-            <div className="ask-acts">
-              <button className="btn ghost" disabled={merging} onClick={() => setKeepId(null)}>Back</button>
-              <button className="btn must" disabled={merging} onClick={() => void doMerge()}>
-                {merging ? 'Merging…' : 'Merge'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {merged && (
-        <div className="full sheet" onClick={mergeDone}>
-          <div className="ask lg-added" role="dialog" aria-label="Customers merged" onClick={(e) => e.stopPropagation()}>
-            <p className="hint">Merged into</p>
-            {merged.slotLabel && <div className="lg-added-slot">{merged.slotLabel}</div>}
-            <h3>{merged.name}</h3>
-            {merged.freed.length > 0 && (
-              <p className="lg-move">
-                Put the bills on <b>{merged.freed.join(', ')}</b> onto <b>{merged.slotLabel}</b>.
-                {merged.freed.length === 1 ? ' That bookmark is free now.' : ' Those bookmarks are free now.'}
-              </p>
-            )}
-            {merged.folders.length > 0 && (
-              <p className="lg-move">Empty folder <b>{merged.folders.join(', ')}</b> into this customer&apos;s folder.</p>
-            )}
-            <div className="ask-acts">
-              <button className="btn go" autoFocus onClick={mergeDone}>Done</button>
-            </div>
-          </div>
         </div>
       )}
 
