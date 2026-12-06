@@ -21,6 +21,17 @@ merges are also done by hand with the CLI and reported to the owner.
 4. The screen shows the kept bookmark large and says which bookmarks to empty
    onto it ("Put the bills on S99 onto S36"). Those numbers are free again.
 
+## Rename
+
+Owner, 6 Dec 2026: "give a rename button". Under the search, **Rename** sits
+beside **Merge**. When the search found one name it opens the form at once;
+otherwise tap the name to rename. The form has name, place and phone (ten
+digits), saved with `masters.updateLedger`, the panel's own rename: the new
+name goes everywhere the old one was written, and a name another account
+already has is refused (merge them instead). The phone box is how the
+customers with no number (215 of 372 that day) get one, so the phone search
+finds them. On a customer's own page the small link says Rename too.
+
 ## Doing a merge by hand
 
 1. Find candidates: dump `ledgers`, `groups`, `filing`, `filingHolds`,

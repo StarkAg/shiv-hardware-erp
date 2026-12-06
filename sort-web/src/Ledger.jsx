@@ -17,7 +17,7 @@ import { send, useAnswers, useCached, useOutbox } from './local.js'
 import { anyApi } from 'convex/server'
 import PhotoViewer from './PhotoViewer.jsx'
 import { clean } from './match.js'
-import { CheckIcon, MergeIcon, RevertIcon } from './icons.jsx'
+import { CheckIcon, EditIcon, MergeIcon, RevertIcon } from './icons.jsx'
 
 const money = (n) =>
   n === null || n === undefined ? null : `₹${Number(n).toLocaleString('en-IN')}`
@@ -80,6 +80,15 @@ export default function Ledger() {
   // written, and a name another account already has is refused.
   const updateLedger = useMutation(anyApi.masters.updateLedger)
   const [editing, setEditing] = useState(null) // { name, place } while the form is open
+  /**
+   * Rename from the list (owner, 6 Dec 2026: "give a rename button"): the
+   * Rename key beside Merge, then the name to change (straight to the form
+   * when the search found one). Name, place and phone in one form, so the
+   * numbers the search needs can be filled in while sorting.
+   */
+  const [renamePick, setRenamePick] = useState(false) // tap a name to rename it
+  const [renaming, setRenaming] = useState(null) // { id, name, place, phone } while the form is open
+  const [savingRename, setSavingRename] = useState(false)
   const [savingName, setSavingName] = useState(false)
   const searchBox = useRef(null)
   const doneBtn = useRef(null)
@@ -199,6 +208,7 @@ export default function Ledger() {
   const tap = (r) => {
     if (r.pending) return
     if (picked) return pick(r)
+    if (renamePick) return startRename(r)
     send(anyApi.filing.mark, { partyLedgerId: r.partyLedgerId })
     // Straight back to an empty search for the next bill (owner, 6 Dec 2026:
     // "after I mark a name send me directly to search again and clear it").
@@ -213,6 +223,37 @@ export default function Ledger() {
     setPicked((list) => (list.some((p) => p.partyLedgerId === r.partyLedgerId)
       ? list.filter((p) => p.partyLedgerId !== r.partyLedgerId)
       : [...list, r]))
+  const startRename = (r) => {
+    setRenamePick(false)
+    setError('')
+    setRenaming({ id: r.partyLedgerId, was: r.name, name: r.name, place: r.place ?? '', phone: r.phone ?? '' })
+  }
+  const renameKey = () => {
+    const real = shown.filter((r) => !r.pending)
+    if (real.length === 1) startRename(real[0])
+    else setRenamePick(true)
+  }
+  const saveRename = async () => {
+    if (!renaming || savingRename) return
+    const name = renaming.name.trim().replace(/\s+/g, ' ')
+    if (!name) return setError('A name is needed')
+    const phone = renaming.phone.trim()
+    if (phone && digits(phone).length < 10) return setError('A phone number has ten digits')
+    setSavingRename(true)
+    setError('')
+    try {
+      await updateLedger({ id: renaming.id, name, place: renaming.place.trim(), phone })
+      setRenaming(null)
+      setSaid('Saved')
+      setFind('')
+      searchBox.current?.focus()
+    } catch (e) {
+      setError(String(e?.data ?? e?.message ?? e).split('\n')[0])
+    } finally {
+      setSavingRename(false)
+    }
+  }
+
   const startMerge = () => {
     setError('')
     // Two found: those two are almost certainly what is being merged.
@@ -383,7 +424,7 @@ export default function Ledger() {
                 <>
                   <div className="lg-name">
                     <h2>{one.name}</h2>
-                    <button className="linkbtn" onClick={() => setEditing({ name: one.name, place: one.place ?? '' })}>Edit</button>
+                    <button className="linkbtn" onClick={() => setEditing({ name: one.name, place: one.place ?? '' })}>Rename</button>
                   </div>
                   {one.place && <p className="hint">{one.place}</p>}
                 </>
@@ -496,7 +537,7 @@ export default function Ledger() {
         </div>
       )}
 
-      {canAdd && !picked && (
+      {canAdd && !picked && !renamePick && (
         <button className="lg-addrow" disabled={adding} onClick={add}>
           <b>+</b>
           <span>
@@ -507,11 +548,19 @@ export default function Ledger() {
 
       {/* Two or more found: one key to make them one customer (owner, 6 Dec
           2026: "give some way to merge"), as big as Add so it is seen. */}
-      {typed && !picked && shown.filter((r) => !r.pending).length >= 2 && (
-        <button className="lg-addrow lg-mergerow" onClick={startMerge}>
-          <b><MergeIcon size={18} /></b>
-          <span>Same customer? Merge them</span>
-        </button>
+      {typed && !picked && !renamePick && shown.some((r) => !r.pending) && (
+        <div className="lg-keys">
+          <button className="lg-addrow lg-mergerow" onClick={renameKey}>
+            <b><EditIcon size={18} /></b>
+            <span>Rename</span>
+          </button>
+          {shown.filter((r) => !r.pending).length >= 2 && (
+            <button className="lg-addrow lg-mergerow" onClick={startMerge}>
+              <b><MergeIcon size={18} /></b>
+              <span>Merge</span>
+            </button>
+          )}
+        </div>
       )}
 
       {rows === undefined ? (
@@ -528,7 +577,7 @@ export default function Ledger() {
               role="button"
               tabIndex={0}
               aria-pressed={picked ? isPicked(r) : undefined}
-              className={`lg-row${r.pending ? ' pending' : ''}${picked ? ' picking' : ''}${isPicked(r) ? ' picked' : ''}${!picked && ticks.has(String(r.partyLedgerId)) ? ' ticked' : ''}${!picked && lastTick === String(r.partyLedgerId) ? ' last' : ''}`}
+              className={`lg-row${r.pending ? ' pending' : ''}${picked || renamePick ? ' picking' : ''}${isPicked(r) ? ' picked' : ''}${!picked && ticks.has(String(r.partyLedgerId)) ? ' ticked' : ''}${!picked && lastTick === String(r.partyLedgerId) ? ' last' : ''}`}
               onClick={() => tap(r)}
               onKeyDown={(e) => { if (e.key === 'Enter') tap(r) }}
             >
@@ -552,15 +601,75 @@ export default function Ledger() {
               {r.slotLabel && (
                 <button
                   className="lg-slot"
-                  aria-label={picked ? `Pick ${r.name}` : `Open ${r.name}`}
+                  aria-label={picked ? `Pick ${r.name}` : renamePick ? `Rename ${r.name}` : `Open ${r.name}`}
                   disabled={r.pending}
-                  onClick={(e) => { e.stopPropagation(); if (picked) pick(r); else setOpen(r.partyLedgerId) }}
+                  onClick={(e) => { e.stopPropagation(); if (picked) pick(r); else if (renamePick) startRename(r); else setOpen(r.partyLedgerId) }}
                 >
                   {r.slotLabel}
                 </button>
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {renamePick && (
+        <div className="lg-mergebar">
+          <p className="hint">Tap the name to rename</p>
+          <div className="ask-acts">
+            <button className="btn ghost" onClick={() => setRenamePick(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {renaming && (
+        <div className="full sheet" onClick={() => !savingRename && setRenaming(null)}>
+          <form
+            className="ask lg-rename"
+            role="dialog"
+            aria-label="Rename customer"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => { e.preventDefault(); void saveRename() }}
+          >
+            <h3>Rename</h3>
+            <p className="hint">{renaming.was}</p>
+            <label>
+              <span>Name</span>
+              <input
+                className="field"
+                autoFocus
+                value={renaming.name}
+                autoCapitalize="words"
+                onChange={(e) => setRenaming({ ...renaming, name: e.target.value })}
+              />
+            </label>
+            <label>
+              <span>Place</span>
+              <input
+                className="field"
+                value={renaming.place}
+                autoCapitalize="words"
+                onChange={(e) => setRenaming({ ...renaming, place: e.target.value })}
+              />
+            </label>
+            <label>
+              <span>Phone</span>
+              <input
+                className="field"
+                type="tel"
+                inputMode="tel"
+                value={renaming.phone}
+                onChange={(e) => setRenaming({ ...renaming, phone: e.target.value })}
+              />
+            </label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <div className="ask-acts">
+              <button type="button" className="btn ghost" disabled={savingRename} onClick={() => setRenaming(null)}>Cancel</button>
+              <button type="submit" className="btn must" disabled={savingRename || !renaming.name.trim()}>
+                {savingRename ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

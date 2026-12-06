@@ -58,3 +58,12 @@ export function MergeIcon({ size = 20 }) {
     </svg>
   )
 }
+
+/** A pencil: rename a customer. */
+export function EditIcon({ size = 20 }) {
+  return (
+    <svg {...box(size)} strokeWidth="2.4">
+      <path d="m15 4 5 5M4 20l5-1L20 8l-4-4L5 15z" />
+    </svg>
+  )
+}

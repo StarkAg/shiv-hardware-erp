@@ -816,3 +816,10 @@ button:focus-visible, .field:focus-visible, .btn:focus-visible { outline: 3px so
 .lg-keep-row .lg-slot { margin-left: auto; }
 .lg-move { margin: 12px 0 0; font-size: 18px; line-height: 1.45; }
 .lg-mergerow { margin-top: 8px; }
+/* Rename and Merge side by side under the search (Ledger.jsx). */
+.lg-keys { display: flex; gap: 8px; margin: 8px 14px 4px; }
+.lg-keys .lg-addrow { flex: 1; width: auto; margin: 0; }
+.lg-rename label { display: grid; gap: 4px; margin-top: 12px; }
+.lg-rename label > span { font: 700 14px/1 var(--sign); text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.lg-rename .field { width: 100%; margin: 0; font-size: 18px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 0; }
+.lg-rename .error { margin: 10px 0 0; }
