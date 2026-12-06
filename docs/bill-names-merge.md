@@ -46,4 +46,27 @@ CLI, after looking at the candidates, and reported to the owner.
 
 ## Merged, 6 Dec 2026
 
-See the list at the end of this file (added after the merge ran).
+Kept (bookmark)  <=  absorbed (bookmark, now free):
+
+| Kept | Absorbed | Moved |
+|---|---|---|
+| Pradeep Gupta Jee, Bazaar Tand (S77) | Pradeep Gupta Ji, Ramgarh (S117) | 1 bill |
+| K S N Public School Binjhar (S65) | M/s KSN Public School, Bingtar (S12) | 4 bills |
+| Parmanand Singh Ji, RMG (S83) | Pramanand Singh Ji, RMG (S425) | nothing but the name |
+| Ajay Kumar Ji, Dunni Ghato (S129) | Ajay Kumar Ji, Duni Ghato (S426, ticked) | the tick |
+| Dileep Kumar Ji, Cantonment (S255) | Dilip Kumar Ji, Cantonment (S411) | nothing but the name |
+
+No ledger entries or opening balances were on any absorbed account. A copy
+of every record involved, taken just before, is on this PC in
+`Documents\shiv-backups\bill-names-merge-2026-12-06.json`.
+
+The first run left Parmanand Singh holding S425 by name as well as S83; the
+merge now gives such a number back, and `filing:dropStaleHolds` cleared it.
+
+Not merged, same name but very likely different people (different places,
+mostly different phones): Ajay Kumar Ji (Chotki Dundi; Block), Sumit Kumar,
+Shailendra Singh, Roshan Kumar, Pappu Jee, Vikram Kumar, Mithlesh Kumar,
+Sandeep Kumar, Deepak Poddar, Pramod Singh, Anil Sharma, Suresh Rai, and
+"Rajesh Kumar Ji" (no place) beside "Rajesh Kumar Ji, Patratu Basti".
+Asked about, not merged: "Ram Kishor Yadav Ji" and "Ramkeshwar Yadav Ji",
+both Chotkakana, both on 8002381058.

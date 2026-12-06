@@ -1320,6 +1320,14 @@ export const mergeCustomers = internalMutation({
       if (target === null) target = from;
       else if (from !== null && from !== target) freed.push(from);
       if (target === null || dryRun) continue;
+      // A number held by name that is not the one kept goes back now; left
+      // on the merged customer it would come back when their packet is filed.
+      for (const h of await ctx.db
+        .query("filingHolds")
+        .withIndex("by_party", (q) => q.eq("partyLedgerId", g._id))
+        .collect()) {
+        if (h.slot !== target) await ctx.db.delete(h._id);
+      }
       const rows = await ctx.db
         .query("filing")
         .withIndex("by_party", (q) => q.eq("partyLedgerId", g._id))
@@ -1348,6 +1356,28 @@ export const mergeCustomers = internalMutation({
       freed: [...new Set(freed)].sort((a, b) => a - b).map(slotLabel),
       folders,
     };
+  },
+});
+
+/**
+ * Bookmarks held by name that are not the customer's bookmark any more: their
+ * paper is on another number. Only the first merges of 6 Dec 2026 left one
+ * (Parmanand Singh kept S83 and a hold on S425). Run with dryRun first.
+ */
+export const dropStaleHolds = internalMutation({
+  args: { dryRun: v.optional(v.boolean()) },
+  handler: async (ctx, { dryRun }) => {
+    const rows = await ctx.db.query("filing").collect();
+    const dropped: string[] = [];
+    for (const h of await ctx.db.query("filingHolds").collect()) {
+      const own = heldSlot(rows.filter((r) => r.partyLedgerId === h.partyLedgerId));
+      if (own === null || own === h.slot) continue;
+      const party = await ctx.db.get(h.partyLedgerId);
+      dropped.push(`${party?.name ?? h.partyLedgerId}: ${slotLabel(h.slot)} (on ${slotLabel(own)})`);
+      if (!dryRun) await ctx.db.delete(h._id);
+    }
+    if (!dryRun && dropped.length) await record(ctx, "filing.hold", `Stale bookmark holds given back: ${dropped.join("; ")}`, {});
+    return { dryRun: Boolean(dryRun), dropped };
   },
 });
 
