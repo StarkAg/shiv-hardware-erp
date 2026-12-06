@@ -97,13 +97,19 @@ keypad".
   feedback attributes. Android 8 and 9 have no preset clicks and get 30 to
   45 ms pulses. If a device's buzz is ever in the log but not felt, compare
   it with what that device's keyboard sends there.
-- **Harder.** Owner, 6 Dec 2026, once 1.6 buzzed: "make it harder and more
-  stiff". The website now asks the app for the heavy click (`"confirm"`) on
-  every key and tile (`APP_KIND`, src/lib/haptics.ts); a dead key keeps its
-  double click. No new APK. In the log that is `Prebaked{mEffectId=5}`. How
-  strong Android plays a preset click is set by the tablet itself (Settings,
-  touch vibration strength; `settings get system haptic_feedback_intensity`,
-  unset = medium), and an app cannot go past it.
+- **Only the plain click works on this tablet.** Owner, 6 Dec 2026, once 1.6
+  buzzed: "make it harder and more stiff". Every key was given the heavy click
+  (`Prebaked{mEffectId=5}` in the log), and the buzz was gone: "now the
+  vibration is gone". The tablet's motor plays only what its own driver
+  makes, which is the plain click (`mEffectId=0`). Any other effect (heavy click,
+  double click) Android draws as plain pulses, and those, like 1.5's pulses
+  and `cmd vibrator vibrate`, do not move it. So the website asks the app for
+  `"key"` (the plain click) on every key, tile and Next (`APP_KIND`,
+  src/lib/haptics.ts), and a dead key gets two clicks 90 ms apart. No new APK.
+  The one way left to make it harder is the tablet's own touch vibration
+  strength (`settings get system haptic_feedback_intensity`, unset = medium,
+  3 = high), which Android passes to the driver as the click's strength; the
+  keyboard's buzz follows it too. An app cannot go past it.
 - **Clicks and the flash.** Where nothing can buzz (an iPhone), and on the
   tablet while it is still on app 1.5, every key clicks
   (`src/lib/keySound.ts`: a few milliseconds of tone made with Web Audio,

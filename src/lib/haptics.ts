@@ -40,16 +40,20 @@ const BROWSER_MS: Record<HapticKind, number | number[]> = {
 }
 
 /**
- * What the app is asked for. Every key and tile gets the buzz app 1.6 plays
- * for "confirm", Android's heavy click: the plain click was felt, but the owner
- * wanted it "harder and more stiff" (6 Dec 2026). A dead key keeps its double.
+ * What the app is asked for: always "key", which app 1.6 plays as Android's
+ * plain key click. That is the one buzz the shop's tablet plays. Its motor
+ * makes the device's own click and nothing else: the heavy click ("confirm",
+ * tried 6 Dec 2026 when the owner wanted it "harder") and the double click
+ * ("reject") are drawn by Android as plain pulses, which it does not turn for,
+ * so they were not felt at all. A dead key gets two clicks instead.
  */
 const APP_KIND: Record<HapticKind, string> = {
-  key: 'confirm',
-  tap: 'confirm',
-  confirm: 'confirm',
-  reject: 'reject',
+  key: 'key',
+  tap: 'key',
+  confirm: 'key',
+  reject: 'key',
 }
+const SECOND_CLICK_MS = 90
 
 const bridge = () => (typeof window !== 'undefined' ? (window as unknown as { ShivCounterAndroid?: HapticBridge }).ShivCounterAndroid : undefined)
 
@@ -58,7 +62,11 @@ export function haptic(kind: HapticKind = 'tap') {
   try {
     if (android) {
       // An app older than 1.5 has no haptic(); its web view cannot buzz either.
-      if (typeof android.haptic === 'function') android.haptic(APP_KIND[kind])
+      if (typeof android.haptic === 'function') {
+        const buzz = android.haptic.bind(android)
+        buzz(APP_KIND[kind])
+        if (kind === 'reject') window.setTimeout(() => { try { buzz(APP_KIND[kind]) } catch { /* gone */ } }, SECOND_CLICK_MS)
+      }
       return
     }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(BROWSER_MS[kind])
