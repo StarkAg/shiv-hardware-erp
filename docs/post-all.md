@@ -156,6 +156,19 @@ have yet, posted as a receipt.
 - An order slip (Order No., advance, delivery date) is usually posted in parts:
   the advance on the order date, the sale and the receipt on delivery. Look for
   each part in the party's vouchers before posting any of it.
+- **A slip that pays two things at once** (6 Dec 2026): `postQueued` posts one
+  voucher per slip, so post the slip's own sale there (with `paid`), then the
+  other part as a receipt from the command line, dry run first:
+  `npx convex run --prod cliBooks:post '{"kind":"receipt","party":"…","date":"YYYY-MM-DD","amount":15000,"mode":"cash","refNo":"Order 828","notes":"… Photo on BILL-1132."}'`
+  Used for an order's advance missing from the books (Parmeshwar Rajwar, order
+  828, advance 15000 on 26/11) and a balance brought forward paid with a new
+  slip (Vinayka Tractors: B/F 18874 of BILL-1089). Its `possibleDuplicate` then
+  names the sale it pays, which is not a duplicate. `billLedger:postBill` from
+  the command line is refused (shop PIN), so use this.
+- **The same total is not the same order** (6 Dec 2026): Suresh Prasad's order
+  822 (29300, 25/11) matched BILL-865/866 (29300) by amount, but the photo on
+  BILL-865 is order 801 of 6/11, a separate order for the same goods. Compare
+  the order number and dates on the photo, not only the amount.
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
