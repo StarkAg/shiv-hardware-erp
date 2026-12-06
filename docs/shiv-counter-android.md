@@ -85,6 +85,17 @@ keypad".
   toggle on, `navigator.vibrate` does it. App 1.4 and older, an iPhone, and a
   tablet with no vibration motor stay silent. `ShivCounterAndroid.hasHaptics()`
   says whether the device can buzz at all.
+- **The tablet cannot buzz; it clicks and flashes.** The TB-8705X takes a
+  vibration and nothing moves (6 Dec 2026: the app's buzz is in Android's
+  vibration log, and even a three-second `cmd vibrator vibrate 3000` was not
+  felt; Android still reports a vibrator, so `hasHaptics()` cannot tell).
+  The owner: "give something else than vibration, but I need some feedback".
+  So on a tablet (`html.pos-tablet`), and on anything with no vibration at
+  all, every key clicks (`src/lib/keySound.ts`: a few milliseconds of tone
+  made with Web Audio, through the media volume, so the volume key sets it),
+  and in the touch look every key pressed flashes dark (`.pos-pressed`,
+  counter-signs.css). Pad keys click as the finger lands, Next gives two
+  rising ticks, a dead key a low double knock. Website only: no new APK.
 
 ## The app updates itself
 

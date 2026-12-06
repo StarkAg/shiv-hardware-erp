@@ -132,6 +132,9 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
 .pos-app .ui-toggle-knob { height: 1.75rem; width: 1.75rem; }
 .pos-app .ui-toggle[aria-checked="true"] .ui-toggle-knob { transform: translateX(2rem); }
 .pos-app .ui-toggle[aria-checked="false"] .ui-toggle-knob { transform: translateX(0.25rem); }
+/* A key pressed flashes dark for a moment (lib/haptics, .pos-pressed): the
+ * shop's tablet cannot buzz, so a press has to be seen (and heard, keySound). */
+.pos-app .pos-pressed { filter: brightness(0.72); transform: translateY(2px); transition: none; }
 /* Room under the page for the number pad (PosNumberPad), so the last box can come up above it. */
 .pos-pad-open main { padding-bottom: var(--pos-pad-h, 0px); }
 

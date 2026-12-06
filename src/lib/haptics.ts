@@ -17,7 +17,14 @@
  * A control says which with data-haptic="key|tap|confirm|reject", or
  * data-haptic="off" for none. Pad keys buzz as the finger lands (pointerdown),
  * everything else on the click, so a scroll that starts on a tile stays quiet.
+ *
+ * A screen that cannot buzz clicks instead (lib/keySound): the shop's tablet,
+ * whose motor does nothing (6 Dec 2026), and anything with no vibration at
+ * all, such as an iPhone. And every key pressed in the touch look flashes
+ * dark for a moment (.pos-pressed, counter-signs.css), so a press is seen as
+ * well as heard.
  */
+import { keySound, warmSound } from './keySound'
 
 export type HapticKind = 'key' | 'tap' | 'confirm' | 'reject'
 
@@ -48,30 +55,62 @@ export function haptic(kind: HapticKind = 'tap') {
 const KINDS = new Set<string>(['key', 'tap', 'confirm', 'reject'])
 
 /** What a touched element asks for, or null for nothing. */
-function kindOf(target: EventTarget | null): { kind: HapticKind; onDown: boolean } | null {
+function kindOf(target: EventTarget | null): { kind: HapticKind; onDown: boolean; el: HTMLElement } | null {
   const el = target instanceof Element ? target : null
   if (!el) return null
   const marked = el.closest<HTMLElement>('[data-haptic]')
   if (marked) {
     const kind = marked.dataset.haptic ?? ''
     if (kind === 'off' || !KINDS.has(kind)) return null
-    if ((marked as HTMLButtonElement).disabled) return { kind: 'reject', onDown: true }
-    return { kind: kind as HapticKind, onDown: kind === 'key' || kind === 'reject' || kind === 'confirm' }
+    if ((marked as HTMLButtonElement).disabled) return { kind: 'reject', onDown: true, el: marked }
+    return { kind: kind as HapticKind, onDown: kind === 'key' || kind === 'reject' || kind === 'confirm', el: marked }
   }
   const control = el.closest<HTMLElement>('a[href], button, [role="button"], summary, label, select, input[type=checkbox], input[type=radio]')
   if (!control || (control as HTMLButtonElement).disabled || control.closest('.a4-page, .print-root, .print-doc')) return null
-  return { kind: 'tap', onDown: false }
+  return { kind: 'tap', onDown: false, el: control }
 }
+
+/** Whether this device has any way to buzz. */
+function canBuzz() {
+  const android = bridge()
+  if (android) return typeof android.haptic === 'function'
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+}
+
+const PRESSED = 'pos-pressed'
+// Long enough to be seen on a quick tap.
+const FLASH_MS = 130
 
 /** Every control in the touch look buzzes when touched. Called once by startPosApp. */
 export function startHaptics() {
+  const clicks = document.documentElement.classList.contains('pos-tablet') || !canBuzz()
+  const feel = (kind: HapticKind) => {
+    haptic(kind)
+    if (clicks) keySound(kind)
+  }
+
+  let pressed: { el: HTMLElement; at: number } | null = null
+  const release = () => {
+    if (!pressed) return
+    const { el, at } = pressed
+    pressed = null
+    window.setTimeout(() => el.classList.remove(PRESSED), Math.max(0, FLASH_MS - (Date.now() - at)))
+  }
+
   document.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse') return
+    if (clicks) warmSound()
     const found = kindOf(event.target)
-    if (found?.onDown) haptic(found.kind)
+    if (!found) return
+    release()
+    found.el.classList.add(PRESSED)
+    pressed = { el: found.el, at: Date.now() }
+    if (found.onDown) feel(found.kind)
   }, true)
+  document.addEventListener('pointerup', release, true)
+  document.addEventListener('pointercancel', release, true)
   document.addEventListener('click', (event) => {
     const found = kindOf(event.target)
-    if (found && !found.onDown) haptic(found.kind)
+    if (found && !found.onDown) feel(found.kind)
   }, true)
 }
