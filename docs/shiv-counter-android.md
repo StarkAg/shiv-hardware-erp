@@ -60,6 +60,32 @@ the last box it lands on the screen's Print button. **Done** puts it away.
 The point key is off for counts and phone numbers. A box can opt out with
 `data-pos-pad="off"`.
 
+## The shop tablet (portrait) and haptics
+
+The counter tablet is a Lenovo Tab M8 (TB-8705X), held upright. Owner, 6 Dec
+2026: "build the Shiv Counter app fully optimized for this tablet size", and
+"haptic feedback in the app for the tablet, and while typing numbers in the
+keypad".
+
+- **Tablet layout.** A touch screen whose short side is 600 and up (`onTablet`,
+  `src/lib/posApp.ts`) gets `html.pos-tablet` in the touch look. PosHome then
+  shows the full sign, a bigger Bill key and blue keys, and the rest three
+  across. The number pad becomes a counter machine's: four across, with Back and
+  Done beside the figures and a tall Next, so its keys are bigger and the pad is
+  lower than a phone's. A phone keeps its own layout. To try it against
+  `npm run dev`: `counter.html?pos&tablet#/pos`.
+- **Upright either way up.** From 1.5 the app is `sensorPortrait`, so a tablet
+  in a stand can sit with its charging port at the top.
+- **Haptics** (`src/lib/haptics.ts`). Every key and tile buzzes. Pad keys buzz as
+  the finger lands; tiles and buttons buzz on the tap, so a scroll stays quiet.
+  A control can ask for a kind with `data-haptic="key|tap|confirm|reject"`, or
+  `off` for none. In the app the buzz is `ShivCounterAndroid.haptic(kind)`
+  (from 1.5, with the VIBRATE permission, which is granted at install). A web
+  view has no working `navigator.vibrate`. In a phone browser with the POS
+  toggle on, `navigator.vibrate` does it. App 1.4 and older, an iPhone, and a
+  tablet with no vibration motor stay silent. `ShivCounterAndroid.hasHaptics()`
+  says whether the device can buzz at all.
+
 ## The app updates itself
 
 Since version 1.1 (versionCode 2) the app keeps itself up to date

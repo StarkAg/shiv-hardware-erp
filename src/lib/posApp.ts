@@ -11,10 +11,14 @@
  * sharing and printing stay the Android app's.
  */
 
+import { startHaptics } from './haptics'
+
 type AndroidBridge = {
   share(filesJson: string): void
   print(title: string): void
   version(): string
+  /** From 1.5: the vibration motor (lib/haptics). */
+  haptic?(kind: string): void
 }
 
 declare global {
@@ -55,6 +59,17 @@ const posChoice = () => {
 export const onPhone = typeof window !== 'undefined' &&
   Boolean(window.matchMedia?.('(pointer: coarse)').matches) &&
   Math.min(window.screen.width, window.screen.height) < 600
+
+/**
+ * A tablet: a touch screen whose short side is 600 and up (the shop's Lenovo
+ * Tab M8, TB-8705X, held upright). In the touch look it gets the tablet
+ * layout (html.pos-tablet: counter-signs.css, PosHome, PosNumberPad): the
+ * full sign at the top, three tiles across, and a bigger number pad, made for
+ * the counter's portrait screen rather than a phone's stretched across it.
+ */
+export const onTablet = typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(pointer: coarse)').matches) &&
+  Math.min(window.screen.width, window.screen.height) >= 600
 
 const choice = posChoice()
 
@@ -111,6 +126,9 @@ async function shareBlobs(files: { name: string; type: string; blob: Blob }[]) {
 export function startPosApp() {
   if (!inPosApp) return
   document.documentElement.classList.add('pos-app')
+  if (onTablet || (import.meta.env.DEV && /[?&]tablet\b/.test(location.search))) document.documentElement.classList.add('pos-tablet')
+  // A buzz under every key and tile (lib/haptics).
+  startHaptics()
 
   // Turned on by the toggle: full screen from the first touch, since a browser
   // only fills the screen when a tap asks it to.

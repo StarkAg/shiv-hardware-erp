@@ -7,8 +7,12 @@ import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Message
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
@@ -41,7 +45,8 @@ import java.io.File
  *   - the camera and the gallery for photo boxes;
  *   - sharing a quotation picture to WhatsApp (`ShivCounterAndroid.share`);
  *   - printing a page through Android's own print screen (`.print`);
- *   - links to other apps (WhatsApp, the phone, UPI, the guarantee site) open those apps.
+ *   - links to other apps (WhatsApp, the phone, UPI, the guarantee site) open those apps;
+ *   - a buzz under each key and tile (`.haptic`, from 1.5).
  *
  * The website knows it is inside this app by "ShivCounterApp/" in its user agent,
  * and then switches on its touch look (src/lib/posApp.ts).
@@ -52,6 +57,17 @@ class MainActivity : Activity() {
     private val updater by lazy { Updater(this) }
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
+
+    /** The vibration motor, or null on a tablet that has none. */
+    private val vibrator: Vibrator? by lazy {
+        val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(VIBRATOR_SERVICE) as? Vibrator
+        }
+        v?.takeIf { it.hasVibrator() }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -274,6 +290,31 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun version(): String = BuildConfig.VERSION_NAME
+
+        /**
+         * A short buzz, as src/lib/haptics.ts asks: "key" (a number pad key),
+         * "tap" (a tile, a button), "confirm" (Next, Bill), "reject" (a key that
+         * does nothing). Plain one-shots rather than Android's preset ticks,
+         * which a tablet's small motor can make too faint to feel.
+         */
+        @JavascriptInterface
+        fun haptic(kind: String) {
+            val v = vibrator ?: return
+            val strong = v.hasAmplitudeControl()
+            fun shot(ms: Long, amplitude: Int) =
+                VibrationEffect.createOneShot(ms, if (strong) amplitude else VibrationEffect.DEFAULT_AMPLITUDE)
+            val effect = when (kind) {
+                "key" -> shot(18, 200)
+                "confirm" -> shot(32, 255)
+                "reject" -> VibrationEffect.createWaveform(longArrayOf(0, 22, 60, 22), -1)
+                else -> shot(14, 160)
+            }
+            try { v.vibrate(effect) } catch (e: Exception) { /* the motor is busy or off: no buzz */ }
+        }
+
+        /** Whether this phone or tablet can buzz at all. */
+        @JavascriptInterface
+        fun hasHaptics(): Boolean = vibrator != null
     }
 
     companion object {

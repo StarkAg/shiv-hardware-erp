@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowRight, ChevronDown, Delete } from 'lucide-react'
 import { enterFlowAdvance } from '../lib/enterFlow'
+import { haptic } from '../lib/haptics'
 
 /**
  * The Android app's number pad, in place of the phone's keyboard for every
@@ -265,7 +266,7 @@ export function PosNumberPad() {
     }
     fresh.current = false
     if (key === '.') {
-      if (!takesDot(box) || start.includes('.')) return
+      if (!takesDot(box) || start.includes('.')) { haptic('reject'); return }
       write(`${start || '0'}.`)
       return
     }
@@ -281,6 +282,57 @@ export function PosNumberPad() {
   const dot = takesDot(box)
   const label = labelOf(box)
 
+  // On the shop's tablet held upright (html.pos-tablet, lib/posApp) the pad is
+  // a counter machine's: four across, Back and Done beside the figures and a
+  // tall Next, so the keys are bigger and the pad lower than a phone's three
+  // across. Every key buzzes as the finger lands (lib/haptics, data-haptic).
+  const tablet = document.documentElement.classList.contains('pos-tablet')
+  const KEY_LOOK = { boxShadow: 'inset 0 -4px 0 #c9cfd5' }
+  const keyHeight = tablet ? 'min-h-[4.6rem]' : 'min-h-[3.6rem]'
+  const figure = (key: (typeof KEYS)[number], extra = '') => {
+    const off = key === '.' && !dot
+    return (
+      <button
+        key={key}
+        type="button"
+        tabIndex={-1}
+        disabled={off}
+        data-haptic="key"
+        onClick={() => press(key)}
+        aria-label={key === 'back' ? 'Delete one figure' : key}
+        style={KEY_LOOK}
+        className={`flex ${keyHeight} items-center justify-center bg-stone-100 font-[family-name:var(--sign)] ${tablet ? 'text-[2.6rem]' : 'text-3xl'} font-extrabold text-stone-900 active:translate-y-0.5 active:bg-stone-200 disabled:opacity-30 ${extra}`}
+      >
+        {key === 'back' ? <Delete size={tablet ? 38 : 30} strokeWidth={2.4} /> : key}
+      </button>
+    )
+  }
+  const done = (extra = '') => (
+    <button
+      key="done"
+      type="button"
+      tabIndex={-1}
+      data-haptic="key"
+      onClick={() => { padAt.current = 0; setBox(null); box.blur() }}
+      style={KEY_LOOK}
+      className={`flex ${keyHeight} items-center justify-center gap-1 bg-stone-100 font-[family-name:var(--sign)] ${tablet ? 'text-2xl' : 'text-xl'} font-bold uppercase text-stone-900 active:translate-y-0.5 active:bg-stone-200 ${extra}`}
+    >
+      <ChevronDown size={tablet ? 30 : 24} strokeWidth={2.6} /> Done
+    </button>
+  )
+  const next = (extra = '') => (
+    <button
+      key="next"
+      type="button"
+      tabIndex={-1}
+      data-haptic="confirm"
+      onClick={() => moveOn(box)}
+      className={`flex ${keyHeight} items-center justify-center gap-2 bg-shiv-green font-[family-name:var(--sign)] ${tablet ? 'text-3xl' : 'text-2xl'} font-extrabold uppercase text-white active:translate-y-0.5 ${extra}`}
+    >
+      Next <ArrowRight size={tablet ? 34 : 28} strokeWidth={2.6} />
+    </button>
+  )
+
   return (
     <div
       ref={pad}
@@ -289,46 +341,25 @@ export function PosNumberPad() {
       className="no-print fixed inset-x-0 bottom-0 z-[60] border-t-4 border-stone-900 bg-white pb-[env(safe-area-inset-bottom)]"
       style={{ touchAction: 'manipulation' }}
     >
-      <div className="flex items-baseline justify-between gap-3 px-3 pt-2">
-        <span className="truncate text-sm font-bold uppercase tracking-[0.14em] text-muted">{label}</span>
-        <span className="font-[family-name:var(--sign)] text-3xl font-extrabold tabular-nums text-stone-900">{shown || ' '}</span>
+      <div className={`flex items-baseline justify-between gap-3 ${tablet ? 'px-4 pt-3' : 'px-3 pt-2'}`}>
+        <span className={`truncate font-bold uppercase tracking-[0.14em] text-muted ${tablet ? 'text-base' : 'text-sm'}`}>{label}</span>
+        <span className={`font-[family-name:var(--sign)] font-extrabold tabular-nums text-stone-900 ${tablet ? 'text-5xl' : 'text-3xl'}`}>{shown || '\u00a0'}</span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 p-2">
-        {KEYS.map((key) => {
-          const off = key === '.' && !dot
-          return (
-            <button
-              key={key}
-              type="button"
-              tabIndex={-1}
-              disabled={off}
-              onClick={() => press(key)}
-              aria-label={key === 'back' ? 'Delete one figure' : key}
-              style={{ boxShadow: 'inset 0 -4px 0 #c9cfd5' }}
-              className="flex min-h-[3.6rem] items-center justify-center bg-stone-100 font-[family-name:var(--sign)] text-3xl font-extrabold text-stone-900 active:translate-y-0.5 disabled:opacity-30"
-            >
-              {key === 'back' ? <Delete size={30} strokeWidth={2.4} /> : key}
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => { padAt.current = 0; setBox(null); box.blur() }}
-          style={{ boxShadow: 'inset 0 -4px 0 #c9cfd5' }}
-          className="flex min-h-[3.6rem] items-center justify-center gap-1 bg-stone-100 font-[family-name:var(--sign)] text-xl font-bold uppercase text-stone-900 active:translate-y-0.5"
-        >
-          <ChevronDown size={24} strokeWidth={2.6} /> Done
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => moveOn(box)}
-          className="col-span-2 flex min-h-[3.6rem] items-center justify-center gap-2 bg-shiv-green font-[family-name:var(--sign)] text-2xl font-extrabold uppercase text-white active:translate-y-0.5"
-        >
-          Next <ArrowRight size={28} strokeWidth={2.6} />
-        </button>
-      </div>
+      {tablet ? (
+        // 7 8 9 Back / 4 5 6 Done / 1 2 3 Next / . 0 0 Next
+        <div className="grid grid-cols-4 gap-2 p-3">
+          {figure('7')}{figure('8')}{figure('9')}{figure('back')}
+          {figure('4')}{figure('5')}{figure('6')}{done()}
+          {figure('1')}{figure('2')}{figure('3')}{next('row-span-2')}
+          {figure('.')}{figure('0', 'col-span-2')}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-1.5 p-2">
+          {KEYS.map((key) => figure(key))}
+          {done()}
+          {next('col-span-2')}
+        </div>
+      )}
     </div>
   )
 }

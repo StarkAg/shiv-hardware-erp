@@ -17,6 +17,11 @@ import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
  * Turned on by the POS toggle (lib/posApp) rather than the Android app, the
  * header also has Full screen, while the screen is not filled, and Exit POS.
  * On a wide screen the tiles keep to the middle and run four and six across.
+ *
+ * On the shop's tablet held upright (html.pos-tablet, lib/posApp) the page is
+ * laid out for its tall screen: the full sign at the top, the Bill key and the
+ * three blue keys a size up, and the rest three across with bigger lettering,
+ * not a phone's two-across stretched over 8 inches.
  */
 
 const MAKE = ['/quote-options', '/guarantee/card', '/slip']
@@ -45,13 +50,45 @@ const KEY = 'flex min-h-14 items-center gap-2 border-2 border-stone-900 bg-white
 // The header's keys: 44px on a phone, the full key on a wide screen.
 const HEAD_KEY = `${KEY} max-sm:min-h-11 max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-base`
 
+/** Full screen (while the screen is not filled) and Exit POS, when POS came from the toggle. */
+function PosHeaderKeys({ full }: { full: boolean }) {
+  const canFill = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen)
+  return (
+    <div className="flex shrink-0 gap-2">
+      {canFill && !full && (
+        <button type="button" onClick={enterFullScreen} style={{ touchAction: 'manipulation' }} className={HEAD_KEY} aria-label="Full screen">
+          <Maximize size={20} strokeWidth={2.4} />
+          <span className="hidden sm:inline">Full screen</span>
+        </button>
+      )}
+      <button type="button" onClick={() => setPosMode(false)} style={{ touchAction: 'manipulation' }} className={HEAD_KEY}>
+        <LogOut size={20} strokeWidth={2.4} />
+        Exit POS
+      </button>
+    </div>
+  )
+}
+
 export function PosHome() {
   const full = useFullScreen()
-  const canFill = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen)
+  const tablet = typeof document !== 'undefined' && document.documentElement.classList.contains('pos-tablet')
   return (
     <div className="mobile-panel-screen flex flex-col overflow-y-auto bg-white">
       {/* Slim on a phone (owner, 5 Dec 2026): the name and Counter on one line,
           a small Exit POS; the wide screen keeps the big sign. */}
+      {tablet ? (
+        <header className="flex items-center justify-between gap-3 border-b-4 border-stone-900 px-5 pb-4 pt-5">
+          <div className="min-w-0">
+            <p className="whitespace-nowrap font-[family-name:var(--sign)] text-4xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
+              Shiv Hardware
+            </p>
+            <p className="mt-1.5 whitespace-nowrap font-[family-name:var(--sign)] text-xl font-bold uppercase leading-none tracking-[0.18em] text-muted">
+              Counter
+            </p>
+          </div>
+          {posByToggle && <PosHeaderKeys full={full} />}
+        </header>
+      ) : (
       <header className="flex items-center justify-between gap-2 border-b-4 border-stone-900 px-3 py-1.5 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-4">
         <div className="flex min-w-0 items-baseline gap-2 overflow-hidden sm:block">
           <p className="whitespace-nowrap font-[family-name:var(--sign)] text-xl font-extrabold uppercase leading-none tracking-wide text-stone-900 sm:text-3xl">
@@ -61,42 +98,31 @@ export function PosHome() {
             Counter
           </p>
         </div>
-        {posByToggle && (
-          <div className="flex shrink-0 gap-2">
-            {canFill && !full && (
-              <button type="button" onClick={enterFullScreen} style={{ touchAction: 'manipulation' }} className={HEAD_KEY} aria-label="Full screen">
-                <Maximize size={20} strokeWidth={2.4} />
-                <span className="hidden sm:inline">Full screen</span>
-              </button>
-            )}
-            <button type="button" onClick={() => setPosMode(false)} style={{ touchAction: 'manipulation' }} className={HEAD_KEY}>
-              <LogOut size={20} strokeWidth={2.4} />
-              Exit POS
-            </button>
-          </div>
-        )}
+        {posByToggle && <PosHeaderKeys full={full} />}
       </header>
+      )}
 
       <div className="mx-auto w-full max-w-6xl">
-      <div className="grid grid-cols-3 gap-2 p-3 md:gap-3">
+      <div className={`grid grid-cols-3 gap-2 md:gap-3 ${tablet ? 'gap-3 p-4' : 'p-3'}`}>
         {/* The sale bill: the PC's own bill form, saving to the same books (counter.tsx). */}
         <Link
           to="/bills?new=sale"
           style={{ touchAction: 'manipulation' }}
-          className="col-span-3 flex min-h-[7rem] md:min-h-[9rem] items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5"
+          data-haptic="confirm"
+          className={`col-span-3 flex items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[9.5rem]' : 'min-h-[7rem] md:min-h-[9rem]'}`}
         >
-          <ReceiptIndianRupee size={48} strokeWidth={2.4} />
-          <span className="font-[family-name:var(--sign)] text-4xl font-extrabold uppercase leading-none tracking-wide">Bill</span>
+          <ReceiptIndianRupee size={tablet ? 64 : 48} strokeWidth={2.4} />
+          <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-6xl' : 'text-4xl'}`}>Bill</span>
         </Link>
         {makeTiles.map((item) => (
           <Link
             key={item.to}
             to={item.to}
             style={{ touchAction: 'manipulation' }}
-            className="flex aspect-square flex-col items-center justify-center gap-2 bg-shiv-green md:aspect-auto md:min-h-[11rem] text-white active:translate-y-0.5"
+            className={`flex flex-col items-center justify-center bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[11rem] gap-3' : 'aspect-square gap-2 md:aspect-auto md:min-h-[11rem]'}`}
           >
-            <item.icon size={40} strokeWidth={2.4} />
-            <span className="font-[family-name:var(--sign)] text-xl font-extrabold uppercase leading-none tracking-wide">{item.label}</span>
+            <item.icon size={tablet ? 56 : 40} strokeWidth={2.4} />
+            <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-2xl' : 'text-xl'}`}>{item.label}</span>
           </Link>
         ))}
       </div>
@@ -105,21 +131,21 @@ export function PosHome() {
         const rest = area.items.filter((item) => !MAKE.includes(item.to))
         if (!rest.length) return null
         return (
-          <section key={area.label} className="px-3 pb-3">
-            <h2 className="border-b-2 border-stone-900 pb-1 text-sm font-bold uppercase tracking-[0.14em] text-muted">
+          <section key={area.label} className={tablet ? 'px-4 pb-4' : 'px-3 pb-3'}>
+            <h2 className={`border-b-2 border-stone-900 pb-1 font-bold uppercase tracking-[0.14em] text-muted ${tablet ? 'text-base' : 'text-sm'}`}>
               {area.label}
             </h2>
-            <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
+            <div className={`mt-2 grid gap-2 ${tablet ? 'grid-cols-3 gap-3' : 'grid-cols-2 md:grid-cols-4 xl:grid-cols-6'}`}>
               {rest.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   style={{ touchAction: 'manipulation', boxShadow: 'inset 0 -4px 0 #c9cfd5' }}
-                  className="relative flex min-h-[5.5rem] items-center gap-3 border-2 border-stone-900 bg-white px-3 text-stone-900 active:translate-y-0.5"
+                  className={`relative flex border-2 border-stone-900 bg-white text-stone-900 active:translate-y-0.5 ${tablet ? 'min-h-[7rem] flex-col items-start justify-between gap-2 p-3' : 'min-h-[5.5rem] items-center gap-3 px-3'}`}
                 >
-                  <item.icon size={28} strokeWidth={2.4} className="shrink-0" />
-                  <span className="flex-1 font-[family-name:var(--sign)] text-xl font-bold uppercase leading-tight">{item.label}</span>
-                  <Badge item={item} />
+                  <item.icon size={tablet ? 34 : 28} strokeWidth={2.4} className="shrink-0" />
+                  <span className={`font-[family-name:var(--sign)] font-bold uppercase leading-tight ${tablet ? 'text-[1.35rem]' : 'flex-1 text-xl'}`}>{item.label}</span>
+                  {tablet ? <span className="absolute right-2 top-2"><Badge item={item} /></span> : <Badge item={item} />}
                 </Link>
               ))}
             </div>
