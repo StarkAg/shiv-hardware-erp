@@ -99,6 +99,13 @@ anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check
    Krishna Shakti challan 1646, dated 4/12, on the 5/12 register, goes in on 5/12;
    "the register is like 80% right"). A bill already posted on the paper's date is
    moved with `cliBooks:setDate` (`docs/statement-fixes.md`).
+   **Follow the register, don't just note it** (owner, 6 Dec 2026: "I told
+   register should be right, follow that"). That same challan was written down
+   here on 5 Dec but left on 4/12 (BILL-1098), and the owner had to point at it on
+   the 4 Dec Day Paper. So when the books and the register disagree on a day,
+   party or amount, change the books to the register's, then report what was
+   changed. Hold back and ask only when the paper itself plainly proves the register
+   wrong (the roughly 20%), and say why.
    A running slip with several dated blocks and "Rcvd" at the foot is several
    purchases on their own days and one payment on the paid day; only the payment
    is today's (Haryana Sales slip 82, 5 Dec 2026).
