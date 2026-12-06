@@ -97,6 +97,13 @@ keypad".
   feedback attributes. Android 8 and 9 have no preset clicks and get 30 to
   45 ms pulses. If a device's buzz is ever in the log but not felt, compare
   it with what that device's keyboard sends there.
+- **Harder.** Owner, 6 Dec 2026, once 1.6 buzzed: "make it harder and more
+  stiff". The website now asks the app for the heavy click (`"confirm"`) on
+  every key and tile (`APP_KIND`, src/lib/haptics.ts); a dead key keeps its
+  double click. No new APK. In the log that is `Prebaked{mEffectId=5}`. How
+  strong Android plays a preset click is set by the tablet itself (Settings,
+  touch vibration strength; `settings get system haptic_feedback_intensity`,
+  unset = medium), and an app cannot go past it.
 - **Clicks and the flash.** Where nothing can buzz (an iPhone), and on the
   tablet while it is still on app 1.5, every key clicks
   (`src/lib/keySound.ts`: a few milliseconds of tone made with Web Audio,

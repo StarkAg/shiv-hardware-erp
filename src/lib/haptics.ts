@@ -39,6 +39,18 @@ const BROWSER_MS: Record<HapticKind, number | number[]> = {
   reject: [18, 50, 18],
 }
 
+/**
+ * What the app is asked for. Every key and tile gets the buzz app 1.6 plays
+ * for "confirm", Android's heavy click: the plain click was felt, but the owner
+ * wanted it "harder and more stiff" (6 Dec 2026). A dead key keeps its double.
+ */
+const APP_KIND: Record<HapticKind, string> = {
+  key: 'confirm',
+  tap: 'confirm',
+  confirm: 'confirm',
+  reject: 'reject',
+}
+
 const bridge = () => (typeof window !== 'undefined' ? (window as unknown as { ShivCounterAndroid?: HapticBridge }).ShivCounterAndroid : undefined)
 
 export function haptic(kind: HapticKind = 'tap') {
@@ -46,7 +58,7 @@ export function haptic(kind: HapticKind = 'tap') {
   try {
     if (android) {
       // An app older than 1.5 has no haptic(); its web view cannot buzz either.
-      if (typeof android.haptic === 'function') android.haptic(kind)
+      if (typeof android.haptic === 'function') android.haptic(APP_KIND[kind])
       return
     }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(BROWSER_MS[kind])
