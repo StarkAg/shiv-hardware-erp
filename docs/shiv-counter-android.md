@@ -106,10 +106,25 @@ keypad".
   and `cmd vibrator vibrate`, do not move it. So the website asks the app for
   `"key"` (the plain click) on every key, tile and Next (`APP_KIND`,
   src/lib/haptics.ts), and a dead key gets two clicks 90 ms apart. No new APK.
-  The one way left to make it harder is the tablet's own touch vibration
-  strength (`settings get system haptic_feedback_intensity`, unset = medium,
-  3 = high), which Android passes to the driver as the click's strength; the
-  keyboard's buzz follows it too. An app cannot go past it.
+- **What the tablet's motor is.** Its vibrator is Android's basic driver
+  (`lshal`: `android.hardware.vibrator@1.0`, `vibrator.default.so`), not
+  rooted, so its settings files cannot be read or changed. That driver has no
+  preset effects and no strength: Android plays its "click" as its own short
+  pulse pattern (`config_virtualKeyVibePattern`), and the motor only runs on or
+  off. The touch vibration strength was set to high
+  (`adb shell settings put system haptic_feedback_intensity 3`, owner's ask,
+  6 Dec 2026); Android then marks each click strong (`mEffectStrength=2` in
+  the log), but this driver has nothing to do with it.
+- **Vibration strength keys (app 1.7).** So the only way to a harder buzz
+  is a longer pulse. At the foot of the Counter's Home, **Vibration: Light,
+  Medium, Strong, Strongest** (`VibrationKeys`, PosHome.tsx): a tap buzzes
+  that level, so it is chosen by feel, and it is kept on that device
+  (localStorage `shiv-counter.buzz-level`). Light is Android's click; the
+  others are one pulse of the click's length times 1.5, 2 and 3, at most
+  150 ms (`ShivCounterAndroid.buzz(ms)`). The click's length comes from
+  `ShivCounterAndroid.buzzInfo()`, which reads Android's patterns; the app
+  also writes them to the log at start (`adb logcat -s ShivCounter`). The keys
+  show only in app 1.7 and up.
 - **Clicks and the flash.** Where nothing can buzz (an iPhone), and on the
   tablet while it is still on app 1.5, every key clicks
   (`src/lib/keySound.ts`: a few milliseconds of tone made with Web Audio,

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogOut, Maximize, ReceiptIndianRupee } from 'lucide-react'
+import { Check, LogOut, Maximize, ReceiptIndianRupee, Vibrate } from 'lucide-react'
 import { enterFullScreen, posByToggle, setPosMode } from '../../lib/posApp'
+import { BUZZ_LEVELS, buzzLevel, canChooseBuzz, setBuzzLevel, tryBuzz, type BuzzLevel } from '../../lib/haptics'
 import { ClaimsBadge } from '../guarantee/GuaranteeClaims'
 import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
 
@@ -152,7 +153,49 @@ export function PosHome() {
           </section>
         )
       })}
+      {canChooseBuzz() && <VibrationKeys tablet={tablet} />}
       </div>
     </div>
+  )
+}
+
+/**
+ * How hard the keys buzz, on this device (lib/haptics). A tap on a key buzzes
+ * it, so it is chosen by feel; the one chosen is green. Only in the Android
+ * app 1.7 and up, which can buzz for a chosen length.
+ */
+function VibrationKeys({ tablet }: { tablet: boolean }) {
+  const [level, setLevel] = useState<BuzzLevel>(buzzLevel)
+  const choose = (next: BuzzLevel) => {
+    setBuzzLevel(next)
+    setLevel(next)
+    tryBuzz(next)
+  }
+  return (
+    <section className={tablet ? 'px-4 pb-6' : 'px-3 pb-4'}>
+      <h2 className={`flex items-center gap-2 border-b-2 border-stone-900 pb-1 font-bold uppercase tracking-[0.14em] text-muted ${tablet ? 'text-base' : 'text-sm'}`}>
+        <Vibrate size={18} strokeWidth={2.4} />
+        Vibration
+      </h2>
+      <div className="mt-2 grid grid-cols-4 gap-2">
+        {BUZZ_LEVELS.map((l) => {
+          const on = l.id === level
+          return (
+            <button
+              key={l.id}
+              type="button"
+              data-haptic="off"
+              aria-pressed={on}
+              onClick={() => choose(l.id)}
+              style={{ touchAction: 'manipulation', ...(on ? { background: 'var(--safe)', borderColor: 'var(--safe)', color: '#fff' } : {}) }}
+              className={`flex items-center justify-center gap-1.5 border-2 border-stone-900 bg-white px-2 font-[family-name:var(--sign)] font-bold uppercase text-stone-900 active:translate-y-0.5 ${tablet ? 'min-h-[4.5rem] text-xl' : 'min-h-14 text-base'}`}
+            >
+              {on && <Check size={tablet ? 22 : 18} strokeWidth={3} />}
+              {l.label}
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }

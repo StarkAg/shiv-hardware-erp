@@ -29,7 +29,12 @@ import { keySound, warmSound } from './keySound'
 
 export type HapticKind = 'key' | 'tap' | 'confirm' | 'reject'
 
-type HapticBridge = { haptic?: (kind: string) => void; version?: () => string }
+type HapticBridge = {
+  haptic?: (kind: string) => void
+  version?: () => string
+  buzz?: (ms: number) => void
+  buzzInfo?: () => string
+}
 
 // The browser's own buzz, in milliseconds, where the app's is not there.
 const BROWSER_MS: Record<HapticKind, number | number[]> = {
@@ -57,15 +62,88 @@ const SECOND_CLICK_MS = 90
 
 const bridge = () => (typeof window !== 'undefined' ? (window as unknown as { ShivCounterAndroid?: HapticBridge }).ShivCounterAndroid : undefined)
 
+/**
+ * How hard every key buzzes, chosen on the Counter's Home (VibrationKeys),
+ * kept on the device. The shop's tablet has no strength in its motor, only
+ * how long it runs, so a harder buzz is a longer pulse (owner, 6 Dec 2026:
+ * "make it harder and more stiff"). Light is Android's own click; the others
+ * are a pulse of the click's length times 1.5, 2 and 3 (app 1.7, `buzz`).
+ */
+export type BuzzLevel = 'light' | 'medium' | 'strong' | 'strongest'
+export const BUZZ_LEVELS: { id: BuzzLevel; label: string; times: number }[] = [
+  { id: 'light', label: 'Light', times: 1 },
+  { id: 'medium', label: 'Medium', times: 1.5 },
+  { id: 'strong', label: 'Strong', times: 2 },
+  { id: 'strongest', label: 'Strongest', times: 3 },
+]
+const LEVEL_KEY = 'shiv-counter.buzz-level'
+// If the app cannot say how long the device's click is.
+const CLICK_MS = 30
+const MAX_MS = 150
+
+export function buzzLevel(): BuzzLevel {
+  try {
+    const saved = localStorage.getItem(LEVEL_KEY)
+    if (BUZZ_LEVELS.some((l) => l.id === saved)) return saved as BuzzLevel
+  } catch { /* no storage */ }
+  return 'light'
+}
+
+export function setBuzzLevel(level: BuzzLevel) {
+  try { localStorage.setItem(LEVEL_KEY, level) } catch { /* no storage */ }
+}
+
+/** Whether the app can buzz for a chosen length (1.7 and up). */
+export function canChooseBuzz() {
+  return typeof bridge()?.buzz === 'function'
+}
+
+let clickMs: number | null = null
+/** How long the device's own click runs: its longest pulse, from the app (buzzInfo). */
+function deviceClickMs() {
+  if (clickMs !== null) return clickMs
+  clickMs = CLICK_MS
+  try {
+    const info = JSON.parse(bridge()?.buzzInfo?.() ?? '{}') as { click?: number[] }
+    const timings = info.click ?? []
+    // One number is one pulse; more are off, on, off, on...
+    const on = timings.length === 1 ? timings : timings.filter((_, i) => i % 2 === 1)
+    const longest = Math.max(0, ...on)
+    if (longest > 0) clickMs = longest
+  } catch { /* an older app, or no report: the usual length */ }
+  return clickMs
+}
+
+/** The pulse for a level, in ms, or null for Android's own click. */
+export function buzzMs(level: BuzzLevel): number | null {
+  const times = BUZZ_LEVELS.find((l) => l.id === level)?.times ?? 1
+  if (times === 1) return null
+  return Math.min(MAX_MS, Math.round(deviceClickMs() * times))
+}
+
+/** One buzz at a level, as a key gets it. */
+function buzzAt(android: HapticBridge, level: BuzzLevel) {
+  const ms = canChooseBuzz() ? buzzMs(level) : null
+  if (ms !== null) android.buzz!(ms)
+  else android.haptic?.('key')
+}
+
+/** Feel a level: what the Vibration keys on Home do. */
+export function tryBuzz(level: BuzzLevel) {
+  const android = bridge()
+  if (android) try { buzzAt(android, level) } catch { /* no motor */ }
+}
+
 export function haptic(kind: HapticKind = 'tap') {
   const android = bridge()
   try {
     if (android) {
       // An app older than 1.5 has no haptic(); its web view cannot buzz either.
       if (typeof android.haptic === 'function') {
-        const buzz = android.haptic.bind(android)
-        buzz(APP_KIND[kind])
-        if (kind === 'reject') window.setTimeout(() => { try { buzz(APP_KIND[kind]) } catch { /* gone */ } }, SECOND_CLICK_MS)
+        const level = buzzLevel()
+        const once = () => (level === 'light' ? android.haptic!(APP_KIND[kind]) : buzzAt(android, level))
+        once()
+        if (kind === 'reject') window.setTimeout(() => { try { once() } catch { /* gone */ } }, SECOND_CLICK_MS + (buzzMs(level) ?? 0))
       }
       return
     }
