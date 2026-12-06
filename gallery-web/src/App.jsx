@@ -3,11 +3,13 @@
  * out as pictures, one day at a time. A tap opens the bill full screen, and a
  * swipe turns its pages, then on to the next bill of the same day.
  *
- * The day is the day the camera took the picture (the file's own time in
- * storage), not the date typed on the voucher: what is asked here is "what
- * did we shoot yesterday", and a bill dated the 1st that was shot on the 3rd
- * belongs to the 3rd. The days are read in this phone's own time, which in
- * the shop is India time.
+ * The day is the bill's own date, the date on the voucher (owner, 6 Dec
+ * 2026: "show today if only today bills are entered, otherwise show
+ * yesterday"): yesterday's slips photographed and entered this morning sit
+ * under Yesterday, with the Day Paper of the same day. A photo not filed on a
+ * voucher yet has no date of its own, so it goes by the day the camera took
+ * it. The days are read in this phone's own time, which in the shop is India
+ * time.
  *
  * A bill shot as several pages is one tile, with its page count on it: the
  * photos filed on one voucher are its pages (owner's ask, 4 Dec 2026). And
@@ -48,7 +50,7 @@ function savedShots() {
   try { return JSON.parse(localStorage.getItem(SAVED))?.shots ?? null } catch { return null }
 }
 function saveShots(shots, since) {
-  try { localStorage.setItem(SAVED, JSON.stringify({ shots: shots.filter((s) => s.at >= since) })) } catch { /* full: only a speed-up */ }
+  try { localStorage.setItem(SAVED, JSON.stringify({ shots: shots.filter((s) => dayOf(s) >= since) })) } catch { /* full: only a speed-up */ }
 }
 /** Purchase, payment and goods received (GRN), told apart by the voucher's label: PUR-0123, PAY-0045, GRN-0012. GRN added at the owner's ask, 4 Dec 2026; purchase returns (PRN, and GR, Goods Return, which is booked to Purchase Return) the same day. */
 const inFolder = (bill) => bill.labels.length > 0 && bill.labels.every((l) => /^(PUR|PAY|GRN|PRN|GR)-/.test(l))
@@ -57,6 +59,16 @@ const midnight = (ms) => {
   const d = new Date(ms)
   d.setHours(0, 0, 0, 0)
   return d.getTime()
+}
+
+/**
+ * The day a photo belongs to, as a local midnight: its voucher's date (kept as
+ * that date's UTC midnight), or, for one not filed yet, the day it was taken.
+ */
+const dayOf = (s) => {
+  if (s.date == null) return midnight(s.at)
+  const d = new Date(s.date)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime()
 }
 
 /** Today and the two days before, newest first, each as its local midnight. */
@@ -188,7 +200,7 @@ export default function App() {
   const byDay = useMemo(() => {
     const lists = days.map(() => [])
     for (const s of shots ?? []) {
-      const i = days.indexOf(midnight(s.at))
+      const i = days.indexOf(dayOf(s))
       if (i >= 0) lists[i].push(s)
     }
     return lists.map(toBills)
