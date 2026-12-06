@@ -1290,8 +1290,7 @@ export const freeHold = mutation({
 /**
  * Customers the shop says are one (owner, 6 Dec 2026, of "Pradeep Gupta Jee,
  * Bazaar Tand" on S77 and "Pradeep Gupta Ji, Ramgarh" on S117: "merge all
- * these types"). Run by hand, not from a button (owner, same day: "not merge
- * button, you do the merging"):
+ * these types"). From the Ledger's Merge (`merge`, below), or by hand:
  *
  *   npx convex run filing:mergeCustomers '{"keep":"<id>","absorb":["<id>"],"dryRun":true}'
  *
@@ -1302,9 +1301,11 @@ export const freeHold = mutation({
  * the accounts themselves are merged (merge.ts): bills, payments, opening
  * balances and all, so the books have one customer too.
  */
-export const mergeCustomers = internalMutation({
-  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")), dryRun: v.optional(v.boolean()) },
-  handler: async (ctx, { keep, absorb, dryRun }) => {
+async function mergeCustomersWith(
+  ctx: MutationCtx,
+  { keep, absorb, dryRun }: { keep: Id<"ledgers">; absorb: Id<"ledgers">[]; dryRun?: boolean },
+) {
+  {
     const kept = await ctx.db.get(keep);
     if (!kept) throw new ConvexError("That customer is gone");
     const gone: Doc<"ledgers">[] = [];
@@ -1361,7 +1362,22 @@ export const mergeCustomers = internalMutation({
       freed: [...new Set(freed)].sort((a, b) => a - b).map(slotLabel),
       folders,
     };
-  },
+  }
+}
+
+/** The same, by hand from the CLI, with a dry run first. */
+export const mergeCustomers = internalMutation({
+  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")), dryRun: v.optional(v.boolean()) },
+  handler: (ctx, args) => mergeCustomersWith(ctx, args),
+});
+
+/**
+ * From the Ledger screen's Merge (owner, 6 Dec 2026, with "Hardware Home RMG"
+ * on S99 beside "M/s Hardware Home" on S36: "give some way to merge").
+ */
+export const merge = mutation({
+  args: { keep: v.id("ledgers"), absorb: v.array(v.id("ledgers")) },
+  handler: (ctx, args) => mergeCustomersWith(ctx, { ...args, dryRun: false }),
 });
 
 /**

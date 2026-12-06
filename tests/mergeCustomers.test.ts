@@ -111,6 +111,18 @@ describe('merging two customers on the Bill Names Ledger', () => {
     expect((await t.mutation(internal.filing.dropStaleHolds, {})).dropped).toEqual([])
   })
 
+  it("merges from the Ledger screen too (filing.merge)", async () => {
+    const t = await shop()
+    await t.mutation(api.filing.nameIt, { inboxId: await shoot(t, 1000), partyName: "M/s Hardware Home" })
+    await t.mutation(api.filing.nameIt, { inboxId: await shoot(t, 2000), partyName: "Hardware Home RMG" })
+    const keep = (await ledgerNamed(t, "M/s Hardware Home"))!
+    const gone = (await ledgerNamed(t, "Hardware Home RMG"))!
+    const res = await t.mutation(api.filing.merge, { keep, absorb: [gone] })
+    expect(res).toMatchObject({ name: "M/s Hardware Home", slotLabel: "S01", freed: ["S02"] })
+    const after = await t.query(api.filing.folders, {})
+    expect(after.map((r) => [r.name, r.bills, r.slotLabel])).toEqual([["M/s Hardware Home", 2, "S01"]])
+  })
+
   it('refuses merging a customer into themselves', async () => {
     const t = await shop()
     await t.mutation(api.filing.addCustomer, { name: 'Raj Kumar' })

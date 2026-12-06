@@ -6,10 +6,22 @@ Public School Binjhar" (S65) beside "M/s KSN Public School, Bingtar" (S12):
 "merge all these types". Then: "not merge button, you do the merging, tell me
 what you merged", and "retain marked if merged".
 
-So there is no Merge button on the phone. Merges are done by hand with the
-CLI, after looking at the candidates, and reported to the owner.
+Later the same day, with "Hardware Home RMG" (S99) beside "M/s Hardware Home"
+(S36): "give some way to merge". So both: the Ledger has a Merge key, and
+merges are also done by hand with the CLI and reported to the owner.
 
-## Doing a merge
+## On the phone
+
+1. Ledger, search the name (or a phone number). When two or more come up,
+   **Same customer? Merge them** shows under the search box.
+2. Tap the ones that are one customer (when the search found exactly two,
+   both are already ticked). **Merge** at the foot.
+3. **Keep which name?** The one with the most bills is chosen; tap another to
+   keep that instead. **Merge** (`filing.merge`).
+4. The screen shows the kept bookmark large and says which bookmarks to empty
+   onto it ("Put the bills on S99 onto S36"). Those numbers are free again.
+
+## Doing a merge by hand
 
 1. Find candidates: dump `ledgers`, `groups`, `filing`, `filingHolds`,
    `sortMarks` with `npx convex data <table> --limit 8000 --format jsonl`, and

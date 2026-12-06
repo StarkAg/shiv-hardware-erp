@@ -48,3 +48,13 @@ export function CheckIcon({ size = 20 }) {
     </svg>
   )
 }
+
+/** Two lines running into one: merge one customer written two ways. */
+export function MergeIcon({ size = 20 }) {
+  return (
+    <svg {...box(size)} strokeWidth="2.4">
+      <path d="M6 4v5a5 5 0 0 0 5 5h7M6 20v-5a5 5 0 0 1 5-5" />
+      <path d="m15 11 3 3-3 3" />
+    </svg>
+  )
+}
