@@ -72,6 +72,22 @@ two ways, an entry with no place or only "RMG" beside one with the village
 
 Backup of round two: `Documents\shiv-backups\bill-names-merge-2026-12-06-round2.json`.
 
+Third round, same day ("same contact number also merge"): every account
+sharing a phone (`phone` or `phone2`, last ten digits). One pair of
+customers: M/s Ram Kishor Yadav Ji, Chotkakana (S294) kept, M/s Ramkeshwar
+Yadav Ji, Chotkakana (S291) absorbed, both on 8002381058; nothing but the
+name moved. Backup: `Documents\shiv-backups\bill-names-merge-2026-12-06-round3-phone.json`.
+The other shared numbers are rent and deposit accounts (Front Godown and
+Sangam Shoes deposit; Advo Pramod Singh, Shop, Back Down Godown), one account
+per premises on purpose, and are left apart.
+
+## Search by phone number
+
+The Ledger search takes a phone number as well as a name: four digits or
+more, spaces and +91 aside, matched anywhere in a customer's `phone` or
+`phone2` (`filing.folders` and `filing.parties` carry both). The number
+shows beside each match. A number is never offered as a new customer's name.
+
 No ledger entries or opening balances were on any absorbed account. A copy
 of every record involved, taken just before, is on this PC in
 `Documents\shiv-backups\bill-names-merge-2026-12-06.json`.
@@ -83,4 +99,4 @@ Not merged, same name but two different phones or two separate villages:
 Sumit Kumar, Shailendra Singh, Roshan Kumar, Pappu Jee, Vikram Kumar,
 Mithlesh Kumar, Sandeep Kumar, Deepak Poddar, Ajay Kumar (Dunni Ghato,
 Chotki Dundi, Block), Haresh/Harish Kumar. Ram Kishor Yadav Ji and
-Ramkeshwar Yadav Ji (Chotkakana, one phone): the owner said no.
+Ramkeshwar Yadav Ji: merged in the third round (one phone).

@@ -753,7 +753,8 @@ export const parties = query({
       .collect();
     return ledgers
       .filter((l) => l.active)
-      .map((l) => ({ _id: l._id, name: l.name, place: l.place ?? "" }))
+      // The phones too: the Ledger finds a customer by number (owner, 6 Dec 2026).
+      .map((l) => ({ _id: l._id, name: l.name, place: l.place ?? "", phone: l.phone ?? "", phone2: l.phone2 ?? "" }))
       .sort((a, b) => a.name.localeCompare(b.name));
   },
 });
@@ -1163,6 +1164,8 @@ export const folders = query({
       out.push({
         partyLedgerId,
         name: party.name,
+        phone: party.phone ?? "",
+        phone2: party.phone2 ?? "",
         folder: party.folder ?? null,
         bills: list.length,
         filed: list.filter((r) => r.stage === "filed").length,
@@ -1179,6 +1182,8 @@ export const folders = query({
       out.push({
         partyLedgerId,
         name: party.name,
+        phone: party.phone ?? "",
+        phone2: party.phone2 ?? "",
         folder: party.folder ?? null,
         bills: 0,
         filed: 0,

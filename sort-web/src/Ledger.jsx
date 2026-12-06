@@ -40,6 +40,19 @@ const matches = (name, q) => {
   return !sq || n.includes(sq) || words(q).every((w) => n.includes(w))
 }
 
+/**
+ * A number typed in the search finds the customer by their phone (owner, 6 Dec
+ * 2026: "allow to search via contact number"): four digits or more, spaces and
+ * +91 aside, anywhere in either of their numbers.
+ */
+const digits = (s) => String(s ?? '').replace(/\D/g, '')
+const isNumber = (q) => /^[\d\s+()-]+$/.test(q) && digits(q).length >= 4
+const byPhone = (r, q) => {
+  if (!isNumber(q)) return false
+  const d = digits(q).slice(-10)
+  return [r.phone, r.phone2].some((p) => digits(p).slice(-10).includes(d))
+}
+
 const WHERE = {
   named: 'in the stack',
   slotted: 'on the table',
@@ -202,18 +215,19 @@ export default function Ledger() {
     const onList = new Set(all.map((r) => r.partyLedgerId))
     const others = (parties ?? [])
       .filter((p) => !onList.has(p._id))
-      .map((p) => ({ partyLedgerId: p._id, name: p.name, folder: null, bills: 0, unpriced: 0, slotLabel: null, noPaper: true }))
+      .map((p) => ({ partyLedgerId: p._id, name: p.name, phone: p.phone, phone2: p.phone2, folder: null, bills: 0, unpriced: 0, slotLabel: null, noPaper: true }))
     const sq = squash(typed)
-    const rank = (r) => (squash(r.name) === sq ? 0 : squash(r.name).startsWith(sq) ? 1 : 2)
+    const rank = (r) => (squash(r.name) === sq ? 0 : squash(r.name).startsWith(sq) || byPhone(r, typed) ? 1 : 2)
     return [...all, ...others]
-      .filter((r) => matches(r.name, typed))
+      .filter((r) => (isNumber(typed) ? byPhone(r, typed) : matches(r.name, typed)))
       .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
   }, [listed, parties, typed])
 
   // The account this exact name already is (spacing and case aside), if any.
   const exact = typed ? shown.find((r) => squash(r.name) === squash(typed)) : null
   // Add is offered unless this exact name is already on the list with paper or a bookmark.
-  const canAdd = Boolean(typed) && (!exact || (exact.noPaper && !exact.slotLabel))
+  // A phone number is a search, never a new customer's name.
+  const canAdd = Boolean(typed) && !isNumber(typed) && (!exact || (exact.noPaper && !exact.slotLabel))
 
   /**
    * Instant: the number is worked out here (the lowest one nobody holds, the
@@ -402,8 +416,8 @@ export default function Ledger() {
         <input
           ref={searchBox}
           className="field search"
-          placeholder="Find or add a customer…"
-          aria-label="Find or add a customer"
+          placeholder="Name or phone number…"
+          aria-label="Find a customer by name or phone number, or add one"
           type="search"
           enterKeyHint="go"
           autoCapitalize="words"
@@ -457,6 +471,7 @@ export default function Ledger() {
                   {r.noPaper ? 'no bills yet' : `${r.bills} ${r.bills === 1 ? 'bill' : 'bills'}`}
                   {r.unpriced ? ` · ${r.unpriced} unpriced` : ''}
                   {r.folder ? ` · ${r.folder.cabinet}/${r.folder.drawer}/${r.folder.no}` : ''}
+                  {isNumber(typed) ? ` · ${[r.phone, r.phone2].filter(Boolean).join(', ')}` : ''}
                 </span>
               </span>
               {/* The bookmark they are holding — from the moment they were
