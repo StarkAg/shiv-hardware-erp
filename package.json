@@ -39,7 +39,8 @@
     "deploy:convex": "node scripts/autosave.mjs check && npx convex deploy --yes --typecheck enable",
     "deploy:counter": "bash scripts/deploy-counter.sh",
     "deploy": "node scripts/deploy.mjs",
-    "books": "node scripts/books.mjs"
+    "books": "node scripts/books.mjs",
+    "queue": "node scripts/queue.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",

@@ -1,0 +1,120 @@
+# Filing the voucher queue
+
+The waiting phone photos are filed with `npm run queue` (the commands are at the
+top of `scripts/queue.mjs`). What was learned filing them by hand, November 2026.
+
+## Before posting
+
+1. **Look for it in the books first.** Search the party, the phone and the amount.
+   A purchase is often already there in parts (bills 24 + 90 + 178 are one
+   invoice), in a supplier's opening balance, or as Goods Received. Then the photo
+   is attached and nothing is posted.
+2. **The sale may be there without its payment.** Post only the missing receipt.
+3. **Look for an existing customer** by phone, then close spelling, then place,
+   before opening an account. The same name in another place is another person
+   (Vikram Kumar of Nawadih Chainpur is not Vikram Kumar of Kaitha).
+4. **Look for the other copy of the slip.** A carbon or photocopy is often a later
+   photo. The payment modes are sometimes written only on the copy.
+5. **Add up the slip.** Use the last total after shortage, return and round-off.
+6. The AI's own reading is only a hint. It has had the wrong party and dates.
+
+## A purchase with no supplier name
+
+Find who it is from the books: the same item code or brand, the same size and
+rate on an earlier bill, then a payment of the same amount or day.
+
+| Seen on the slip | Supplier | How it was known |
+|---|---|---|
+| JS flush doors | Bharat Metal, RMG | Bill 642, the same door at about the same rate |
+| Frame 100 X 65 at 140 | Poornima Enterprises | Bill 557, and the payment slip of the same day |
+
+| JS F door, 81x38 at 2,010 | Bharat Metal, RMG | Same rate as the JS slip above; the owner agreed |
+| "Gattani" pad, Fevicol Marine | Balaji Hardware Store, Ramgarh | The owner said so; a Gattani list later matched Balaji's bills of 12 Oct, 26 Oct and 1 Nov |
+| "Gypshield / Gypcore" estimate, "Radhay Radhay" ledger, "Vijay Hardware Store" | Bijay Hardware, RMG | Bills 457 and 461 match, and the statement total then matches |
+| Sri Ram Trading, Rnc | SRT, Ratu, Ranchi | Same account; after credit note 366 the balance matches invoice 4911 |
+| Haryana Steel, Block | Haryana Sales, Ramgarh | Its 3,300 of 21 Sept is bill 170 |
+| "Pinex Decor" estimate pad, block capitals, no supplier name | Shree Shyam Traders, Ranchi | The owner knows their pad; the 2 Nov register agreed |
+| "New Haryana Steel Sales, Chatti" | Its own account, not Haryana Sales | Own running dues (760 + 1,560, paid 2,320); Haryana Steel, Block was paid 8,974 separately |
+| "Bheem (Mica A/c)" | Maa Vaishno Plywood, RNC | Bills 517, 519, 520, 521 match |
+| "Jai 24-25" printed ledger, bills numbered M26, M81, M73 | Arihant Trading, RNC | Arihant's bills carry M numbers (goods return M74); the owner thought so too (photo 1162, 4 Dec 2026). It ends 22 Jun 2026, before the books' opening balance of 22 Aug, so it is attached, not posted |
+
+A supplier's handwritten month note (Shri Murli Plywood "Grace", photo 1141) can
+list only that month's bills and payments, without the dues carried in. Its 77,771
+against the books' 98,379 was exactly the October bills 175, 178 and 182 (20,608).
+
+The shop's daily register page (photos 930, 955, 1024) lists goods in and payments on top,
+receipts and credit sales below: use it to check a day's slips, line by line,
+before saying they are done. A purchase is dated the day the register shows the
+goods in, not the date on the supplier's slip (the owner's rule, 27 November 2026).
+
+A slip on a brand pad with no supplier (Pinex roll, 2 Nov) is found from that
+day's register: the goods-in line with the same goods (there, Shree Shyam Traders).
+
+`npm run queue -- guess "<item>" --amount <rate>` does this search. It is a guess
+until the owner agrees; add what they agree to here. A supplier's printed pad
+(SkyDecor, Amulya) is a free pad and names nobody, but some suppliers always
+use the same one: Gattani is Balaji, Pinex is Shree Shyam Traders.
+
+## Customers known by more than one name
+
+`npm run queue -- who "Name, Place" --phone <phone>` searches all accounts by
+phone, sound of the name and place, with how that customer usually pays. Run it
+for every slip before saying "new", and add what the owner confirms below.
+
+| On the slip | Account |
+|---|---|
+| Luxmi Mahto, Dubhakhet | Laxmi Kumar Ji, Dubhakhet |
+| Vikram Kumar, Chainpur | Vikram Kumar Ji, Nawadih Chainpur (same phone) |
+| Rajesh Kumar, Patratu Basti | His own account, not Rajesh Barnwal's, though the phones are one digit apart |
+| Balkishor Mahto, Ormanjhi | Kalicharan Mahto Ji, Ormanji (same phone and advance; owner to confirm) |
+| SP Enterprises, Thana Chowk | SP Enterprises, RMG (same phone) |
+| Vinayka Tractors, Rmg | Vinayka Tractors, Ranchi Road |
+| "Tasou" Water Park, Ormanjhi | Tarang Water Park, Ormanjhi |
+| Lalan Singh (phone 7991183504), Ranchi Road or Ghato AIC | Lalan Singh Jee, Ranchi Road. One man: the 3 Aug receipt is written "Lalan Singh Ji (Ghato AIC), Ranchi Road" (Ghato AIC is his site), the 13 May slip carries the Ranchi Road phone, and his dues list (photo 773) adds 3,700 of 13 May to 36,240 of 20 May. The Ghato AIC ledger was emptied into Ranchi Road on 27 Nov 2026 |
+| Santosh Kr. Singh / Santosh Kumar, Purni Mandap (8340451943) | Santosh Singh Jee, Purni Mandap |
+| Taranath Saw / Sahu, Kujju | Taranath Sahu Ji, Ramgarh |
+| Sahil Raza, Ghutwa (any phone) | Sahil Raza Ji, Ghutwa |
+| Sidhi Vinayak Hardware, Rmg | Mainly a supplier that sometimes buys from us: one ledger for both. Our Peacock slip with O/A, listed under credit sales on the register = a sale to them; their own bill or goods-in on the register = a purchase |
+
+The order number slips (784 to 806) run: order date = advance, delivery date =
+sale, signed date = final payment.
+
+## Reading a slip
+
+- Mode not written means cash (the owner's rule, 26 November 2026). "Online" is
+  written when it was online.
+- The rubber-stamp number on the slip is its bookmark, kept as the ref. It can
+  hide a figure written under it.
+- O/A in a circle is on account. Q in a circle is a quotation.
+- No payment, no PAID stamp and not on that day's register page: almost always
+  a quotation (Rajesh Barnwal ₹55,279, Sanjay Mahto ₹9,276, Vikash Kedia
+  ₹40,276; 26 November 2026). Even with O/A, a slip the owner calls "not final
+  yet" is a quotation (Jaykaran Mistry ₹35,449). Propose quotation first.
+- A quotation with no date takes the day its photo was taken.
+- A crossed-out or struck figure is not the amount.
+
+## Posting
+
+- Advance, sale and receipt are separate entries on their own dates. The photo
+  goes on each.
+- A difference is a discount only if the slip or the owner says so. Else it stays due.
+- No prices: file it as pending (`--pending`). A purchase becomes Goods Received.
+- The advance has its own letterhead slip, often a later photo. It gives the true
+  date and mode, so look for it before posting the advance.
+- A discount on a supplier payment fails until the books have a "Discount
+  Received" account.
+- A return with no price waits in the queue.
+- No date on a sale: use its advance's date (the owner's rule). No dated advance:
+  use the first payment's date for the sale and the advance. Nothing dated at
+  all: look at the photos taken just before and after it (they are filed in
+  order); if both carry the same date, use it. Else ask.
+- The owner's priority: every photo in the right ledger. Ask only when the
+  ledger is unsure; other details go in the note for later checking.
+- Never file a duplicate. A slip already in the books with a photo stays in the
+  queue as a duplicate; one without a photo gets the photo attached.
+- Same phone on the slip as an account = that account, whatever place is written.
+- Save every pattern the owner teaches here at once, without being asked.
+- An order-slip total can be cut later: Suresh Prasad's 29,340 shows on the
+  register, but the paid copy took 40 off and he paid 29,300. The books follow
+  the final paid figure; the register shows the bill as first written.
+- Deleting a ledger needs the owner's ledger PIN: leave it for the owner.
