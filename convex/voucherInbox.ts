@@ -52,7 +52,89 @@ async function dropReadIfEmpty(ctx: MutationCtx, groupId: string) {
   if ((await groupRows(ctx, groupId)).length) return
   const read = await readRow(ctx, groupId)
   if (read) await ctx.db.delete(read._id)
+  const ask = await askRow(ctx, groupId)
+  if (ask) await ctx.db.delete(ask._id)
 }
+
+async function askRow(ctx: QueryCtx, groupId: string) {
+  return ctx.db.query('queueAsks').withIndex('by_group', (q) => q.eq('groupId', groupId)).unique()
+}
+
+/* ------------------------------------------------------------------ */
+/* Questions to the owner (the Scan app's Review screen)               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Claude asks the owner about a bill it could not post, from the command line
+ * (deploy key): `npm run queue -- ask <photo nos> --q "…" --why "…" --choices "a|b"`.
+ * Asking again replaces the question and clears any answer.
+ */
+export const ask = internalMutation({
+  args: {
+    groupId: v.string(),
+    question: v.string(),
+    why: v.optional(v.string()),
+    choices: v.optional(v.array(v.string())),
+    party: v.optional(v.string()),
+    amount: v.optional(v.string()),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, { groupId, question, why, choices = [], party, amount, note }) => {
+    if (!(await groupRows(ctx, groupId)).length) throw new Error('That bill is not in the voucher queue.')
+    if (!question.trim()) throw new Error('A question is needed.')
+    const fields = {
+      groupId, question: question.trim(), why: why?.trim() || undefined,
+      choices: choices.map((c) => c.trim()).filter(Boolean),
+      party: party?.trim() || undefined, amount: amount?.trim() || undefined, note: note?.trim() || undefined,
+      answer: undefined, answeredAt: undefined, at: Date.now(),
+    }
+    const old = await askRow(ctx, groupId)
+    if (old) await ctx.db.replace(old._id, fields)
+    else await ctx.db.insert('queueAsks', fields)
+    return groupId
+  },
+})
+
+/** Takes a question back (the bill was settled another way). */
+export const unask = internalMutation({
+  args: { groupId: v.string() },
+  handler: async (ctx, { groupId }) => {
+    const old = await askRow(ctx, groupId)
+    if (old) await ctx.db.delete(old._id)
+  },
+})
+
+/** The Review screen: every question still open, oldest bill first, with its photos. */
+export const asks = query({
+  args: {},
+  handler: async (ctx) => {
+    const out = []
+    for (const a of await ctx.db.query('queueAsks').collect()) {
+      const rows = await groupRows(ctx, a.groupId)
+      if (!rows.length) continue
+      const photos = await Promise.all(rows.map(async (r) => ({ queueNo: r.queueNo ?? null, url: await ctx.storage.getUrl(r.storageId) })))
+      out.push({
+        groupId: a.groupId, question: a.question, why: a.why ?? '', choices: a.choices,
+        party: a.party ?? '', amount: a.amount ?? '', note: a.note ?? '',
+        answer: a.answer ?? '', answeredAt: a.answeredAt ?? null, shotAt: rows[0].at,
+        photos: photos.filter((p) => p.url),
+      })
+    }
+    return out.sort((x, y) => x.shotAt - y.shotAt)
+  },
+})
+
+/** The owner's answer, sent from the Review screen; the queue watch reads it in queueReview. */
+export const answer = mutation({
+  args: { groupId: v.string(), answer: v.string() },
+  handler: async (ctx, { groupId, answer }) => {
+    const row = await askRow(ctx, groupId)
+    if (!row) throw new Error('That question has been taken back.')
+    const text = answer.trim().slice(0, 1000)
+    if (!text) throw new Error('Write or pick an answer first.')
+    await ctx.db.patch(row._id, { answer: text, answeredAt: Date.now() })
+  },
+})
 
 export const add = mutation({
   args: { storageId: v.id('_storage'), groupId: v.string() },
@@ -341,9 +423,14 @@ export const queueReview = internalQuery({
   handler: async (ctx) => {
     const rows = await ctx.db.query('voucherInbox').withIndex('by_at').order('asc').collect()
     const reads = new Map((await ctx.db.query('voucherReads').collect()).map((r) => [r.groupId, r]))
-    const groups = new Map<string, { groupId: string; queueNo?: number; shotAt: number; photos: string[]; read: unknown }>()
+    const asked = new Map((await ctx.db.query('queueAsks').collect()).map((a) => [a.groupId, a]))
+    const groups = new Map<string, { groupId: string; queueNo?: number; shotAt: number; photos: string[]; read: unknown; ask?: unknown }>()
     for (const row of rows) {
-      const g = groups.get(row.groupId) ?? { groupId: row.groupId, queueNo: row.queueNo, shotAt: row.at, photos: [] as string[], read: readOf(reads.get(row.groupId)) as unknown }
+      const a = asked.get(row.groupId)
+      const g = groups.get(row.groupId) ?? {
+        groupId: row.groupId, queueNo: row.queueNo, shotAt: row.at, photos: [] as string[], read: readOf(reads.get(row.groupId)) as unknown,
+        ...(a ? { ask: { question: a.question, answer: a.answer ?? null, answeredAt: a.answeredAt ?? null } } : {}),
+      }
       const url = await ctx.storage.getUrl(row.storageId)
       if (url) g.photos.push(url)
       groups.set(row.groupId, g)

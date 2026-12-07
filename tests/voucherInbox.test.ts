@@ -89,4 +89,22 @@ describe('voucher shooter queue', () => {
     expect((await t.query(api.voucherInbox.list, {})).map((row) => row.queueNo)).toEqual([2, 1])
     expect((await t.query(api.inbox.list, {}))[0].queueNo).toBe(3)
   })
+  it('asks the owner about a bill, keeps the answer, and drops the question once the bill is filed', async () => {
+    const t = convexTest(schema, modules)
+    const storageId = await t.run((ctx) => ctx.storage.store(new Blob(['bill'], { type: 'image/jpeg' })))
+    const id = await t.mutation(api.voucherInbox.add, { storageId, groupId: 'held' })
+    await t.mutation(internal.voucherInbox.ask, { groupId: 'held', question: '1,320 or 1,380?', choices: ['1,320', ' 1,380 ', ''], amount: '1,320' })
+
+    const [open] = await t.query(api.voucherInbox.asks, {})
+    expect([open.question, open.choices, open.answer, open.photos.length]).toEqual(['1,320 or 1,380?', ['1,320', '1,380'], '', 1])
+
+    await t.mutation(api.voucherInbox.answer, { groupId: 'held', answer: ' 1,380 ' })
+    expect((await t.query(api.voucherInbox.asks, {}))[0].answer).toBe('1,380')
+    expect((await t.query(internal.voucherInbox.queueReview, {}))[0].ask).toMatchObject({ answer: '1,380' })
+
+    await t.mutation(api.voucherInbox.claim, { id })
+    expect(await t.query(api.voucherInbox.asks, {})).toEqual([])
+    expect(await t.run((ctx) => ctx.db.query('queueAsks').collect())).toEqual([])
+    await expect(t.mutation(internal.voucherInbox.ask, { groupId: 'held', question: 'x' })).rejects.toThrow('not in the voucher queue')
+  })
 })

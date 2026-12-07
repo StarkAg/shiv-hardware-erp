@@ -47,6 +47,10 @@ copy of the tool there).
   shop Wi-Fi, with the PC off (a Capacitor counter app sending IPP). What was found
   and the plan: `docs/one-tap-phone-print.md`.
 - Which WhatsApp number sends what: `docs/whatsapp-numbers.md`.
+- A voucher-queue bill held for the owner's word gets its question on the Scan app's
+  Review screen (`npm run queue -- ask`); the owner answers there and the answers are
+  read with `npm run queue -- asks`. The review link is https://shivhardware-voucher.vercel.app
+  (Review key): `docs/queue-review.md`. There is no AI reading of the queue any more.
 - What each app is called, and why the PIN screen names were kept: `docs/app-names.md`.
 - The page to download the Android apps (shivhardware-counter.vercel.app/apk/): `docs/apk-page.md`.
 - When the owner says "post all": post every bill in the voucher queue into the books,

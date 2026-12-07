@@ -14,12 +14,16 @@ out as the browser link to the panel's Day Check page, first in the reply, never
 a claude.ai artifact or only a local file (owner, 8 Dec 2026: "you always have to
 release that review link", "give me the browser link, not the artifact"):
 https://shiv-panel.vercel.app/#/day-check (the panel uses hash routes: a link
-without `#/` is a Vercel 404).
+without `#/` is a Vercel 404). Since 8 Dec 2026 the held bills go on the **Scan
+app's Review screen** instead, bill on the left and question and answers on the
+right: https://shivhardware-voucher.vercel.app (the Review key). Every held bill
+gets its question there with `npm run queue -- ask`, and the owner's answers are
+read with `npm run queue -- asks` (`docs/queue-review.md`).
 
 **The stage after posting** (owner, 8 Dec 2026: "Always automatically give me the
 stage when the queue items are left after posting"). After any posting, list the
 queue again and end the report, unasked, with:
-`Queue stage: N slips left (M photos). Review: <the Day Check link>`, then one line
+`Queue stage: N slips left (M photos). Review: <the Review link>`, then one line
 per slip left (photo numbers, party, amount, why it is held). If nothing is left:
 "Queue stage: all posted, nothing left."
 

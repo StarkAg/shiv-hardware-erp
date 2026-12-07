@@ -20,6 +20,10 @@
  *   npm run queue -- post receipt 593 --party "Name, Place" --date 2026-11-19 --amount 26500 --off 570 --mode upi
  *   npm run queue -- attach 575 --to 24,90,178   photo onto posted bills
  *   npm run queue -- discard 584 586             gone for good
+ *   npm run queue -- ask 1244 --q "1,320 or 1,380?" --why "written over" --choices "1,320|1,380" --party "Name" --amount "1,320"
+ *                                                a question on the Scan app's Review screen
+ *   npm run queue -- asks                        open questions and the owner's answers
+ *   npm run queue -- unask 1244                  take a question back
  *
  * Kinds: sale, purchase, receipt, payment, advance, return, quotation.
  * --amount is the goods before --off (discount) and --round (round-up); on a
@@ -367,6 +371,39 @@ async function discard(numbers, opt) {
   console.log(`Deleted ${photos.length}. ${left.length} photos waiting.`)
 }
 
+/** The bill these photos belong to: all of them one bill, or nothing happens. */
+function groupOf(queue, numbers) {
+  const photos = pick(queue, numbers)
+  const groups = [...new Set(photos.map((p) => p.groupId))]
+  if (groups.length !== 1) throw new Error('Those photos are not one bill.')
+  return groups[0]
+}
+
+/** A question on the Scan app's Review screen (docs/queue-review.md). */
+async function ask(numbers, opt) {
+  if (!opt.q) throw new Error('--q "the question" is needed.')
+  const groupId = groupOf(await call('voucherInbox:list'), numbers)
+  const choices = opt.choices ? String(opt.choices).split('|').map((c) => c.trim()).filter(Boolean) : []
+  await call('voucherInbox:ask', { groupId, question: opt.q, why: opt.why, choices, party: opt.party, amount: opt.amount, note: opt.note })
+  console.log(`Asked on ${numbers.join('+')}: ${opt.q}${choices.length ? `  [${choices.join(' | ')}]` : ''}`)
+}
+
+async function unask(numbers) {
+  const groupId = groupOf(await call('voucherInbox:list'), numbers)
+  await call('voucherInbox:unask', { groupId })
+  console.log(`Question taken off ${numbers.join('+')}.`)
+}
+
+/** Every open question and the owner's answer, if given. */
+async function asks() {
+  const rows = await call('voucherInbox:asks')
+  for (const a of rows) {
+    const nos = a.photos.map((p) => p.queueNo).join('+')
+    console.log(`${nos.padEnd(12)} ${a.answer ? `ANSWERED ${taken(a.answeredAt)}: ${a.answer}` : 'waiting'}\n${''.padEnd(13)}Q: ${a.question}`)
+  }
+  console.log(`${rows.length} questions, ${rows.filter((a) => a.answer).length} answered`)
+}
+
 try {
   const { opt, words: [cmd, ...rest] } = parse(process.argv.slice(2))
   switch (cmd) {
@@ -379,6 +416,9 @@ try {
     case 'post': await post(rest[0], rest.slice(1), opt); break
     case 'attach': await attach(rest, opt); break
     case 'discard': await discard(rest, opt); break
+    case 'ask': await ask(rest, opt); break
+    case 'unask': await unask(rest); break
+    case 'asks': await asks(); break
     default: console.log('npm run queue -- list | show <photos> | find <words> | amount <n> | post <kind> <photos> --party --date --amount [...] | attach <photos> --to <bills> | discard <photos>\nChanges are a dry run until --yes. The options are at the top of scripts/queue.mjs.')
   }
 } catch (err) {

@@ -843,6 +843,26 @@ export default defineSchema({
   }).index("by_group", ["groupId"]),
 
   /**
+   * A bill in the voucher queue that Claude could not post without the owner's
+   * word: the question, why it is asked, answers to tap, and the owner's answer
+   * once given on the Scan app's Review screen (voucher-web, docs/queue-review.md).
+   * One row per bill (a groupId); gone when the bill leaves the queue.
+   */
+  queueAsks: defineTable({
+    groupId: v.string(),
+    question: v.string(),
+    why: v.optional(v.string()),
+    choices: v.array(v.string()),
+    /** Party and amount as Claude read them, shown over the photo. */
+    party: v.optional(v.string()),
+    amount: v.optional(v.string()),
+    note: v.optional(v.string()),
+    answer: v.optional(v.string()),
+    answeredAt: v.optional(v.number()),
+    at: v.number(),
+  }).index("by_group", ["groupId"]),
+
+  /**
    * The shop's own settings. One row, keyed "shop".
    *
    * What the seven colours mean is the shop's business, so this is where the

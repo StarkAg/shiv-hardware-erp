@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
+import Review from './Review.jsx'
 
 /**
  * A bill page made small before it leaves the phone, every figure still
@@ -227,6 +228,10 @@ export default function App() {
   const uploadUrl = useMutation(anyApi.files.generateUploadUrl)
   const addPhoto = useMutation(anyApi.voucherInbox.add)
   const discard = useMutation(anyApi.voucherInbox.discard)
+  // Claude's questions about bills it could not post (Review.jsx).
+  const asks = useQuery(anyApi.voucherInbox.asks, {})
+  const [reviewing, setReviewing] = useState(false)
+  const unanswered = (asks ?? []).filter((a) => !a.answer).length
   const video = useRef(null)
   const fileInput = useRef(null)
   const group = useRef(newGroup())
@@ -475,6 +480,11 @@ export default function App() {
         <header className="top">
           <span className="mark" aria-hidden="true">SH</span>
           <div className="top-copy"><h1>Scan</h1><small>Shiv Hardware</small></div>
+          {(asks ?? []).length > 0 && (
+            <button type="button" className={`review-key${unanswered ? '' : ' none'}`} onClick={() => setReviewing(true)}>
+              Review <b>{unanswered || (asks ?? []).length}</b>
+            </button>
+          )}
           <div className="top-side">
             <span className={`status${failed ? ' error' : pending ? ' busy' : ''}`} role="status" aria-live="polite">{failed ? `${failed} failed` : pending ? `${pending} sending` : 'Ready'}</span>
             <button
@@ -578,6 +588,7 @@ export default function App() {
         />
       )}
       {shot > 0 && <div key={shot} className="flash" aria-hidden="true" />}
+      {reviewing && <Review asks={asks} onClose={() => setReviewing(false)} />}
     </main>
   )
 }
