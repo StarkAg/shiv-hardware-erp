@@ -68,6 +68,12 @@ async function call(fn, args = {}) {
   return out.trim() ? JSON.parse(out) : null
 }
 
+/** An internal function (deploy key only): run as the deployment, with no device identity, which Convex refuses for these. */
+async function callInternal(fn, args = {}) {
+  const out = await convex(['run', fn, JSON.stringify(args)])
+  return out.trim() ? JSON.parse(out) : null
+}
+
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
 const round2 = (n) => Math.round(n * 100) / 100
 const fold = (s) => String(s ?? '').toLowerCase().replace(/^\s*m\s*\/?\s*s\.?\s+/, '').replace(/\b(jee|ji)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -82,7 +88,7 @@ function parse(argv) {
     if (!argv[i].startsWith('--')) { words.push(argv[i]); continue }
     const key = argv[i].slice(2)
     if (['yes', 'new', 'similar', 'keep', 'pending'].includes(key)) { opt[key] = true; continue }
-    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to'].includes(key)) throw new Error(`Unknown option --${key}`)
+    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to', 'q', 'why', 'choices'].includes(key)) throw new Error(`Unknown option --${key}`)
     if (argv[i + 1] === undefined) throw new Error(`--${key} needs a value`)
     opt[key] = argv[++i]
   }
@@ -384,13 +390,13 @@ async function ask(numbers, opt) {
   if (!opt.q) throw new Error('--q "the question" is needed.')
   const groupId = groupOf(await call('voucherInbox:list'), numbers)
   const choices = opt.choices ? String(opt.choices).split('|').map((c) => c.trim()).filter(Boolean) : []
-  await call('voucherInbox:ask', { groupId, question: opt.q, why: opt.why, choices, party: opt.party, amount: opt.amount, note: opt.note })
+  await callInternal('voucherInbox:ask', { groupId, question: opt.q, why: opt.why, choices, party: opt.party, amount: opt.amount, note: opt.note })
   console.log(`Asked on ${numbers.join('+')}: ${opt.q}${choices.length ? `  [${choices.join(' | ')}]` : ''}`)
 }
 
 async function unask(numbers) {
   const groupId = groupOf(await call('voucherInbox:list'), numbers)
-  await call('voucherInbox:unask', { groupId })
+  await callInternal('voucherInbox:unask', { groupId })
   console.log(`Question taken off ${numbers.join('+')}.`)
 }
 
