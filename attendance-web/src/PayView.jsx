@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { monthPay, ladderLine, lostLine, halves, bonusGiven } from './pay.js'
+import { monthPay, ladderLine, lostLine, halves, bonusByDays } from './pay.js'
 import { monthBook, monthEvents } from './payBook.js'
 import { RunChase } from './cricket/lazy.jsx'
 import { PaySheet, readPending } from './PaySheet.jsx'
@@ -54,7 +54,7 @@ function extrasFor({ name, rate, cursor, statusFor, todayKey }) {
     const status = statusFor(d, name)
     return { date: d, status, future: dateKey(d) > todayKey || (dateKey(d) === todayKey && !status) }
   })
-  const r = monthPay({ entries, rate, given: bonusGiven(name, y, m0) })
+  const r = monthPay({ entries, rate, byDays: bonusByDays(y, m0) })
   const lost = new Set(r.lostTuesdays.map((d) => d.getDate()))
   const tuesdayDays = entries.filter((e) => e.date.getDay() === 2).map((e) => ({
     day: e.date.getDate(),
@@ -72,7 +72,7 @@ function extrasLine(x, rate) {
       ? `Tuesday pay: ${halves(more)} more day${more === 1 ? '' : 's'} needed (${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays still open)`
       : `No Tuesday pay: ${halves(r.attended)} days, needed ${halves(r.need)}`
   }
-  const bonus = r.bonus ? ` · Bonus ${inr(r.bonus)}` : r.missed.length ? ' · No bonus' : ''
+  const bonus = r.bonus ? ` · Bonus ${inr(r.bonus)}` : r.bonusCut ? ' · No bonus' : ''
   return `Tuesdays ${r.tuesdaysPaid} of ${r.tuesdays} x ${inr(rate)} = ${inr(r.tueBonus)}${bonus}`
 }
 
@@ -324,9 +324,9 @@ function TuesdayNote({ name, rate, r, ahead, cricket }) {
   const top = r.steps[r.steps.length - 1].need
   const rungs = [
     { need: r.need, say: `Tuesday pay, ${inr(r.tuesdaysPaid * rate)} for ${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays`, on: r.unlocked },
-    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached && (!r.missed.length || r.given) })),
+    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached && !r.bonusCut })),
   ]
-  const lost = r.missed.length ? (r.given ? `${lostLine(r)}. ` : `${lostLine(r)}. No bonus. `) : ''
+  const lost = lostLine(r) ? `${lostLine(r)}.${r.bonusCut && r.lostTuesdays.length ? ' No bonus.' : ''} ` : ''
   return (
     <div className="paytue">
       <div className="mgttl">Tuesday pay and bonus, not in the sum above</div>
@@ -340,10 +340,10 @@ function TuesdayNote({ name, rate, r, ahead, cricket }) {
           </div>
         ))}
       </div>
-      <div className={`motmsg ${r.unlocked && !r.missed.length ? 'good' : ''}`}>
+      <div className={`motmsg ${r.unlocked && !r.bonusCut ? 'good' : ''}`}>
         {r.unlocked
           ? `${lost}Earned: ${inr(r.tueBonus + r.bonus)}${ahead ? ' so far, if every Monday and Wednesday left is a full day' : ''}. Not added by the register.`
-          : r.missed.length > 0
+          : r.lostTuesdays.length > 0 || r.bonusCut
             ? ladderLine(r)
             : ahead
               ? `${ladderLine(r)}, with every Monday and Wednesday a full day.`
@@ -367,10 +367,10 @@ function ToPay({ book, extra }) {
     : `Not earned yet: ${halves(r.attended)} of ${halves(r.need)} days`
   const reached = r.steps.filter((s) => s.reached).at(-1)
   const bonusSay = r.bonus
-    ? `${halves(r.attended)} days, the ${inr(r.bonus)} step${r.given ? ', given by the owner' : ''}`
-    : r.enough && r.missed.length && reached
+    ? `${halves(r.attended)} days, the ${inr(r.bonus)} step`
+    : r.enough && r.bonusCut && reached
       ? 'Lost: a Monday or Wednesday was not a full day'
-      : `Needs ${halves(r.steps[0].need)} days and every Monday and Wednesday`
+      : `Needs ${halves(r.steps[0].need)} days`
   return (
     <div className="paysum paytopay" aria-label="Everything to pay">
       <div className="mgttl">Everything to pay</div>

@@ -1,11 +1,11 @@
-import { monthPay, ladderFor, ladderLine, halves, bonusGiven, TUESDAY_SHARE, BONUS_STEPS } from './pay.js'
+import { monthPay, ladderFor, ladderLine, halves, bonusByDays, TUESDAY_SHARE, BONUS_STEPS } from './pay.js'
 
 /*
  * The Bonus tab: the attendance ladder (pay.js) for every phone, no PIN.
  *
  * Staff see the month's three steps in days, how far each of them has climbed,
  * and every Monday and Wednesday of the month, because one of those missed
- * loses the Tuesday beside it and the bonus. Nothing here shows a wage or a rate: only days and the fixed
+ * loses the Tuesday beside it (the bonus goes by days alone). Nothing here shows a wage or a rate: only days and the fixed
  * bonus amounts everybody is told. Rupees for Tuesday pay stay behind the PIN.
  */
 
@@ -28,7 +28,7 @@ export function BonusView({ cursor, setCursor, staff, statusFor, loading, todayK
       return { date: d, status, future: isAhead(d, status) }
     })
     const guards = entries.filter((e) => e.date.getDay() === 1 || e.date.getDay() === 3)
-    return { name, r: monthPay({ entries, given: bonusGiven(name, y, m0) }), guards }
+    return { name, r: monthPay({ entries, byDays: bonusByDays(y, m0) }), guards }
   })
   // The steps are the same for everyone while nobody has a closed day of their own.
   const ladder = ladderFor(rows[0]?.r.open ?? 0)
@@ -51,19 +51,19 @@ export function BonusView({ cursor, setCursor, staff, statusFor, loading, todayK
             {ladder.bonus.map((s, i) => (
               <div className="bnstep" key={s.amount}><b>{halves(s.need)} days</b><i>{Math.round(BONUS_STEPS[i].share * 100)}%</i><span>Tuesday pay + ₹{s.amount}</span></div>
             ))}
-            <p>And a full day on the Monday and Wednesday beside each Tuesday. Miss one and that Tuesday is not paid, and the month has no bonus.</p>
+            <p>And a full day on the Monday and Wednesday beside each Tuesday. Miss one and that Tuesday is not paid. The bonus goes by days alone.</p>
           </div>
 
           <div className="bnlist">
             {rows.map(({ name, r, guards }) => {
               const top = r.steps[r.steps.length - 1].need
-              const lost = r.missed.length > 0 && !r.given
+              const lost = r.bonusCut || r.lostTuesdays.length > 0
               const marks = [r.need, ...r.steps.map((s) => s.need)]
-              // Tuesday pay can survive a miss; the bonus steps cannot.
-              const earned = [r.unlocked, ...r.steps.map((s) => !lost && s.reached)]
+              // A miss costs a Tuesday, not the bonus steps (but it did before November 2026).
+              const earned = [r.unlocked, ...r.steps.map((s) => !r.bonusCut && s.reached)]
               const reached = earned.filter(Boolean).length
               return (
-                <div className="bnrow" key={name} data-state={lost ? 'lost' : reached ? 'on' : undefined}>
+                <div className="bnrow" key={name} data-state={r.bonusCut ? 'lost' : reached ? 'on' : lost ? 'lost' : undefined}>
                   <div className="bnhead">
                     <span className="pname">{name}</span>
                     <span className="bndays">{halves(r.attended)}<small> days</small></span>

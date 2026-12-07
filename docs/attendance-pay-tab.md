@@ -87,17 +87,13 @@ half day.
 
 - Tuesday pay is earned week by week (owner's word, 4 Nov 2026): each Tuesday
   needs a full day on the Monday before and the Wednesday after. A miss loses
-  that one Tuesday, and any miss in the month loses the bonus. The month's days
+  that one Tuesday and nothing else: the bonus goes by days alone (see the
+  last section; before November 2026 any miss also lost the bonus). The month's days
   above are still needed for any Tuesday pay. Only days inside the month are
   checked, so a Tuesday at the month's edge answers for the side it can see.
 - It stops at 85% on purpose: the owner wants about 22 days from each, not
   everyone every day.
 - The bonus, like Tuesday pay, is not in the register and stays out of the sum.
-- A bonus the owner gives despite a miss goes in `attendance-web/src/pay.js`:
-  `BONUS_GIVEN_ALL` (a month, for everyone) or `BONUS_GIVEN` (one worker). The miss is let go for the
-  bonus only: the steps reached still decide the amount, and a lost Tuesday
-  stays lost. Pay and Bonus say "given by the owner". First one: November 2026,
-  for everyone (owner, 5 Dec 2026).
 - The Bonus tab (no PIN, `attendance-web/src/Bonus.jsx`) shows the month's
   steps in days, then each worker's climb with a mark at each step, a line in
   days such as "Tuesday pay ✓ · 1 more day for ₹500" or "3rd Nov Tuesday lost",
@@ -123,3 +119,17 @@ written into the register:
   Tuesdays x the day's rate, with each Tuesday shown kept, lost or ahead), the
   bonus and why, and the total. An advance left is not cut from it; that stays
   the shop's call in Cashier.
+
+## The bonus goes by days alone (owner, 7 Dec 2026)
+
+Anand had 22 days and the app said "No bonus", because a Monday or Wednesday
+was not a full day. On 4 Dec the owner said that second rule does not exist
+for the bonus; on 5 Dec November's bonus was given to everyone despite a miss
+(`BONUS_GIVEN_ALL`, now gone); on 7 Dec the owner settled it: days alone.
+
+- A missed Monday or Wednesday costs only the Tuesday beside it. The bonus
+  steps (81% and 85% of open days) are paid on days alone.
+- From November 2026 (`BONUS_BY_DAYS_FROM` in `attendance-web/src/pay.js`).
+  Earlier months keep the old rule, because their bonus was paid under it, so
+  Pay does not show it as owed now. November comes out the same as the "given
+  to everyone" it replaced.
