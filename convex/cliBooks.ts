@@ -9,6 +9,7 @@
  *   npx convex run --prod cliBooks:removeDelivery '{"party":"…","ref":"BILL-31","why":"…"}'
  *   npx convex run --prod cliBooks:setItems '{"bill":"1135","items":[{"description":"…","qty":700,"unit":"Rft","amount":3675}]}'
  *   npx convex run --prod cliBooks:setDiscount '{"bill":"1106","discount":166}'
+ *   npx convex run --prod cliBooks:setNote '{"bill":"1166","notes":"…"}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
  *
  * How it is used: docs/statement-fixes.md.
@@ -201,6 +202,25 @@ export const setDate = internalMutation({
     if (!confirm) return { dryRun: true, plan }
     const notes = [String(bill.notes ?? '').trim(), `Dated ${from} on paper; entered ${date}: ${why.trim()}`].filter(Boolean).join(' ')
     const res = await postBillWith(ctx, { bill: { ...bill, date, notes }, attachments: bill.attachments ?? [], keepAsBill: true })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * A bill's note (its narration) put right, saved through the same path as
+ * Save, nothing else changed (owner, 8 Dec 2026: BILL-1166's note still said
+ * a 2,000 was not in the books after it was posted as BILL-1169).
+ */
+export const setNote = internalMutation({
+  args: { bill: v.string(), notes: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, notes, confirm }) => {
+    const text = notes.trim()
+    if (!text) throw new Error('Give the new note.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    const plan = { bill: `BILL-${bill.number}`, party: bill.customerName, from: String(bill.notes ?? ''), to: text }
+    if (!confirm) return { dryRun: true, plan }
+    const res = await postBillWith(ctx, { bill: { ...bill, notes: text }, attachments: bill.attachments ?? [], keepAsBill: true })
     return { saved: true, plan, voucherId: res.voucherId }
   },
 })

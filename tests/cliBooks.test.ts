@@ -102,6 +102,20 @@ describe('supplier account fixes from the command line', () => {
     expect(new Date(moved[0].date).toISOString().slice(0, 10)).toBe('2026-12-05')
   })
 
+  it("changes a posted bill's note and nothing else", async () => {
+    const t = convexTest(schema, modules)
+    const { party } = await books(t)
+    const out = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-04', amount: 700, notes: 'old note', confirm: true })
+    const number = String((out as any).number)
+    expect(await t.mutation(internal.cliBooks.setNote, { bill: number, notes: 'new note' })).toMatchObject({ dryRun: true, plan: { from: 'old note', to: 'new note' } })
+    await t.mutation(internal.cliBooks.setNote, { bill: number, notes: 'new note', confirm: true })
+    const vouchers = (await t.run(ctx => ctx.db.query('vouchers').collect())).filter(x => x.amount === 700)
+    expect(vouchers).toHaveLength(1)
+    expect(vouchers[0].narration).toBe('new note')
+    expect(new Date(vouchers[0].date).toISOString().slice(0, 10)).toBe('2026-12-04')
+    expect(await balance(t, party)).toBe(700)
+  })
+
   it('splits a paid running slip into purchases on their days and the payment', async () => {
     const t = convexTest(schema, modules)
     const { party } = await books(t)
