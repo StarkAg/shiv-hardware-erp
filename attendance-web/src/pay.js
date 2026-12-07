@@ -25,7 +25,8 @@
  * 4 Nov 2026): each Tuesday is paid only with a full day present on the Monday
  * before it and the Wednesday after it. This is what stops the holiday being
  * stretched into a long weekend from either side. A half day satisfies neither.
- * A miss costs that one Tuesday, and any miss in the month costs the bonus.
+ * A miss costs that one Tuesday and nothing else: the bonus goes by days
+ * alone (owner, 4 Dec 2026, "no second rule" for the bonus).
  * Only days inside the month are checked, so a Tuesday whose Monday or Wednesday
  * falls in the next or last month answers for the side it can see.
  *
@@ -70,12 +71,11 @@ export const halves = (n) => `${Math.floor(n)}${n % 1 ? '½' : ''}`;
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
 const dates = (ds) => `${ds.map((d) => ordinal(d.getDate())).join(', ')} ${MON[ds[0].getMonth()]}`;
 
-/** What a miss cost, e.g. "3rd Nov Tuesday lost". Empty for a clean month. */
+/** What a miss cost, e.g. "3rd Nov Tuesday lost". Empty when no Tuesday was lost. */
 export function lostLine(r) {
-  if (!r.missed.length) return '';
   const lost = r.lostTuesdays;
-  // A miss at the month's edge has no Tuesday here to lose, only the bonus.
-  return lost.length ? `${dates(lost)} ${lost.length === 1 ? 'Tuesday' : 'Tuesdays'} lost` : `No bonus: ${dates(r.missed)} not a full day`;
+  // A miss at the month's edge has no Tuesday here to lose, so it costs nothing.
+  return lost.length ? `${dates(lost)} ${lost.length === 1 ? 'Tuesday' : 'Tuesdays'} lost` : '';
 }
 
 /**
@@ -83,7 +83,6 @@ export function lostLine(r) {
  * no wage or rate in it, only the fixed bonus amounts everybody is told.
  */
 export function ladderLine(r) {
-  if (r.missed.length) return lostLine(r);
   const goals = [
     { need: r.need, say: 'Tuesday pay', reached: r.enough },
     ...r.steps.map((s) => ({ need: s.need, say: `₹${s.amount}`, reached: s.reached })),
@@ -96,6 +95,8 @@ export function ladderLine(r) {
   } else if (!parts.length) {
     parts.push(`Tuesday pay needs ${halves(r.need)} days`);
   }
+  const lost = lostLine(r);
+  if (lost) parts.push(lost);
   return parts.join(' · ');
 }
 
@@ -140,8 +141,9 @@ export function monthPay({ entries, rate = 0, advances = 0 }) {
   const tuesdaysPaid = tuesdays - lostTuesdays.length;
   const unlocked = enough && tuesdaysPaid > 0;
   const steps = ladder.bonus.map((s) => ({ ...s, reached: attended >= s.need }));
-  // Each step is Tuesday pay plus its bonus, and any missed Monday or Wednesday costs the bonus.
-  const bonus = enough && missed.length === 0 ? steps.reduce((n, s) => (s.reached ? s.amount : n), 0) : 0;
+  // Each step is Tuesday pay plus its bonus. The bonus goes by days only: a missed
+  // Monday or Wednesday costs the Tuesday beside it, never the bonus.
+  const bonus = enough ? steps.reduce((n, s) => (s.reached ? s.amount : n), 0) : 0;
   const base = paidDays * rate;
   const tueBonus = enough ? tuesdaysPaid * rate : 0;
   // The most attendance the rest of the month can still reach.

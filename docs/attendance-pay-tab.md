@@ -87,7 +87,8 @@ half day.
 
 - Tuesday pay is earned week by week (owner's word, 4 Nov 2026): each Tuesday
   needs a full day on the Monday before and the Wednesday after. A miss loses
-  that one Tuesday, and any miss in the month loses the bonus. The month's days
+  that one Tuesday and nothing else. (Until 4 Dec 2026 any miss also lost the
+  bonus; the owner said there is no such rule: the bonus goes by days only.) The month's days
   above are still needed for any Tuesday pay. Only days inside the month are
   checked, so a Tuesday at the month's edge answers for the side it can see.
 - It stops at 85% on purpose: the owner wants about 22 days from each, not
@@ -102,3 +103,26 @@ half day.
   (PIN) shows the three steps with rupees.
 - Run on May to Oct 2026 marks, before the week-by-week change: Tuesday pay
   unchanged (₹19,620), bonus ₹3,000 in all, ₹1,500 of it in October.
+
+## Everything to pay on the Pay screen (4 Dec 2026, owner's ask)
+
+So no payment is missed, Pay now lists Tuesday pay and the bonus as money to
+pay, beside the register's wages, still worked out by `pay.js` and still not
+written into the register:
+
+- At the top, a second line under the register totals: Tuesday pay for all
+  staff (and how many Tuesdays), the bonus, and "Everything to pay" (wages owed
+  + Tuesday pay + bonus). In a month still running it says "so far".
+- Each worker's row has a line such as "Tuesdays 3 of 4 x 500 = 1,500 · Bonus
+  300", or how many more days Tuesday pay needs.
+- Tapping a name opens "Everything to pay": wages owed, Tuesday pay (N of M
+  Tuesdays x the day's rate, with each Tuesday shown kept, lost or ahead), the
+  bonus and why, and the total. An advance left is not cut from it; that stays
+  the shop's call in Cashier.
+
+## The bonus goes by days only (4 Dec 2026, owner's word)
+
+Anand had 22 days and the app said "No bonus", because a Monday or Wednesday
+was not a full day. The owner said that second rule does not exist for the
+bonus. Now a missed Monday or Wednesday costs only the Tuesday beside it;
+the bonus steps (21 and 22 days in a 26-day month) are paid on days alone.

@@ -16,7 +16,10 @@ import { PaySheet, readPending } from './PaySheet.jsx'
  * is the only thing on it that writes.
  *
  * Tuesday pay and the attendance bonus are the figures the register does not
- * hold; they are shown apart, worked out by pay.js, and kept out of the sum.
+ * hold; they are worked out by pay.js and kept out of the register's sum. So
+ * that nothing owed is missed, every worker's row and the totals at the top
+ * also list them as money still to pay: wages owed, Tuesday pay (how many
+ * Tuesdays, at the day's rate) and the bonus, each on its own line.
  */
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -35,6 +38,45 @@ function balanceSay(n) {
   if (n > 0) return { word: 'To pay', amount: n, kind: 'due' }
   if (n < 0) return { word: 'Advance left', amount: -n, kind: 'adv' }
   return { word: 'Settled', amount: 0, kind: 'zero' }
+}
+
+/**
+ * Tuesday pay and the bonus for one worker's month (pay.js), plus each
+ * Tuesday of the month and where it stands: kept, lost to a missed Monday or
+ * Wednesday, or still ahead.
+ */
+function extrasFor({ name, rate, cursor, statusFor, todayKey }) {
+  const y = cursor.getFullYear()
+  const m0 = cursor.getMonth()
+  const dim = new Date(y, m0 + 1, 0).getDate()
+  const days = Array.from({ length: dim }, (_, i) => new Date(y, m0, i + 1))
+  const entries = days.map((d) => {
+    const status = statusFor(d, name)
+    return { date: d, status, future: dateKey(d) > todayKey || (dateKey(d) === todayKey && !status) }
+  })
+  const r = monthPay({ entries, rate })
+  const lost = new Set(r.lostTuesdays.map((d) => d.getDate()))
+  const tuesdayDays = entries.filter((e) => e.date.getDay() === 2).map((e) => ({
+    day: e.date.getDate(),
+    state: lost.has(e.date.getDate()) ? 'lost' : e.future ? 'ahead' : 'kept',
+  }))
+  return { r, tuesdayDays, ahead: r.best > r.attended }
+}
+
+/** The Mondays and Wednesdays that were not a full day, e.g. "Wed 11". */
+const missedSay = (r) => r.missed.map((d) => `${WD[d.getDay()]} ${d.getDate()}`).join(', ')
+
+/** One line on what Tuesday pay and the bonus come to, for a worker's row. */
+function extrasLine(x, rate) {
+  const { r } = x
+  if (!r.enough) {
+    const more = r.need - r.attended
+    return x.ahead
+      ? `Tuesday pay: ${halves(more)} more day${more === 1 ? '' : 's'} needed (${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays still open)`
+      : `No Tuesday pay: ${halves(r.attended)} days, needed ${halves(r.need)}`
+  }
+  const bonus = r.bonus ? ` · Bonus ${inr(r.bonus)}` : ''
+  return `Tuesdays ${r.tuesdaysPaid} of ${r.tuesdays} x ${inr(rate)} = ${inr(r.tueBonus)}${bonus}`
 }
 
 export function PayView({ cursor, setCursor, staff, statusFor, loading, board, boardLoading, boardFailed, asOf, cricket, onPay }) {
@@ -59,10 +101,16 @@ export function PayView({ cursor, setCursor, staff, statusFor, loading, board, b
   const lines = ready ? names.map((name) => {
     const row = board.rows.find((r) => r.staff === name) || null
     const kept = !!row?.profile && asOf >= row.profile.startDate
-    return { name, row, kept, book: kept ? monthBook(row, month) : null }
+    const book = kept ? monthBook(row, month) : null
+    const extra = book && !loading ? extrasFor({ name, rate: book.rate, cursor, statusFor, todayKey }) : null
+    return { name, row, kept, book, extra }
   }) : []
   const totalDue = lines.reduce((n, l) => n + (l.book && l.book.closing > 0 ? l.book.closing : 0), 0)
   const totalAdv = lines.reduce((n, l) => n + (l.book && l.book.closing < 0 ? -l.book.closing : 0), 0)
+  const totalTue = lines.reduce((n, l) => n + (l.extra?.r.tueBonus || 0), 0)
+  const tuesdaysToPay = lines.reduce((n, l) => n + (l.extra?.r.enough ? l.extra.r.tuesdaysPaid : 0), 0)
+  const totalBonus = lines.reduce((n, l) => n + (l.extra?.r.bonus || 0), 0)
+  const monthRunning = isThisMonth && lines.some((l) => l.extra?.ahead)
   const pending = readPending()
   const payingLine = lines.find((l) => l.name === paying)
 
@@ -88,9 +136,17 @@ export function PayView({ cursor, setCursor, staff, statusFor, loading, board, b
             <div data-kind="adv"><small>Advance out</small><b>{inr(totalAdv)}</b></div>
             <span>on {fmtDay(asOf)}</span>
           </div>
+          {!loading && (
+            <div className="paytotals payextra" aria-label="Not in the register">
+              <div><small>Tuesday pay{tuesdaysToPay ? `, ${tuesdaysToPay} Tuesday${tuesdaysToPay === 1 ? '' : 's'}` : ''}</small><b>{inr(totalTue)}</b></div>
+              <div><small>Bonus</small><b>{inr(totalBonus)}</b></div>
+              <div data-kind="due"><small>Everything to pay</small><b>{inr(totalDue + totalTue + totalBonus)}</b></div>
+              <span>{monthRunning ? 'so far, month not over' : 'wages + Tuesdays + bonus'}</span>
+            </div>
+          )}
 
           <div className="paylist">
-            {lines.map(({ name, row, kept, book }) => {
+            {lines.map(({ name, row, kept, book, extra }) => {
               const now = book ? balanceSay(book.closing) : null
               const isOpen = open === name && !!book
               const canPay = isThisMonth && kept
@@ -105,6 +161,7 @@ export function PayView({ cursor, setCursor, staff, statusFor, loading, board, b
                           : !kept ? `Kept from ${fmtDay(row.profile.startDate)}`
                             : `${book.worked} day${book.worked === 1 ? '' : 's'} · earned ${inr(book.earned)} · given ${inr(book.paid + book.advanced)}`}
                       </span>
+                      {extra && <span className="spsub spextra" data-on={extra.r.enough || undefined}>{extrasLine(extra, book.rate)}</span>}
                     </button>
                     {now && (
                       <div className="spfig">
@@ -123,7 +180,7 @@ export function PayView({ cursor, setCursor, staff, statusFor, loading, board, b
                   )}
                   {isOpen && (
                     <div className="spdetail">
-                      <Book name={name} book={book} asOf={asOf} cursor={cursor} statusFor={statusFor} loading={loading} cricket={cricket} todayKey={todayKey} />
+                      <Book name={name} book={book} extra={extra} asOf={asOf} cursor={cursor} cricket={cricket} />
                     </div>
                   )}
                 </div>
@@ -183,7 +240,7 @@ function PayHistory({ events, monthName }) {
   )
 }
 
-function Book({ name, book, asOf, cursor, statusFor, loading, cricket, todayKey }) {
+function Book({ name, book, extra, asOf, cursor, cricket }) {
   const now = balanceSay(book.closing)
   const carried = balanceSay(book.opening)
   const rateText = book.rates.map(inr).join(' then ')
@@ -191,6 +248,8 @@ function Book({ name, book, asOf, cursor, statusFor, loading, cricket, todayKey 
 
   return (
     <>
+      {extra && <ToPay book={book} extra={extra} />}
+
       {daysToClear > 0 && <div className="paynote">About {daysToClear} working day{daysToClear === 1 ? '' : 's'} to work the advance off at {inr(book.rate)} a day.</div>}
 
       <div className="paysum" aria-label="How it adds up">
@@ -235,7 +294,7 @@ function Book({ name, book, asOf, cursor, statusFor, loading, cricket, todayKey 
         ))}
       </div>
 
-      <TuesdayNote name={name} rate={book.rate} cursor={cursor} statusFor={statusFor} loading={loading} cricket={cricket} todayKey={todayKey} />
+      {extra && <TuesdayNote name={name} rate={book.rate} r={extra.r} ahead={extra.ahead} cricket={cricket} />}
 
       <details className="paydaily">
         <summary>Every day of {MON[cursor.getMonth()]}</summary>
@@ -264,23 +323,13 @@ function Book({ name, book, asOf, cursor, statusFor, loading, cricket, todayKey 
 }
 
 /** Tuesday pay and the bonus ladder: the shop's rule from pay.js, not in the register, so shown apart. */
-function TuesdayNote({ name, rate, cursor, statusFor, loading, cricket, todayKey }) {
-  if (loading) return null
-  const y = cursor.getFullYear()
-  const m0 = cursor.getMonth()
-  const dim = new Date(y, m0 + 1, 0).getDate()
-  const days = Array.from({ length: dim }, (_, i) => new Date(y, m0, i + 1))
-  const r = monthPay({ entries: days.map((d) => {
-    const status = statusFor(d, name)
-    return { date: d, status, future: dateKey(d) > todayKey || (dateKey(d) === todayKey && !status) }
-  }), rate })
+function TuesdayNote({ name, rate, r, ahead, cricket }) {
   const top = r.steps[r.steps.length - 1].need
   const rungs = [
     { need: r.need, say: `Tuesday pay, ${inr(r.tuesdaysPaid * rate)} for ${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays`, on: r.unlocked },
-    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached && !r.missed.length })),
+    ...r.steps.map((s) => ({ need: s.need, say: `+ ${inr(s.amount)} bonus`, on: s.reached })),
   ]
-  const ahead = r.best > r.attended
-  const lost = r.missed.length ? `${lostLine(r)}. No bonus. ` : ''
+  const lost = lostLine(r) ? `${lostLine(r)}. ` : ''
   return (
     <div className="paytue">
       <div className="mgttl">Tuesday pay and bonus, not in the sum above</div>
@@ -294,14 +343,59 @@ function TuesdayNote({ name, rate, cursor, statusFor, loading, cricket, todayKey
           </div>
         ))}
       </div>
-      <div className={`motmsg ${r.unlocked && !r.missed.length ? 'good' : ''}`}>
+      <div className={`motmsg ${r.unlocked ? 'good' : ''}`}>
         {r.unlocked
           ? `${lost}Earned: ${inr(r.tueBonus + r.bonus)}${ahead ? ' so far, if every Monday and Wednesday left is a full day' : ''}. Not added by the register.`
-          : r.missed.length > 0
+          : r.lostTuesdays.length > 0
             ? ladderLine(r)
             : ahead
               ? `${ladderLine(r)}, with every Monday and Wednesday a full day.`
               : `Not earned: ${halves(r.attended)} days, Tuesday pay needed ${halves(r.need)}.`}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Everything still to pay this worker, line by line: wages from the register,
+ * then Tuesday pay and the bonus from pay.js, which the register does not hold.
+ */
+function ToPay({ book, extra }) {
+  const { r, tuesdayDays, ahead } = extra
+  const wages = Math.max(0, book.closing)
+  const total = wages + r.tueBonus + r.bonus
+  const keptCount = tuesdayDays.filter((t) => t.state === 'kept').length
+  const tueSay = r.enough
+    ? `${r.tuesdaysPaid} of ${r.tuesdays} Tuesdays x ${inr(book.rate)}${r.lostTuesdays.length ? `, ${r.lostTuesdays.length} lost (${missedSay(r)} not a full day)` : ''}`
+    : `Not earned yet: ${halves(r.attended)} of ${halves(r.need)} days`
+  const bonusSay = r.bonus
+    ? `${halves(r.attended)} days, the ${inr(r.bonus)} step`
+    : `Needs ${halves(r.steps[0].need)} days`
+  return (
+    <div className="paysum paytopay" aria-label="Everything to pay">
+      <div className="mgttl">Everything to pay</div>
+      <div className="sumrow">
+        <span>Wages owed<small>{book.closing < 0 ? `Advance left ${inr(-book.closing)}, nothing owed` : 'From the register'}</small></span>
+        <b>{inr(wages)}</b>
+      </div>
+      <div className="sumrow">
+        <span>Tuesday pay<small>{tueSay}</small></span>
+        <b className="plus">+ {inr(r.tueBonus)}</b>
+      </div>
+      <div className="bnguards" aria-label="Tuesdays">
+        {tuesdayDays.map((t) => (
+          <span className="bnguard" key={t.day} data-state={t.state === 'kept' ? 'ok' : t.state === 'lost' ? 'miss' : undefined}>
+            Tue {t.day} {t.state === 'kept' ? 'kept' : t.state === 'lost' ? 'lost' : 'ahead'}
+          </span>
+        ))}
+      </div>
+      <div className="sumrow">
+        <span>Bonus<small>{bonusSay}</small></span>
+        <b className="plus">+ {inr(r.bonus)}</b>
+      </div>
+      <div className="sumrow total" data-kind={total > 0 ? 'due' : 'zero'}>
+        <span>To pay{ahead ? ', so far' : ''}{ahead ? <small>{keptCount} Tuesday{keptCount === 1 ? '' : 's'} gone by; the rest if every Monday and Wednesday left is a full day</small> : null}</span>
+        <b>{inr(total)}</b>
       </div>
     </div>
   )

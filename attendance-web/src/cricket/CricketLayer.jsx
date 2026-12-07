@@ -471,7 +471,7 @@ export function CricketLayer({ staff, statusFor, cursor, todayKey, mode, loading
           leaves: ladder.leaves,
           leaveGain: status === 'N' && now.getDay() !== 2 ? 1 : 0,
           say: ladderLine(ladder),
-          state: ladder.missed.length ? 'lost' : ladder.enough ? 'on' : 'climb',
+          state: ladder.enough ? 'on' : ladder.lostTuesdays.length ? 'lost' : 'climb',
         },
       }
     })

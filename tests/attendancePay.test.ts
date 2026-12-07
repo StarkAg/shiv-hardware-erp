@@ -87,7 +87,7 @@ describe('the ladder', () => {
 describe('week by week', () => {
   const lostDates = (r: { lostTuesdays: Date[] }) => r.lostTuesdays.map((d) => d.getDate())
 
-  it('loses only the next Tuesday, and the bonus, when a Monday is missed', () => {
+  it('loses only the next Tuesday, not the bonus, when a Monday is missed', () => {
     // The 7th of September 2026 is a Monday, the 8th its Tuesday.
     expect(days()[6].getDay()).toBe(1)
     const r = monthPay({ entries: month('P', { 7: 'N' }), rate })
@@ -97,7 +97,8 @@ describe('week by week', () => {
     expect(r.tuesdaysPaid).toBe(4)
     expect(r.unlocked).toBe(true)
     expect(r.tueBonus).toBe(4 * rate)
-    expect(r.bonus).toBe(0)
+    // The bonus goes by days only (owner, 4 Dec 2026): 24 of 25 open days.
+    expect(r.bonus).toBe(500)
   })
 
   it('loses only the Tuesday before a missed Wednesday', () => {
@@ -120,14 +121,14 @@ describe('week by week', () => {
     expect(r.tueBonus).toBe(3 * rate)
   })
 
-  it('takes the bonus for a missed day with no Tuesday beside it in the month', () => {
+  it('costs nothing for a missed day with no Tuesday beside it in the month', () => {
     // April 2026 starts on a Wednesday, whose Tuesday is in March.
     const april = days(2026, 3).map((date) => ({ date, status: date.getDate() === 1 ? 'N' : date.getDay() === 2 ? 'C' : 'P', future: false }))
     const a = monthPay({ entries: april, rate })
     expect(a.missed.map((d: Date) => d.getDate())).toEqual([1])
     expect(a.lostTuesdays).toHaveLength(0)
     expect(a.tueBonus).toBe(a.tuesdays * rate)
-    expect(a.bonus).toBe(0)
+    expect(a.bonus).toBe(500)
   })
 
   it('still pays nothing short of the days, however clean the weeks', () => {
@@ -180,10 +181,10 @@ describe('pay', () => {
 
   it('says where somebody stands without a wage in it', () => {
     expect(ladderLine(monthPay({ entries: month('P', off(5)), rate }))).toBe('Tuesday pay ✓ · ₹300 ✓')
-    expect(ladderLine(monthPay({ entries: month('P', { 7: 'N' }), rate }))).toBe('8th Sep Tuesday lost')
-    expect(ladderLine(monthPay({ entries: month('P', { 7: 'N', 16: 'N' }), rate }))).toBe('8th, 15th Sep Tuesdays lost')
-    // April 2026 starts on a Wednesday, so a miss on the 1st has no Tuesday here to lose.
+    expect(ladderLine(monthPay({ entries: month('P', { 7: 'N' }), rate }))).toBe('Tuesday pay ✓ · ₹300 ✓ · ₹500 ✓ · 8th Sep Tuesday lost')
+    expect(ladderLine(monthPay({ entries: month('P', { 7: 'N', 16: 'N' }), rate }))).toBe('Tuesday pay ✓ · ₹300 ✓ · ₹500 ✓ · 8th, 15th Sep Tuesdays lost')
+    // April 2026 starts on a Wednesday, so a miss on the 1st has no Tuesday here to lose, and costs nothing.
     const april = days(2026, 3).map((date) => ({ date, status: date.getDate() === 1 ? 'N' : 'P', future: false }))
-    expect(ladderLine(monthPay({ entries: april, rate }))).toBe('No bonus: 1st Apr not a full day')
+    expect(ladderLine(monthPay({ entries: april, rate }))).toBe('Tuesday pay ✓ · ₹300 ✓ · ₹500 ✓')
   })
 })
