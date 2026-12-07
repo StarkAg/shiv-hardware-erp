@@ -191,6 +191,12 @@ have yet, posted as a receipt.
   every call fails to parse (nothing is written).
 - A slip with no "online" written beside the payment is taken as cash, as the
   earlier passes did; say so in `notes`.
+- **Count the "online" notes** (owner, 8 Dec 2026: "see both online, paid 2000
+  and else"). A slip whose total has an amount taken off ("28500 / 2000 /
+  26500") with "online + date" written twice was paid in two online payments,
+  the 2,000 and the rest, not 26,500 with 2,000 still due. Shivpoojan Singh,
+  Chattar: sale BILL-1166 with 26,500 paid, and the 2,000 as receipt BILL-1169,
+  both 7/12.
 - An order slip (Order No., advance, delivery date) is usually posted in parts:
   the advance on the order date, the sale and the receipt on delivery. Look for
   each part in the party's vouchers before posting any of it.
