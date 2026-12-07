@@ -15,13 +15,14 @@ const readOfUnit = (unit) => unit.pages.find((page) => page.read)?.read;
 /** Which sorting chip a waiting bill falls under. */
 const bucketOf = (unit) => {
   const read = readOfUnit(unit);
-  if (!read || read.status === 'reading') return 'reading';
+  if (!read) return 'waiting';
+  if (read.status === 'reading') return 'reading';
   if (read.status === 'failed') return 'unclear';
   return READ_KIND_LABEL[read.kind] ? read.kind : 'unclear';
 };
 const BUCKETS = [
   ['all', 'All'], ['sale', 'Sales'], ['purchase', 'Purchases'], ['receipt', 'Receipts'],
-  ['payment', 'Payments'], ['unclear', 'Not sure'], ['reading', 'Reading'],
+  ['payment', 'Payments'], ['unclear', 'Not sure'], ['reading', 'Reading'], ['waiting', 'Not read'],
 ];
 // Kept across bills: the form remounts this for each new voucher, and a run
 // of purchases should stay on purchases.

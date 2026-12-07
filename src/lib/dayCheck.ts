@@ -182,7 +182,7 @@ export type QueueRead = {
  * settled as new), its date read and not ahead of today, and an amount on it.
  */
 export function holdBack(read: QueueRead | undefined, today: string): string | null {
-  if (!read) return 'Not read yet'
+  if (!read) return 'Waiting for Claude'
   if (read.status === 'reading') return 'Still being read'
   if (read.status === 'failed') return 'Could not be read'
   if (read.continuation) return 'A later page of another bill'

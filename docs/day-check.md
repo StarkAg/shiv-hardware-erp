@@ -14,16 +14,13 @@ and taken off the queue. "Clearly" is `holdBack` in `src/lib/dayCheck.ts`: read,
 its kind known, the party an account already in the books and on the right side,
 a date read and not after today, and an amount.
 
-A bill the first reading held back (kind not clear, party not an account, no
-date, no amount, the read failed) is looked at again by the AI as soon as Day
-Check opens (`ai:settleVoucher`), once, by itself: with the first reading, the
-reason, every account and its side, and the day the photo was shot. It decides
-the kind, the party (an existing account allowing for short forms and spelling,
-or plainly a new party), the date (the photo's day when none is written) and the
-amount, and says why in a sentence shown on the row. One it settles moves up to
-be posted; a new party's account is opened when its bill is posted, on the side
-its kind belongs to, as Save does. One it cannot settle (no amount readable, the
-party on the wrong side) stays with the reason, for the bill form.
+**No AI reading since 8 Dec 2026** (owner: "remove this automatic AI API,
+because now you will post yourself"). A new photo is no longer read by
+`ai.readVoucher`, and Day Check no longer sends held bills to `ai:settleVoucher`.
+Claude reads each photo by eye and posts it from the command line
+(`docs/post-all.md`); a new photo waits under "Waiting for Claude". A tile's
+Read again in the bill form still asks for one reading by hand. Bills read before
+that day keep their readings, and Post all still posts any read clearly.
 
 ## 2. The register pages
 

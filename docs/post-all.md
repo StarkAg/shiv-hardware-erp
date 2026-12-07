@@ -6,6 +6,29 @@ posts them (owner, 29 Nov 2026). The session does it from the command line with
 two internal functions that only the deploy key reaches, so no PIN is typed
 anywhere. On the panel the same job is Day Check's **Post all** (`docs/day-check.md`).
 
+**Show first, then ask** (owner, 7 Dec 2026: "ALWAYS show me, then you can ask
+something"). Before any question about the queue, put the photos themselves in
+front of the owner (a page of the slips, grouped, each with what it says). Never
+ask about a bill, or summarise one from memory, without showing it. The review goes
+out as the browser link to the panel's Day Check page, first in the reply, never as
+a claude.ai artifact or only a local file (owner, 8 Dec 2026: "you always have to
+release that review link", "give me the browser link, not the artifact"):
+https://shiv-panel.vercel.app/#/day-check (the panel uses hash routes: a link
+without `#/` is a Vercel 404).
+
+**The stage after posting** (owner, 8 Dec 2026: "Always automatically give me the
+stage when the queue items are left after posting"). After any posting, list the
+queue again and end the report, unasked, with:
+`Queue stage: N slips left (M photos). Review: <the Day Check link>`, then one line
+per slip left (photo numbers, party, amount, why it is held). If nothing is left:
+"Queue stage: all posted, nothing left."
+
+**No AI reader.** On 7 Dec 2026 every read came back `failed` with "402
+Insufficient balance" from the AI provider, and on 8 Dec the owner had the
+automatic reading taken out ("now you will post yourself"; `docs/day-check.md`).
+The queue is read by hand from the photos (`npm run queue -- show <nos>`) and
+posted with the same calls below.
+
 ## The steps
 
 1. **Sync.** `npm run sync`, so the functions below are the deployed ones.

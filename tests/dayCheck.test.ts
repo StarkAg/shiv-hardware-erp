@@ -54,7 +54,7 @@ describe('holdBack', () => {
     expect(holdBack(ok, '2026-11-29')).toBeNull()
   })
   test('anything unclear waits for a look', () => {
-    expect(holdBack(undefined, '2026-11-29')).toBe('Not read yet')
+    expect(holdBack(undefined, '2026-11-29')).toBe('Waiting for Claude')
     expect(holdBack({ ...ok, account: undefined }, '2026-11-29')).toBe('Party not in the books')
     expect(holdBack({ ...ok, kind: 'unclear' }, '2026-11-29')).toBe('Kind not clear')
     expect(holdBack({ ...ok, account: 'customer' }, '2026-11-29')).toMatch(/is a customer/)

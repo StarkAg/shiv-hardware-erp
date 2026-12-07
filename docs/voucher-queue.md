@@ -55,6 +55,13 @@ until the owner agrees; add what they agree to here. A supplier's printed pad
 (SkyDecor, Amulya) is a free pad and names nobody, but some suppliers always
 use the same one: Gattani is Balaji, Pinex is Shree Shyam Traders.
 
+Shubham Agency, Ramgarh (Fevicol) is paid against a dues list the shop writes on a
+Peacock slip (photo 1230, 7 Dec 2026: 12,585 + 3,254 + 12,929 + 11,224 + 8,639 =
+48,631, paid by SBI transfer that day). The list's dates run two or three days
+before the invoice dates (23/11 for invoice 3862 of 26/11, 30/11 for 4049 of 2/12,
+6/12 for 4098 of 7/12); the bills were posted on the invoice dates, pending the
+owner's word on which is right.
+
 ## Customers known by more than one name
 
 `npm run queue -- who "Name, Place" --phone <phone>` searches all accounts by

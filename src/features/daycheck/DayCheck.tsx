@@ -147,33 +147,8 @@ function PostAll() {
   const ready = groups.filter((g) => !holdBack(g.read, today) && !done[g.groupId])
   const waiting = groups.filter((g) => holdBack(g.read, today))
 
-  /*
-   * The AI step: every bill the first reading held back is looked at again and
-   * decided (ai:settleVoucher), once, by itself, two at a time. One it settles
-   * clearly moves up into the list to post; one it cannot stays here with the
-   * reason. A bill still being read, or a later page of another, is left be.
-   */
-  const settleVoucher = useAction(api.ai.settleVoucher)
-  const tried = useRef(new Set<string>())
-  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set())
-  useEffect(() => {
-    const todo = waiting.filter((g) => {
-      const why = holdBack(g.read, today)
-      return !g.read?.settled && !tried.current.has(g.groupId) && why !== 'Still being read' && why !== 'A later page of another bill'
-    })
-    if (!todo.length) return
-    for (const g of todo) tried.current.add(g.groupId)
-    setSettling((s) => new Set([...s, ...todo.map((g) => g.groupId)]))
-    let next = 0
-    const lane = async () => {
-      while (next < todo.length) {
-        const g = todo[next++]
-        try { await settleVoucher({ groupId: g.groupId, why: holdBack(g.read, today) ?? undefined }) } catch { /* the reading shows the failure */ }
-        setSettling((s) => { const n = new Set(s); n.delete(g.groupId); return n })
-      }
-    }
-    void Promise.all([lane(), lane()])
-  }, [waiting.map((g) => g.groupId).join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  // No AI step any more (owner, 8 Dec 2026): Claude reads the waiting photos by
+  // eye and posts them from the command line (docs/post-all.md).
 
   async function postOne(g: Group) {
     const read = g.read!
@@ -223,7 +198,7 @@ function PostAll() {
         <div className="flex flex-col gap-3 p-4">
           {ready.length > 0 && (
             <>
-              <p className="text-sm text-muted">Ready to post: read clearly, or decided by the AI with its reason. Look them over, then post them all. A new party gets its account when its bill is posted.</p>
+              <p className="text-sm text-muted">Ready to post: read clearly. Look them over, then post them all. A new party gets its account when its bill is posted.</p>
               <QueueTable groups={ready} done={done} />
               <button
                 type="button"
@@ -245,12 +220,9 @@ function PostAll() {
           {waiting.length > 0 && (
             <>
               <p className="text-sm text-muted">
-                {settling.size > 0
-                  ? `The AI is deciding ${settling.size} ${settling.size === 1 ? 'bill' : 'bills'} the first reading could not.`
-                  : 'The AI could not decide these. Open them in the '}
-                {settling.size === 0 && <><Link to="/day" className="font-semibold text-[#1673d6] underline">bill form</Link>, under From the phone.</>}
+                Waiting to be posted. Claude reads each photo and posts it, and asks you about any it cannot be sure of. To post one yourself, open the <Link to="/day" className="font-semibold text-[#1673d6] underline">bill form</Link>, under From the phone.
               </p>
-              <QueueTable groups={waiting} reason settling={settling} />
+              <QueueTable groups={waiting} reason />
             </>
           )}
         </div>
@@ -259,7 +231,7 @@ function PostAll() {
   )
 }
 
-function QueueTable({ groups, done = {}, reason = false, settling }: { groups: Group[]; done?: Record<string, string>; reason?: boolean; settling?: ReadonlySet<string> }) {
+function QueueTable({ groups, done = {}, reason = false }: { groups: Group[]; done?: Record<string, string>; reason?: boolean }) {
   const today = indiaDate()
   return (
     <div className="overflow-x-auto rounded-lg border border-stone-200 dark:border-white/10">
@@ -297,8 +269,7 @@ function QueueTable({ groups, done = {}, reason = false, settling }: { groups: G
                 <td className="px-3 py-1.5">{r?.refNo || '—'}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{money ? rupees(money) : '—'}</td>
                 <td className="max-w-[18rem] px-3 py-1.5 text-xs">
-                  {reason && settling?.has(g.groupId) ? <span className="inline-flex items-center gap-1 text-[#1257a8]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> AI is deciding</span>
-                    : reason ? <span className="text-[#9a6b00]">{holdBack(r, today)}</span>
+                  {reason ? <span className="text-[#9a6b00]">{holdBack(r, today)}</span>
                     : state?.startsWith('failed') ? <span className="text-shiv-red">{state.slice(8)}</span>
                     : state ? <span className="inline-flex items-center gap-1 text-shiv-green"><CheckCircle2 className="h-3.5 w-3.5" />{state}</span>
                     : null}

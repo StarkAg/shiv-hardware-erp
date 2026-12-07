@@ -9,12 +9,9 @@ import { postBillWith } from './billLedger'
 import { findParty } from './lib/parties'
 
 /**
- * How long after a photo lands before the AI reads its bill. A bill of three
- * sheets is shot as three photos a few seconds apart, and reading after the
- * first would read a bill with its total missing. Each page schedules its own
- * read; only the one after the last page finds the bill quiet and reads it.
+ * A reading asked for by hand (Read again) waits until the bill has been quiet
+ * this long: a bill of three sheets is shot as three photos a few seconds apart.
  */
-const READ_AFTER_MS = 15_000
 const QUIET_MS = 12_000
 
 /** What a tile and the bill form are told about a reading. */
@@ -67,9 +64,11 @@ export const add = mutation({
       throw new Error('Upload a bill photo as an image.')
     }
     const queueNo = await nextVoucherPhotoNo(ctx)
-    const id = await ctx.db.insert('voucherInbox', { storageId, groupId, queueNo, at: Date.now() })
-    await ctx.scheduler.runAfter(READ_AFTER_MS, internal.ai.readVoucher, { groupId })
-    return id
+    // No AI reading any more (owner, 8 Dec 2026: "remove this automatic AI API,
+    // now you will post yourself"): Claude reads each photo by eye and posts it
+    // from the command line (docs/post-all.md). A tile's Read again still asks
+    // for one reading by hand.
+    return ctx.db.insert('voucherInbox', { storageId, groupId, queueNo, at: Date.now() })
   },
 })
 
@@ -125,7 +124,8 @@ export const claimAll = mutation({
 /**
  * Pages shot as one bill that are really separate bills: each gets a group of
  * its own, so each waits as its own photo to be filed against its own voucher.
- * Each is read again on its own; the reading of them together is dropped.
+ * The reading of them together is dropped; none is read again (no AI reading
+ * since 8 Dec 2026, see add).
  */
 export const split = mutation({
   args: { ids: v.array(v.id('voucherInbox')) },
@@ -135,17 +135,11 @@ export const split = mutation({
       const row = await ctx.db.get(id)
       if (!row) continue
       old.add(row.groupId)
-      const groupId = `${row.groupId}~${id}`
-      await ctx.db.patch(id, { groupId })
-      await ctx.scheduler.runAfter(0, internal.ai.readVoucher, { groupId, force: true })
+      await ctx.db.patch(id, { groupId: `${row.groupId}~${id}` })
     }
     for (const groupId of old) {
       const read = await readRow(ctx, groupId)
       if (read) await ctx.db.delete(read._id)
-      // Pages left behind in the old group are a bill of their own now.
-      if ((await groupRows(ctx, groupId)).length) {
-        await ctx.scheduler.runAfter(0, internal.ai.readVoucher, { groupId, force: true })
-      }
     }
   },
 })
