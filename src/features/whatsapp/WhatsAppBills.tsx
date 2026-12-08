@@ -48,7 +48,7 @@ function byDay<T extends { savedAt: number }>(waiting: T[], now = Date.now()) {
 const sendTime = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
 const rupees = (n: number | null) => (n == null ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`)
 /** Marked by hand as O/A or no WhatsApp: closed, but nothing reached the customer's WhatsApp. */
-const unreached = (reason?: string) => reason === 'O/A' || reason === 'No WhatsApp'
+const unreached = (reason?: string) => reason === 'O/A' || reason === 'W/B' || reason === 'No WhatsApp'
 const marked = (reason?: string) => (unreached(reason) ? `Marked sent: ${reason}` : 'Marked sent')
 const VIEW_KEY = 'shiv-whatsapp-view'
 const STATUS: Record<string, string> = { sent: 'Sent', skipped: 'Not sent', failed: 'Failed' }

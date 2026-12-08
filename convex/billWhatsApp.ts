@@ -117,9 +117,9 @@ export const billPhotos = internalQuery({
 })
 
 /** Why a bill was marked sent by hand. Only "Already sent" says it reached WhatsApp. */
-const markReason = v.optional(v.union(v.literal('Already sent'), v.literal('O/A'), v.literal('No WhatsApp')))
+const markReason = v.optional(v.union(v.literal('Already sent'), v.literal('O/A'), v.literal('W/B'), v.literal('No WhatsApp')))
 const reached = (row: { status: string; reason?: string }) =>
-  row.status === 'sent' && row.reason !== 'O/A' && row.reason !== 'No WhatsApp'
+  row.status === 'sent' && row.reason !== 'O/A' && row.reason !== 'W/B' && row.reason !== 'No WhatsApp'
 
 /** Put back by hand and still to go: waiting, or failed with tries left. */
 const isPutBack = (row: Doc<'billWhatsApp'>) =>

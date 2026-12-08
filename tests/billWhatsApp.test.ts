@@ -185,8 +185,8 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     const sentMarks = async () => (await t.query(api.billWhatsApp.sent, {})).map((r) => r.voucherId)
     expect(await sentMarks()).toEqual([id])
 
-    // O/A and no WhatsApp close it too, without claiming it reached WhatsApp.
-    for (const reason of ['O/A', 'No WhatsApp'] as const) {
+    // O/A, W/B and no WhatsApp close it too, without claiming it reached WhatsApp.
+    for (const reason of ['O/A', 'W/B', 'No WhatsApp'] as const) {
       await putBack()
       await t.mutation(api.billWhatsApp.markSent, { voucherId: id, reason })
       expect(await waiting()).toEqual([])

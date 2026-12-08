@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 
-export const REASONS = ['Already sent', 'O/A', 'No WhatsApp'] as const
+export const REASONS = ['Already sent', 'O/A', 'W/B', 'No WhatsApp'] as const
 export type Reason = (typeof REASONS)[number]
 
 export type ReviewBill = {
