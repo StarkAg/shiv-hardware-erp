@@ -1281,6 +1281,28 @@ export const saveMarks = mutation({
   },
 });
 
+/**
+ * Put a folder's ticks back on the ledger, beside any already there. The folder
+ * stays as it was. A customer removed from the books since is left out.
+ */
+export const loadMarks = mutation({
+  args: { folderId: v.id("sortTickFolders") },
+  handler: async (ctx, { folderId }) => {
+    const folder = await ctx.db.get(folderId);
+    if (!folder) return { loaded: 0 };
+    let loaded = 0;
+    for (const t of folder.ticks) {
+      if (!(await ctx.db.get(t.partyLedgerId))) continue;
+      const have = await ctx.db.query("sortMarks").withIndex("by_party", (q) => q.eq("partyLedgerId", t.partyLedgerId)).first();
+      if (have) continue;
+      await ctx.db.insert("sortMarks", { partyLedgerId: t.partyLedgerId, at: t.at });
+      loaded++;
+    }
+    await record(ctx, "filing.marks", `Ledger ticks loaded from a folder (${loaded})`, {});
+    return { loaded };
+  },
+});
+
 /** The tick folders, newest first, numbered in the order they were made. */
 export const tickFolders = query({
   args: {},
@@ -1289,8 +1311,13 @@ export const tickFolders = query({
     const out = [];
     for (const [i, f] of folders.entries()) {
       const names = [];
-      for (const t of f.ticks) names.push((await ctx.db.get(t.partyLedgerId))?.name ?? t.name);
-      out.push({ id: f._id, no: i + 1, at: f.at, names: names.sort((a, b) => a.localeCompare(b)) });
+      const ids = []; // the ones that can still be ticked
+      for (const t of f.ticks) {
+        const ledger = await ctx.db.get(t.partyLedgerId);
+        names.push(ledger?.name ?? t.name);
+        if (ledger) ids.push(t.partyLedgerId);
+      }
+      out.push({ id: f._id, no: i + 1, at: f.at, ids, names: names.sort((a, b) => a.localeCompare(b)) });
     }
     return out.reverse();
   },

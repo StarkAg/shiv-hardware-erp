@@ -112,6 +112,13 @@ export default function Ledger() {
     setSaid('Moved to folder')
   }
 
+  // Added to what is ticked now, so there is nothing to lose and nothing to ask.
+  const loadTicks = (f) => {
+    send(anyApi.filing.loadMarks, { folderId: f.id }, undefined, { ids: f.ids })
+    setInFolders(false)
+    setSaid('Ticks loaded')
+  }
+
   const sendBack = async (b) => {
     if (!b || sending) return
     setSending(b.id)
@@ -417,7 +424,7 @@ export default function Ledger() {
     )
   }
 
-  if (inFolders) return <TickFolders folders={folders ?? []} onBack={() => setInFolders(false)} />
+  if (inFolders) return <TickFolders folders={folders ?? []} ticks={ticks} onLoad={loadTicks} onBack={() => setInFolders(false)} />
 
   /* ---------------- everybody ---------------- */
   return (

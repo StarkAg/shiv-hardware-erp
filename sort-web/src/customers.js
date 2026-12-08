@@ -90,7 +90,9 @@ export function useCustomers() {
     let map = new Map((marks ?? []).map((m) => [String(m.partyLedgerId), m.at]))
     for (const it of pending) {
       if (it.fn === 'filing:resetMarks' || it.fn === 'filing:saveMarks') map = new Map()
-      else if (it.fn === 'filing:mark' || (it.fn === 'filing:addCustomer' && it.args.partyLedgerId)) {
+      else if (it.fn === 'filing:loadMarks') {
+        for (const id of it.meta?.ids ?? []) if (!map.has(String(id))) map.set(String(id), 0)
+      } else if (it.fn === 'filing:mark' || (it.fn === 'filing:addCustomer' && it.args.partyLedgerId)) {
         map.set(String(it.args.partyLedgerId), it.at)
       }
     }

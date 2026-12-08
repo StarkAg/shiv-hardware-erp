@@ -156,6 +156,17 @@ export async function mergeAccounts(
       }
     }
 
+    // A tick put away in a folder follows the account too, so loading the
+    // folder later still ticks this customer, once.
+    for (const folder of await ctx.db.query('sortTickFolders').collect()) {
+      if (!folder.ticks.some((t) => t.partyLedgerId === gone._id)) continue
+      const both = folder.ticks.some((t) => t.partyLedgerId === keep._id)
+      const ticks = both
+        ? folder.ticks.filter((t) => t.partyLedgerId !== gone._id)
+        : folder.ticks.map((t) => (t.partyLedgerId === gone._id ? { ...t, partyLedgerId: keep._id } : t))
+      await write(() => ctx.db.patch(folder._id, { ticks }))
+    }
+
     // An opening balance on either is the party's money.
     const opening = round2(signedOpening(keep) + signedOpening(gone))
     merged.push({
