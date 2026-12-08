@@ -23,14 +23,16 @@ import { useOutbox } from './local.js'
 // Boxes first: the guided C → A / B sort (8 Dec 2026).
 // Then the Ledger: the shop's flow since 2026-10-04 is a bill in the hand, its
 // name searched here, and the bookmark read off (or a new customer added) —
-// no photograph and no reading. The photo walks stay for the old backlog.
+// no photograph and no reading.
+// The photo walks (Shoot, Name, Place) are hidden since 8 Dec 2026: the owner
+// no longer uses them. Drop `hidden` to bring one back.
 const TABS = [
   { id: 'boxes', label: 'Boxes', icon: 'box' },
   { id: 'ledger', label: 'Ledger', icon: 'book' },
-  { id: 'shoot', label: 'Shoot', icon: 'camera' },
-  { id: 'name', label: 'Name', icon: 'edit' },
-  { id: 'place', label: 'Place', icon: 'place' },
-]
+  { id: 'shoot', label: 'Shoot', icon: 'camera', hidden: true },
+  { id: 'name', label: 'Name', icon: 'edit', hidden: true },
+  { id: 'place', label: 'Place', icon: 'place', hidden: true },
+].filter((t) => !t.hidden)
 
 export default function App() {
   const [tab, setTab] = useState(() => {
