@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 /**
  * The Shop WhatsApp (79705 50954), on Railway (service `whatsapp-reminders`).
  * It used to live in the shop PC's print server, so every send needed the PC
@@ -190,6 +191,9 @@ async function sendDocument({ mobile, data, fileName = 'file.pdf', mimetype = 'a
   return { jid }
 }
 
+/** Ids of the texts sent through /send-text, kept out of the group printer. */
+const apiTexts = new Set()
+
 /** A typed message into a chat, or the shop's group (`mobile: 'group'`). */
 async function sendText({ mobile, text, replyTo }) {
   const body = String(text ?? '').trim()
@@ -210,7 +214,12 @@ async function sendText({ mobile, text, replyTo }) {
   const quoted = replyTo?.id
     ? { key: { remoteJid: jid, id: String(replyTo.id), ...(replyTo.participant ? { participant: String(replyTo.participant) } : {}) }, message: { conversation: '' } }
     : undefined
-  await sock.sendMessage(jid, { text: body }, quoted ? { quoted } : undefined)
+  // Its echo in the group is not a print request ("order" or "black" in a DDOOR alert).
+  // The id is picked here, since the echo can come before sendMessage returns.
+  const messageId = '3EB0' + randomBytes(9).toString('hex').toUpperCase()
+  apiTexts.add(messageId)
+  if (apiTexts.size > 500) apiTexts.delete(apiTexts.values().next().value)
+  await sock.sendMessage(jid, { text: body }, { messageId, ...(quoted ? { quoted } : {}) })
   log(`[send] text (${body.length} chars) to ${jid}`)
   return { jid }
 }
@@ -312,6 +321,7 @@ async function startWhatsApp() {
       if (type !== 'notify' && type !== 'append') return
       for (const msg of messages) {
         if (type === 'notify') void autoReply(msg)
+        if (apiTexts.has(msg.key?.id)) continue
         if (state.me === FROM_NUMBER || !FROM_NUMBER) void groupPrint.handle(s, downloadMediaMessage, msg, type)
       }
     })
