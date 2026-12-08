@@ -65,9 +65,9 @@ type Waiting = { voucherId: Id<'vouchers'>; label: string; name: string; amount:
 /**
  * The bill as it will go: the photos taken of it. Send from here asks the same question as Send in the row.
  */
-function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend: () => void; onClose: () => void }) {
+function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend?: () => void; onClose: () => void }) {
   const what = useQuery(api.billWhatsApp.preview, { voucherId: row.voucherId })
-  const send = (
+  const send = onSend && (
     <button type="button" className="btn" onClick={onSend} disabled={!row.canSend}>
       <Send size={15} aria-hidden="true" /> Send
     </button>
@@ -350,6 +350,7 @@ export function WhatsAppBills() {
   const [again, setAgain] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
   const [sendingNow, setSendingNow] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; sentAt?: number | null } | null>(null)
   const [seeing, setSeeing] = useState<Waiting | null>(null)
+  const [seeingSent, setSeeingSent] = useState<Waiting | null>(null)
   const [markingSent, setMarkingSent] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
   const [switching, setSwitching] = useState(false)
   const [error, setError] = useState('')
@@ -451,6 +452,10 @@ export function WhatsAppBills() {
                       {r.status === 'sent' ? <span className="credit">{r.markedSent ? 'Marked sent' : 'Sent'}</span> : <span className="warn">{STATUS[r.status]}{r.reason ? `: ${r.reason}` : ''}</span>}
                     </td>
                     <td className="rowacts">
+                      <button className="xbtn" title="See the bill" aria-label={`See ${r.label}`} disabled={r.label === 'Deleted bill'}
+                        onClick={() => setSeeingSent({ voucherId: r.voucherId, label: r.label, name: r.name, amount: r.amount, needsRecipient: false, canSend: false })}>
+                        <Eye size={14} aria-hidden="true" />
+                      </button>{' '}
                       <button className="btn ghost small" aria-label={`Put ${r.label} back in the queue`} disabled={r.label === 'Deleted bill'}
                         onClick={() => setAgain({ voucherId: r.voucherId, label: r.label, name: r.name })}>
                         <RotateCcw size={14} aria-hidden="true" /> Back to queue
@@ -488,6 +493,7 @@ export function WhatsAppBills() {
             }}
           />
         )}
+        {seeingSent && <SeeBill row={seeingSent} onClose={() => setSeeingSent(null)} />}
         {sendingNow && (
           <Confirm
             title={`Send ${sendingNow.label} ${open ? 'now' : 'at 9 am'}?`}
