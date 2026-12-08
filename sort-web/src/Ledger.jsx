@@ -13,9 +13,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
-import { send, useAnswers, useOutbox } from './local.js'
+import { send, useAnswers, useCached, useOutbox } from './local.js'
 import { digits, held, isNumber, search, squash, useCustomers } from './customers.js'
 import BoxTile from './BoxTile.jsx'
+import TickFolders from './TickFolders.jsx'
 import { anyApi } from 'convex/server'
 import PhotoViewer from './PhotoViewer.jsx'
 import { CheckIcon, EditIcon, MergeIcon, RevertIcon } from './icons.jsx'
@@ -101,6 +102,15 @@ export default function Ledger() {
   const [said, setSaid] = useState('')
   const [resetWord, setResetWord] = useState(null) // what's typed while the reset sheet is open
   const [error, setError] = useState('')
+  const folders = useCached(anyApi.filing.tickFolders, {}, 'tickFolders')
+  const [asking, setAsking] = useState(false) // the "move to folder" sheet
+  const [inFolders, setInFolders] = useState(false)
+
+  const moveTicks = () => {
+    setAsking(false)
+    send(anyApi.filing.saveMarks, {})
+    setSaid('Moved to folder')
+  }
 
   const sendBack = async (b) => {
     if (!b || sending) return
@@ -407,6 +417,8 @@ export default function Ledger() {
     )
   }
 
+  if (inFolders) return <TickFolders folders={folders ?? []} onBack={() => setInFolders(false)} />
+
   /* ---------------- everybody ---------------- */
   return (
     <div className="body">
@@ -503,11 +515,31 @@ export default function Ledger() {
         </div>
       )}
 
-      {/* Under the last name and faint: rarely wanted, easy to hit by mistake at the top. */}
-      {ticks.size > 0 && !typed && !picked && !renamePick && (
-        <div className="lg-ticks">
-          <span>{ticks.size} ticked</span>
-          <button className="linkbtn" onClick={() => setResetWord('')}>Reset ticks</button>
+      {/* Under the last name. Reset stays faint: rarely wanted, easy to hit by mistake. */}
+      {(ticks.size > 0 || folders?.length > 0) && !typed && !picked && !renamePick && (
+        <div className="lg-foot">
+          <div className="lg-folderkeys">
+            {ticks.size > 0 && <button className="btn ghost" onClick={() => setAsking(true)}>Move to folder</button>}
+            {folders?.length > 0 && <button className="btn ghost" onClick={() => setInFolders(true)}>Folders ({folders.length})</button>}
+          </div>
+          {ticks.size > 0 && (
+            <div className="lg-ticks">
+              <span>{ticks.size} ticked</span>
+              <button className="linkbtn" onClick={() => setResetWord('')}>Reset ticks</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {asking && (
+        <div className="full sheet" onClick={() => setAsking(false)}>
+          <div className="ask" role="dialog" aria-label="Move to folder" onClick={(e) => e.stopPropagation()}>
+            <h3>Move {ticks.size} {ticks.size === 1 ? 'tick' : 'ticks'} to a folder?</h3>
+            <div className="ask-acts">
+              <button className="btn ghost" onClick={() => setAsking(false)}>Cancel</button>
+              <button className="btn must" disabled={!ticks.size} onClick={moveTicks}>Move</button>
+            </div>
+          </div>
         </div>
       )}
 

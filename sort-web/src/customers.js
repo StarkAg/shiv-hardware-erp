@@ -60,7 +60,7 @@ export function useCustomers() {
   // Every customer account, so a search finds people with no paper yet too, and
   // "Add" never opens a second account for a name the books already have.
   const parties = useCached(anyApi.filing.parties, {}, 'parties')
-  // Ticked off on any phone, kept in Convex until Reset.
+  // Ticked off on any phone, kept in Convex until moved to a folder or reset.
   const marks = useCached(anyApi.filing.marks, {}, 'marks')
   const { pending } = useOutbox()
 
@@ -89,7 +89,7 @@ export function useCustomers() {
   const ticks = useMemo(() => {
     let map = new Map((marks ?? []).map((m) => [String(m.partyLedgerId), m.at]))
     for (const it of pending) {
-      if (it.fn === 'filing:resetMarks') map = new Map()
+      if (it.fn === 'filing:resetMarks' || it.fn === 'filing:saveMarks') map = new Map()
       else if (it.fn === 'filing:mark' || (it.fn === 'filing:addCustomer' && it.args.partyLedgerId)) {
         map.set(String(it.args.partyLedgerId), it.at)
       }

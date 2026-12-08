@@ -1263,6 +1263,39 @@ export const mark = mutation({
 });
 
 /** Clears every tick, for the next stack. */
+/** Put every tick away in a new folder, leaving the ledger clean. */
+export const saveMarks = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("sortMarks").collect();
+    if (!all.length) return { moved: 0 };
+    const ticks = [];
+    for (const m of all) {
+      const ledger = await ctx.db.get(m.partyLedgerId);
+      ticks.push({ partyLedgerId: m.partyLedgerId, name: ledger?.name ?? "", at: m.at });
+      await ctx.db.delete(m._id);
+    }
+    await ctx.db.insert("sortTickFolders", { at: Date.now(), ticks });
+    await record(ctx, "filing.marks", `Ledger ticks moved to a folder (${all.length})`, {});
+    return { moved: all.length };
+  },
+});
+
+/** The tick folders, newest first, numbered in the order they were made. */
+export const tickFolders = query({
+  args: {},
+  handler: async (ctx) => {
+    const folders = await ctx.db.query("sortTickFolders").collect();
+    const out = [];
+    for (const [i, f] of folders.entries()) {
+      const names = [];
+      for (const t of f.ticks) names.push((await ctx.db.get(t.partyLedgerId))?.name ?? t.name);
+      out.push({ id: f._id, no: i + 1, at: f.at, names: names.sort((a, b) => a.localeCompare(b)) });
+    }
+    return out.reverse();
+  },
+});
+
 export const resetMarks = mutation({
   args: {},
   handler: async (ctx) => {

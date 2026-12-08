@@ -1270,6 +1270,13 @@ export default defineSchema({
     at: v.number(),
   }).index("by_party", ["partyLedgerId"]),
 
+  /* Ticks put away in a folder so the ledger can be ticked afresh. The name is
+     kept too: the customer may be merged or removed later. */
+  sortTickFolders: defineTable({
+    at: v.number(),
+    ticks: v.array(v.object({ partyLedgerId: v.id("ledgers"), name: v.string(), at: v.number() })),
+  }),
+
   filingPlan: defineTable({
     key: v.string(),
     /** How many slots are laid out on the table — thirty or forty, reused. */
