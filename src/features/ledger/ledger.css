@@ -1642,3 +1642,18 @@ to{transform: scale(1); color: #fff}}
 .ledger-root .dbf-chips > .btn + .btn{margin-left: -1px;}
 .ledger-root .dbf-sort{width: 100%;}
 }
+
+/* WhatsApp bills, one at a time (features/whatsapp/BillReview.tsx). */
+.ledger-root .wa-review{max-width: 860px; margin: 0 auto 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden;}
+.ledger-root .wa-head{display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line);}
+.ledger-root .wa-who{flex: 1; min-width: 0; font-weight: 600;}
+.ledger-root .wa-who .ref{font-weight: 400;}
+.ledger-root .wa-paper{display: flex; gap: 8px; justify-content: center; height: clamp(320px, calc(100vh - 390px), 900px); padding: 8px; background: var(--card2);}
+.ledger-root .wa-page{flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in;}
+.ledger-root .wa-page img{width: 100%; height: 100%; object-fit: contain; display: block;}
+.ledger-root .wa-empty{margin: auto; padding: 24px; color: var(--muted); text-align: center;}
+.ledger-root .wa-state{padding: 8px 12px 0; text-align: center; font-size: 13px;}
+.ledger-root .wa-actions{display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 10px 12px 14px;}
+.ledger-root .wa-actions .btn{min-width: 130px;}
+.ledger-root .wa-sep{margin-left: 14px; color: var(--muted); font-size: 12px;}
+.ledger-root .wa-undo{display: flex; justify-content: center; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px;}

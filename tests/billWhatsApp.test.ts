@@ -181,7 +181,41 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     expect(await due()).toEqual([])
     await t.mutation(api.billWhatsApp.markSent, { voucherId: id })
     expect(await waiting()).toEqual([])
-    expect((await t.query(api.billWhatsApp.queue, {})).recent[0]).toMatchObject({ status: 'sent', markedSent: true })
+    expect((await t.query(api.billWhatsApp.queue, {})).recent[0]).toMatchObject({ status: 'sent', markedSent: true, reason: 'Already sent' })
+    const sentMarks = async () => (await t.query(api.billWhatsApp.sent, {})).map((r) => r.voucherId)
+    expect(await sentMarks()).toEqual([id])
+
+    // O/A and no WhatsApp close it too, without claiming it reached WhatsApp.
+    for (const reason of ['O/A', 'No WhatsApp'] as const) {
+      await putBack()
+      await t.mutation(api.billWhatsApp.markSent, { voucherId: id, reason })
+      expect(await waiting()).toEqual([])
+      expect((await t.query(api.billWhatsApp.queue, {})).recent[0]).toMatchObject({ status: 'sent', markedSent: true, reason })
+      expect(await sentMarks()).toEqual([])
+      expect((await t.query(api.billWhatsApp.due, { before: Date.now() })).sentToday).toBe(0)
+    }
+
+    // Sent for real afterwards, it is no longer a marked one.
+    await t.mutation(api.billWhatsApp.requestNow, { voucherId: id })
+    await t.mutation(api.billWhatsApp.record, { voucherId: id, status: 'sent' })
+    expect((await t.query(api.billWhatsApp.queue, {})).recent[0]).toMatchObject({ status: 'sent', markedSent: false, reason: '' })
+    expect(await sentMarks()).toEqual([id])
+
+    // Undo of a mark on an old bill leaves it waiting.
+    await putBack()
+    await t.mutation(api.billWhatsApp.markSent, { voucherId: id, reason: 'O/A' })
+    await t.mutation(api.billWhatsApp.unmark, { voucherId: id })
+    expect(await waiting()).toEqual([id])
+    // Undo of a mark on one the automatic sender has leaves no trace of it.
+    const fresh = await t.run(async (ctx) => {
+      const { _id, _creationTime, ...old } = (await ctx.db.get(id))!
+      return ctx.db.insert('vouchers', { ...old, voucherNo: 591, createdAt: Date.now(), updatedAt: Date.now() })
+    })
+    await t.mutation(api.billWhatsApp.markSent, { voucherId: fresh, reason: 'No WhatsApp' })
+    await t.mutation(api.billWhatsApp.unmark, { voucherId: fresh })
+    expect(await waiting()).toContain(fresh)
+    expect(await t.run((ctx) => ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', fresh)).unique())).toBeNull()
+    await t.run((ctx) => ctx.db.delete(fresh))
 
     // It can be sent now by hand.
     await putBack()

@@ -116,6 +116,11 @@ export const billPhotos = internalQuery({
   },
 })
 
+/** Why a bill was marked sent by hand. Only "Already sent" says it reached WhatsApp. */
+const markReason = v.optional(v.union(v.literal('Already sent'), v.literal('O/A'), v.literal('No WhatsApp')))
+const reached = (row: { status: string; reason?: string }) =>
+  row.status === 'sent' && row.reason !== 'O/A' && row.reason !== 'No WhatsApp'
+
 /** Put back by hand and still to go: waiting, or failed with tries left. */
 const isPutBack = (row: Doc<'billWhatsApp'>) =>
   row.status === 'queued' || (row.requeued === true && row.status === 'failed' && row.attempts < TRIES)
@@ -137,14 +142,14 @@ export const due = query({
     const from = settings?.billWhatsAppFrom ?? 0
     const sentToday = (
       await ctx.db.query('billWhatsApp').withIndex('by_at', (q) => q.gte('at', dayStart(before))).collect()
-    ).filter((r) => r.status === 'sent').length
+    ).filter(reached).length
     // A person may choose one waiting bill to go now without enabling the
     // automatic sender. The request lives in the same one-row-per-voucher log
     // that records an actual send, so every device and the service see it.
     const rows = await ctx.db.query('billWhatsApp').collect()
     const requests = rows.filter((row) => row.status === 'requested')
     // Walk-in numbers already sent a bill: a walk-in is new until then.
-    const walkInsSent = new Set(rows.filter((row) => row.status === 'sent' && row.requestedPhone).map((row) => mobile(row.requestedPhone).slice(-10)))
+    const walkInsSent = new Set(rows.filter((row) => reached(row) && row.requestedPhone).map((row) => mobile(row.requestedPhone).slice(-10)))
     const requested = new Set(requests.map((row) => String(row.voucherId)))
     // One asked for ahead of time waits for its hour (the service asks again
     // every half minute, so no computer in the shop has to be on for it).
@@ -418,6 +423,7 @@ export const older = query({
         status: done?.status ?? null,
         at: done?.at ?? null,
         markedSent: done?.markedSent === true,
+        reason: done?.reason ?? '',
       }
     }))
   },
@@ -430,6 +436,24 @@ export const requeue = mutation({
     const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
     if (!row || row.status === 'requested' || row.status === 'queued') return
     await ctx.db.patch(row._id, { status: 'queued', requeued: true, attempts: 0, at: Date.now(), reason: undefined, markedSent: undefined, greet: undefined, notBefore: undefined })
+  },
+})
+
+/**
+ * Takes back a mark by hand made a moment ago. A bill the automatic sender
+ * would have anyway is left as it was, still under its rules (a new customer's
+ * small first bill is not sent); an older one goes back as put in the queue.
+ */
+export const unmark = mutation({
+  args: { voucherId: v.id('vouchers') },
+  handler: async (ctx, { voucherId }) => {
+    const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
+    if (!row?.markedSent) return
+    const from = (await settingsOf(ctx))?.billWhatsAppFrom
+    const voucher = await ctx.db.get(voucherId)
+    const type = voucher ? await ctx.db.get(voucher.typeId) : null
+    if (from && voucher && type?.name === 'Sale' && voucher.createdAt >= from && !row.requeued) await ctx.db.delete(row._id)
+    else await ctx.db.patch(row._id, { status: 'queued', requeued: true, attempts: 0, at: Date.now(), reason: undefined, markedSent: undefined })
   },
 })
 
@@ -467,7 +491,7 @@ export const requestNow = mutation({
     if (row?.status === 'requested') throw new Error('This bill is already being sent.')
     // A bill already sent goes again only when asked: an older bill picked
     // from its party's list is asked for on purpose, so the earlier row gives way.
-    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, ...(shared ? { requestedPhone } : {}) }
+    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, reason: undefined, markedSent: undefined, ...(shared ? { requestedPhone } : {}) }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
   },
@@ -475,8 +499,8 @@ export const requestNow = mutation({
 
 /** Records a bill shared outside this sender, so it leaves the waiting list. */
 export const markSent = mutation({
-  args: { voucherId: v.id('vouchers') },
-  handler: async (ctx, { voucherId }) => {
+  args: { voucherId: v.id('vouchers'), reason: markReason },
+  handler: async (ctx, { voucherId, reason = 'Already sent' }) => {
     const settings = await settingsOf(ctx)
     const from = settings?.billWhatsAppFrom
     const [sale, voucher] = await Promise.all([
@@ -489,7 +513,7 @@ export const markSent = mutation({
     const automatic = !!from && !!sale && voucher?.typeId === sale._id && voucher.createdAt >= from
     if (!voucher || (!row && !automatic)) throw new Error('This bill is not in the WhatsApp sending list.')
     if (row?.status === 'sent') return
-    const fields = { status: 'sent' as const, attempts: row?.attempts ?? 0, at: Date.now(), reason: 'Marked as already sent', markedSent: true }
+    const fields = { status: 'sent' as const, attempts: row?.attempts ?? 0, at: Date.now(), reason, markedSent: true }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
   },
@@ -500,7 +524,7 @@ export const sent = query({
   args: {},
   handler: async (ctx) => {
     const rows = await ctx.db.query('billWhatsApp').withIndex('by_at').order('desc').take(3000)
-    return rows.filter((r) => r.status === 'sent').map((r) => ({ voucherId: r.voucherId, at: r.at }))
+    return rows.filter(reached).map((r) => ({ voucherId: r.voucherId, at: r.at }))
   },
 })
 
@@ -509,7 +533,7 @@ export async function sentAt(ctx: QueryCtx, voucherIds: Id<'vouchers'>[]) {
   const out = new Map<string, number>()
   for (const id of new Set(voucherIds)) {
     const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', id)).unique()
-    if (row?.status === 'sent') out.set(String(id), row.at)
+    if (row && reached(row)) out.set(String(id), row.at)
   }
   return out
 }
@@ -546,13 +570,13 @@ export const quotes = query({
 
 /** Records a quotation shared outside this sender, so it shows as sent. */
 export const markQuoteSent = mutation({
-  args: { billId: v.string() },
-  handler: async (ctx, { billId }) => {
+  args: { billId: v.string(), reason: markReason },
+  handler: async (ctx, { billId, reason = 'Already sent' }) => {
     if (!(await quoteBill(ctx, billId))) throw new Error('This quotation is no longer open: it was deleted or sold.')
     const row = await ctx.db.query('quoteWhatsApp').withIndex('by_bill', (q) => q.eq('billId', billId)).unique()
     if (row?.status === 'requested') throw new Error('This quotation is being sent now.')
     if (row?.status === 'sent') return
-    const fields = { status: 'sent' as const, attempts: row?.attempts ?? 0, at: Date.now(), reason: 'Marked as already sent', markedSent: true }
+    const fields = { status: 'sent' as const, attempts: row?.attempts ?? 0, at: Date.now(), reason, markedSent: true }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('quoteWhatsApp', { billId, ...fields })
   },

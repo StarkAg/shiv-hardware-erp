@@ -23,6 +23,7 @@ export default function Confirm({
   requireLabel,
   ask,
   toggle,
+  choices,
   onConfirm,
   onClose,
 }: {
@@ -37,7 +38,9 @@ export default function Confirm({
   ask?: { label: string; secret?: boolean }
   /** A tick box; whether it is ticked reaches `onConfirm` as the second argument. */
   toggle?: { label: string }
-  onConfirm: (typed: string, ticked: boolean) => void | Promise<void>
+  /** One of these, the first picked to begin with; it reaches `onConfirm` as the third argument. */
+  choices?: { label: string; options: readonly string[] }
+  onConfirm: (typed: string, ticked: boolean, choice: string) => void | Promise<void>
   onClose: () => void
 }) {
   // Opened from the quotation and rate screens too, which are not inside the
@@ -47,6 +50,7 @@ export default function Confirm({
   const [typed, setTyped] = useState('');
   const [secret, setSecret] = useState('');
   const [ticked, setTicked] = useState(false);
+  const [choice, setChoice] = useState(choices?.options[0] ?? '');
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
   const submitting = useRef(false);
@@ -84,7 +88,7 @@ export default function Confirm({
     setBusy(true);
     setError('');
     try {
-      await onConfirm(secret, ticked);
+      await onConfirm(secret, ticked, choice);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -137,6 +141,14 @@ export default function Confirm({
             <input type="checkbox" checked={ticked} disabled={busy} onChange={(e) => setTicked(e.target.checked)} />
             {toggle.label}
           </label>
+        )}
+
+        {choices && (
+          <div className="chips" role="group" aria-label={choices.label}>
+            {choices.options.map((o) => (
+              <button key={o} type="button" className={`chip${choice === o ? ' on' : ''}`} aria-pressed={choice === o} disabled={busy} onClick={() => setChoice(o)}>{o}</button>
+            ))}
+          </div>
         )}
 
         {error && <p className="error" role="alert">{error}</p>}

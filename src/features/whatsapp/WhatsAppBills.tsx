@@ -13,6 +13,7 @@ import BillViewerUntyped from '../ledger/components/BillViewer'
 import VoucherBillPreviewUntyped from '../ledger/components/VoucherBillPreview'
 import type { Bill } from '../../lib/types'
 import '../ledger/ledger.css'
+import { BillReview, REASONS, type Reason } from './BillReview'
 
 /** The Railway service holding the owner's WhatsApp link (whatsapp-bills/). */
 const SERVICE = 'https://whatsapp-bills-production.up.railway.app'
@@ -46,6 +47,10 @@ function byDay<T extends { savedAt: number }>(waiting: T[], now = Date.now()) {
 /** When a bill asked for ahead of time goes, India time. */
 const sendTime = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
 const rupees = (n: number | null) => (n == null ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`)
+/** Marked by hand as O/A or no WhatsApp: closed, but nothing reached the customer's WhatsApp. */
+const unreached = (reason?: string) => reason === 'O/A' || reason === 'No WhatsApp'
+const marked = (reason?: string) => (unreached(reason) ? `Marked sent: ${reason}` : 'Marked sent')
+const VIEW_KEY = 'shiv-whatsapp-view'
 const STATUS: Record<string, string> = { sent: 'Sent', skipped: 'Not sent', failed: 'Failed' }
 
 // The ledger's viewers are plain JSX.
@@ -149,7 +154,7 @@ function OlderBills({ linked, onSee, onSend }: {
                     <td className="num" data-label="Amount">{rupees(b.amount)}</td>
                     <td data-label="WhatsApp">
                       {held ? <span className="warn">{held}</span>
-                        : b.status && b.status !== 'queued' ? <span className={b.status === 'sent' ? 'credit' : 'warn'}>{b.markedSent ? 'Marked sent' : STATE[b.status]}{b.at ? ` · ${when(b.at)}` : ''}</span>
+                        : b.status && b.status !== 'queued' ? <span className={b.status === 'sent' ? 'credit' : 'warn'}>{b.markedSent ? marked(b.reason) : STATE[b.status]}{b.at ? ` · ${when(b.at)}` : ''}</span>
                         : b.status === 'queued' ? 'In the queue' : 'Not sent'}
                     </td>
                     <td className="rowacts">
@@ -158,7 +163,7 @@ function OlderBills({ linked, onSee, onSend }: {
                       </button>
                       <button className="xbtn" title={b.status === 'sent' ? 'Send again' : 'Send this bill now'} aria-label={`Send ${b.label} now`}
                         disabled={!row.canSend}
-                        onClick={() => onSend({ voucherId: b.voucherId, label: b.label, name: b.name, needsRecipient: b.needsRecipient, sentAt: b.status === 'sent' ? b.at : null })}>
+                        onClick={() => onSend({ voucherId: b.voucherId, label: b.label, name: b.name, needsRecipient: b.needsRecipient, sentAt: b.status === 'sent' && !unreached(b.reason) ? b.at : null })}>
                         <Send size={14} aria-hidden="true" />
                       </button>
                     </td>
@@ -240,7 +245,7 @@ function Quotations({ linked, open, onError }: { linked: boolean; open: boolean;
                   <td className="ref" data-label="Date">{new Date(q.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
                   <td className="num" data-label="Amount">{rupees(q.amount)}</td>
                   <td data-label="WhatsApp">
-                    {q.status ? <span className={q.status === 'sent' ? 'credit' : 'warn'}>{q.markedSent ? 'Marked sent' : STATE[q.status]}{q.at ? ` · ${when(q.at)}` : ''}{q.status !== 'sent' && q.reason ? `: ${q.reason}` : ''}</span> : 'Not sent'}
+                    {q.status ? <span className={q.status === 'sent' ? 'credit' : 'warn'}>{q.markedSent ? marked(q.reason) : STATE[q.status]}{q.at ? ` · ${when(q.at)}` : ''}{q.status !== 'sent' && q.reason ? `: ${q.reason}` : ''}</span> : 'Not sent'}
                   </td>
                   <td className="rowacts">
                     <button className="xbtn" title="See the quotation" aria-label={`See ${q.label}`} onClick={() => setSeeing(q)}>
@@ -250,7 +255,7 @@ function Quotations({ linked, open, onError }: { linked: boolean; open: boolean;
                       disabled={!linked || q.status === 'requested'} onClick={() => setSending(q)}>
                       <Send size={14} aria-hidden="true" />
                     </button>
-                    <button className="xbtn" title="Mark as already sent" aria-label={`Mark ${q.label} as already sent`}
+                    <button className="xbtn" title="Mark as sent" aria-label={`Mark ${q.label} as already sent`}
                       disabled={q.status === 'requested' || q.status === 'sent'} onClick={() => setMarking(q)}>
                       <Check size={14} aria-hidden="true" />
                     </button>
@@ -273,7 +278,7 @@ function Quotations({ linked, open, onError }: { linked: boolean; open: boolean;
       {sending && (
         <Confirm
           title={`Send ${sending.label} ${open ? 'now' : 'at 9 am'}?`}
-          body={`It goes to ${sending.name || 'the customer'}'s WhatsApp${hasPhone(sending) ? ` (${sending.phone})` : ''} ${open ? 'now' : 'at 9 am'}, as the quotation page alone.${sending.status === 'sent' && sending.at ? ` It was already sent on ${when(sending.at)}.` : ''}`}
+          body={`It goes to ${sending.name || 'the customer'}'s WhatsApp${hasPhone(sending) ? ` (${sending.phone})` : ''} ${open ? 'now' : 'at 9 am'}, as the quotation page alone.${sending.status === 'sent' && sending.at && !unreached(sending.reason) ? ` It was already sent on ${when(sending.at)}.` : ''}`}
           confirmLabel={open ? 'Send now' : 'Send at 9 am'}
           ask={hasPhone(sending) ? undefined : { label: 'Customer WhatsApp number' }}
           toggle={{ label: 'New number: send the smile, folded hands and card first' }}
@@ -301,14 +306,15 @@ function Quotations({ linked, open, onError }: { linked: boolean; open: boolean;
       )}
       {marking && (
         <Confirm
-          title={`Mark ${marking.label} as already sent?`}
-          body={`This records that it was shared with ${marking.name || 'the customer'} outside this sender. Nothing is sent.`}
+          title={`Mark ${marking.label} as sent?`}
+          body={`Nothing is sent to ${marking.name || 'the customer'}. Pick the reason.`}
+          choices={{ label: 'Reason', options: REASONS }}
           confirmLabel="Mark sent"
           onClose={() => setMarking(null)}
-          onConfirm={async () => {
+          onConfirm={async (_phone, _ticked, reason) => {
             const { billId } = marking
             setMarking(null)
-            try { await markQuoteSent({ billId }) } catch (err) { onError(err instanceof Error ? err.message : String(err)) }
+            try { await markQuoteSent({ billId, reason: reason as Reason }) } catch (err) { onError(err instanceof Error ? err.message : String(err)) }
           }}
         />
       )}
@@ -345,6 +351,7 @@ export function WhatsAppBills() {
   const link = useLink()
   const setOn = useMutation(api.billWhatsApp.setOn)
   const requeue = useMutation(api.billWhatsApp.requeue)
+  const unmark = useMutation(api.billWhatsApp.unmark)
   const requestNow = useMutation(api.billWhatsApp.requestNow)
   const markSent = useMutation(api.billWhatsApp.markSent)
   const [again, setAgain] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
@@ -354,6 +361,9 @@ export function WhatsAppBills() {
   const [markingSent, setMarkingSent] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
   const [switching, setSwitching] = useState(false)
   const [error, setError] = useState('')
+  // One bill at a time unless the list was chosen on this computer.
+  const [view, setView] = useState<'bill' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'bill'))
+  const choose = (next: 'bill' | 'list') => { localStorage.setItem(VIEW_KEY, next); setView(next) }
 
   const linked = link?.status === 'ready'
   const open = inHours(link?.hours)
@@ -363,6 +373,18 @@ export function WhatsAppBills() {
     : link.status === 'qr' ? 'Not linked: scan the QR on the login page'
     : 'Reconnecting'
   const rules = link?.hours ? `${link.hours.join('–')} h, at most ${link.dailyMax} a day, ${link.restMin} min after the last save` : ''
+
+  type Row = NonNullable<typeof queue>['waiting'][number]
+  const waitingStatus = (w: Row) => (
+    w.held ? <span className="warn">{w.held}</span>
+      : w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
+      : w.requested ? (open ? <span className="credit">Sending now</span> : <span className="warn">Goes at 9 am</span>)
+      : w.tries ? <span className="warn">Trying again ({w.tries} of 3): {w.lastError}</span>
+      : !queue?.on ? 'Sending is off'
+      : !linked ? 'WhatsApp not linked'
+      : !open ? 'Goes at 9 am'
+      : 'Next to go'
+  )
 
   return (
     <div className={`ledger-root min-h-screen ${dark ? 'dark' : ''}`}>
@@ -384,7 +406,28 @@ export function WhatsAppBills() {
         </div>
         {error && <p className="error" role="alert">{error}</p>}
 
-        {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : byDay(queue.waiting).map((list) => (
+        <div className="chips" role="group" aria-label="How to show the bills to send">
+          <button type="button" className={`chip${view === 'bill' ? ' on' : ''}`} aria-pressed={view === 'bill'} onClick={() => choose('bill')}>Bill view</button>
+          <button type="button" className={`chip${view === 'list' ? ' on' : ''}`} aria-pressed={view === 'list'} onClick={() => choose('list')}>List view</button>
+        </div>
+
+        {queue && view === 'bill' && (
+          <>
+            <h2 className="sectiontitle">To send ({queue.waiting.length})</h2>
+            <BillReview
+              bills={byDay(queue.waiting).flatMap((list) => list.bills)}
+              linked={linked}
+              status={waitingStatus}
+              details={(w) => `${rupees(w.amount)} · saved ${when(w.savedAt)} · ${w.needsRecipient ? 'number asked when sending' : w.phone || 'No phone'}`}
+              onSend={(w) => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient })}
+              onMark={(voucherId, reason) => markSent({ voucherId, reason })}
+              onUndo={(voucherId) => unmark({ voucherId })}
+              onZoom={(w) => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, canSend: !w.held && !w.requested && linked })}
+            />
+          </>
+        )}
+
+        {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : view === 'list' && byDay(queue.waiting).map((list) => (
           <Fragment key={list.title}>
           <h2 className="sectiontitle">{list.title} ({list.bills.length})</h2>
           <div className="table-wrap"><div className="scroller">
@@ -398,14 +441,7 @@ export function WhatsAppBills() {
                     <td className="num" data-label="Amount">{rupees(w.amount)}</td>
                     <td className="ref" data-label="Saved">{when(w.savedAt)}</td>
                     <td data-label="Waiting">
-                      {w.held ? <span className="warn">{w.held}</span>
-                        : w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
-                        : w.requested ? (open ? <span className="credit">Sending now</span> : <span className="warn">Goes at 9 am</span>)
-                        : w.tries ? <span className="warn">Trying again ({w.tries} of 3): {w.lastError}</span>
-                        : !queue.on ? 'Sending is off'
-                        : !linked ? 'WhatsApp not linked'
-                        : !open ? 'Goes at 9 am'
-                        : 'Next to go'}
+                      {waitingStatus(w)}
                     </td>
                     <td className="rowacts">
                       <button className="xbtn" title="See the bill" aria-label={`See ${w.label}`}
@@ -417,7 +453,7 @@ export function WhatsAppBills() {
                         onClick={() => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient })}>
                         <Send size={14} aria-hidden="true" />
                       </button>
-                      <button className="xbtn" title="Mark as already sent" aria-label={`Mark ${w.label} as already sent`}
+                      <button className="xbtn" title="Mark as sent" aria-label={`Mark ${w.label} as already sent`}
                         disabled={!!w.requested}
                         onClick={() => setMarkingSent({ voucherId: w.voucherId, label: w.label, name: w.name })}>
                         <Check size={14} aria-hidden="true" />
@@ -449,7 +485,7 @@ export function WhatsAppBills() {
                     <td className="num" data-label="Amount">{rupees(r.amount)}</td>
                     <td className="ref" data-label="When">{when(r.at)}</td>
                     <td data-label="What happened">
-                      {r.status === 'sent' ? <span className="credit">{r.markedSent ? 'Marked sent' : 'Sent'}</span> : <span className="warn">{STATUS[r.status]}{r.reason ? `: ${r.reason}` : ''}</span>}
+                      {r.status === 'sent' ? <span className="credit">{r.markedSent ? marked(r.reason) : 'Sent'}</span> : <span className="warn">{STATUS[r.status]}{r.reason ? `: ${r.reason}` : ''}</span>}
                     </td>
                     <td className="rowacts">
                       <button className="xbtn" title="See the bill" aria-label={`See ${r.label}`} disabled={r.label === 'Deleted bill'}
@@ -513,14 +549,15 @@ export function WhatsAppBills() {
         )}
         {markingSent && (
           <Confirm
-            title={`Mark ${markingSent.label} as already sent?`}
-            body={`This removes it from the queue and records that it was shared with ${markingSent.name || 'the customer'} outside this sender.`}
+            title={`Mark ${markingSent.label} as sent?`}
+            body={`This removes it from the queue. Nothing is sent to ${markingSent.name || 'the customer'}. Pick the reason.`}
+            choices={{ label: 'Reason', options: REASONS }}
             confirmLabel="Mark sent"
             onClose={() => setMarkingSent(null)}
-            onConfirm={async () => {
+            onConfirm={async (_phone, _ticked, reason) => {
               const { voucherId } = markingSent
               setMarkingSent(null)
-              try { await markSent({ voucherId }) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+              try { await markSent({ voucherId, reason: reason as Reason }) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
             }}
           />
         )}
