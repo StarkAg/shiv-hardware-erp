@@ -17,12 +17,15 @@ import Shoot from './Shoot.jsx'
 import Name from './Name.jsx'
 import Place from './Place.jsx'
 import Ledger from './Ledger.jsx'
+import Boxes from './Boxes.jsx'
 import { useOutbox } from './local.js'
 
-// Ledger first: the shop's flow since 2026-10-04 is a bill in the hand, its
+// Boxes first: the guided C → A / B sort (8 Dec 2026).
+// Then the Ledger: the shop's flow since 2026-10-04 is a bill in the hand, its
 // name searched here, and the bookmark read off (or a new customer added) —
 // no photograph and no reading. The photo walks stay for the old backlog.
 const TABS = [
+  { id: 'boxes', label: 'Boxes', icon: 'box' },
   { id: 'ledger', label: 'Ledger', icon: 'book' },
   { id: 'shoot', label: 'Shoot', icon: 'camera' },
   { id: 'name', label: 'Name', icon: 'edit' },
@@ -33,9 +36,9 @@ export default function App() {
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem('shiv-sort:tab:v2')
-      return TABS.some(t => t.id === saved) ? saved : 'ledger'
+      return TABS.some(t => t.id === saved) ? saved : 'boxes'
     } catch {
-      return 'ledger'
+      return 'boxes'
     }
   })
 
@@ -84,7 +87,7 @@ export default function App() {
         </span>
       </header>
 
-      {tab === 'shoot' ? <Shoot onWorking={setWorking} /> : tab === 'name' ? <Name onNavigate={go} /> : tab === 'place' ? <Place onNavigate={go} /> : <Ledger />}
+      {tab === 'shoot' ? <Shoot onWorking={setWorking} /> : tab === 'name' ? <Name onNavigate={go} /> : tab === 'place' ? <Place onNavigate={go} /> : tab === 'boxes' ? <Boxes /> : <Ledger />}
 
       <nav className={`tabs${keyboard ? ' keyboard-hidden' : ''}`} aria-label="Bill sorting">
         {TABS.map(t => (
@@ -100,6 +103,7 @@ export default function App() {
 
 function TabIcon({ name }) {
   const paths = {
+    box: <><path d="M3 8l9-5 9 5v9l-9 5-9-5z" /><path d="m3 8 9 5 9-5M12 13v9" /></>,
     camera: <><path d="M4 6h4l2-3h4l2 3h4v14H4z" /><circle cx="12" cy="12" r="4" /></>,
     edit: <><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14zM12 20h9" /></>,
     place: <><path d="M4 4h16v16H4zM4 10h16M10 10v10" /><path d="m13 15 2 2 3-3" /></>,

@@ -13,10 +13,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
-import { send, useAnswers, useCached, useOutbox } from './local.js'
+import { send, useAnswers, useOutbox } from './local.js'
+import { digits, isNumber, label, nextSlot, search, squash, useCustomers } from './customers.js'
 import { anyApi } from 'convex/server'
 import PhotoViewer from './PhotoViewer.jsx'
-import { clean } from './match.js'
 import { CheckIcon, EditIcon, MergeIcon, RevertIcon } from './icons.jsx'
 
 const money = (n) =>
@@ -26,32 +26,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const day = (ms) => {
   const d = new Date(ms)
   return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`
-}
-
-/**
- * Search that forgives how a name was typed: case, spaces, dots and dashes do not
- * matter ("rajkumar" finds "Raj Kumar", "rk traders" finds "R. K. Traders"), and
- * the words can come in any order ("kumar raj").
- */
-const squash = (s) => clean(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '')
-const words = (s) => clean(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-const matches = (name, q) => {
-  const n = squash(name)
-  const sq = squash(q)
-  return !sq || n.includes(sq) || words(q).every((w) => n.includes(w))
-}
-
-/**
- * A number typed in the search finds the customer by their phone (owner, 6 Dec
- * 2026: "allow to search via contact number"): four digits or more, spaces and
- * +91 aside, anywhere in either of their numbers.
- */
-const digits = (s) => String(s ?? '').replace(/\D/g, '')
-const isNumber = (q) => /^[\d\s+()-]+$/.test(q) && digits(q).length >= 4
-const byPhone = (r, q) => {
-  if (!isNumber(q)) return false
-  const d = digits(q).slice(-10)
-  return [r.phone, r.phone2].some((p) => digits(p).slice(-10).includes(d))
 }
 
 const WHERE = {
@@ -66,15 +40,10 @@ export default function Ledger() {
   const [find, setFind] = useState('')
   const [open, setOpen] = useState(null)
 
-  const rows = useCached(anyApi.filing.folders, {}, 'folders')
+  const { rows, parties, listed, ticks } = useCustomers()
   const one = useQuery(anyApi.filing.partyBills, open ? { partyLedgerId: open } : 'skip')
   const revertBill = useMutation(anyApi.filing.revertBill)
-  // Every customer account, so a search finds people with no paper yet too, and
-  // "Add" never opens a second account for a name the books already have.
-  const parties = useCached(anyApi.filing.parties, {}, 'parties')
   const { pending } = useOutbox()
-  // Ticked off on any phone, kept in Convex until Reset.
-  const marks = useCached(anyApi.filing.marks, {}, 'marks')
   const freeHold = useMutation(anyApi.filing.freeHold)
   // Same rename the panel uses: the new name goes everywhere the old one was
   // written, and a name another account already has is refused.
@@ -167,38 +136,6 @@ export default function Ledger() {
 
   const typed = find.trim()
 
-  /**
-   * Customers added on this phone whose account the server has not opened
-   * yet: on the list straight away, with the number they were given here.
-   */
-  const label = (slot) => (slot == null ? null : `S${String(slot).padStart(2, '0')}`)
-  const listed = useMemo(() => {
-    const all = rows ?? []
-    const have = new Set(all.map((r) => squash(r.name)))
-    const fresh = pending
-      .filter((it) => it.fn === 'filing:addCustomer' && it.meta && !have.has(squash(it.meta.name)))
-      .map((it) => ({
-        partyLedgerId: `pending:${it.id}`, name: it.meta.name, folder: null, bills: 0, unpriced: 0,
-        slot: it.meta.slot, slotLabel: label(it.meta.slot), noPaper: true, pending: true,
-      }))
-    return [...all, ...fresh].sort((a, b) => a.name.localeCompare(b.name))
-  }, [rows, pending])
-
-  /**
-   * Who is ticked: the server's list, with this phone's own taps and resets
-   * still on their way laid over it in the order they were made. A customer
-   * added here is ticked at once (the server ticks them when it opens the
-   * account).
-   */
-  const ticks = useMemo(() => {
-    let map = new Map((marks ?? []).map((m) => [String(m.partyLedgerId), m.at]))
-    for (const it of pending) {
-      if (it.fn === 'filing:resetMarks') map = new Map()
-      else if (it.fn === 'filing:mark') map.set(String(it.args.partyLedgerId), it.at)
-    }
-    for (const r of listed) if (r.pending) map.set(String(r.partyLedgerId), Date.now())
-    return map
-  }, [marks, pending, listed])
   const lastTick = useMemo(() => {
     let best = null
     for (const [id, at] of ticks) if (!best || at > best.at) best = { id, at }
@@ -309,20 +246,7 @@ export default function Ledger() {
     }
   }, []))
 
-  // Customers with paper or a bookmark, plus (while searching) every other account.
-  const shown = useMemo(() => {
-    const all = listed
-    if (!typed) return all
-    const onList = new Set(all.map((r) => r.partyLedgerId))
-    const others = (parties ?? [])
-      .filter((p) => !onList.has(p._id))
-      .map((p) => ({ partyLedgerId: p._id, name: p.name, phone: p.phone, phone2: p.phone2, folder: null, bills: 0, unpriced: 0, slotLabel: null, noPaper: true }))
-    const sq = squash(typed)
-    const rank = (r) => (squash(r.name) === sq ? 0 : squash(r.name).startsWith(sq) || byPhone(r, typed) ? 1 : 2)
-    return [...all, ...others]
-      .filter((r) => (isNumber(typed) ? byPhone(r, typed) : matches(r.name, typed)))
-      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-  }, [listed, parties, typed])
+  const shown = useMemo(() => search(listed, parties, typed), [listed, parties, typed])
 
   // The account this exact name already is (spacing and case aside), if any.
   const exact = typed ? shown.find((r) => squash(r.name) === squash(typed)) : null
@@ -339,9 +263,7 @@ export default function Ledger() {
     if (!canAdd) return
     setError('')
     if (exact && !exact.pending && exact.slotLabel) return setAdded({ ...exact, already: true })
-    const taken = new Set(listed.map((r) => r.slot).filter((n) => n != null))
-    let slot = 1
-    while (taken.has(slot)) slot += 1
+    const slot = nextSlot(listed)
     const name = exact ? exact.name : typed.replace(/\s+/g, ' ')
     send(anyApi.filing.addCustomer, exact && !exact.pending ? { partyLedgerId: exact.partyLedgerId } : { name }, undefined, { name, slot })
     setAdded({ name, slot, slotLabel: label(slot), already: false })

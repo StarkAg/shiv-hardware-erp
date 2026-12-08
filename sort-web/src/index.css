@@ -824,3 +824,20 @@ button:focus-visible, .field:focus-visible, .btn:focus-visible { outline: 3px so
 .lg-rename label > span { font: 700 14px/1 var(--sign); text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
 .lg-rename .field { width: 100%; margin: 0; font-size: 18px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 0; }
 .lg-rename .error { margin: 10px 0 0; }
+
+/* The three boxes, one instruction a screen (Boxes.jsx). C is the pile, green A
+ * is "already there", blue B is the customer's own place. */
+.bx { text-align: center; }
+.bx-main { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 16px; }
+.bx-say { margin: 0; font: 800 36px/1.05 var(--sign); text-transform: uppercase; }
+.bx-box { width: min(220px, 58vw); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+.bx-box span { font: 700 24px/1 var(--sign); text-transform: uppercase; letter-spacing: .08em; }
+.bx-box b { font: 800 140px/1 var(--sign); }
+.bx-C { background: var(--ink); }
+.bx-A { background: var(--safe); }
+.bx-B { background: var(--must); }
+.bx-name { margin: 0; font: 800 28px/1.15 var(--sign); text-transform: uppercase; overflow-wrap: anywhere; }
+.bx-foot { flex: none; display: grid; justify-items: center; gap: 14px; padding: 12px 14px 16px; margin-top: auto; }
+.btn.bx-ok { width: 100%; max-width: 30rem; min-height: 76px; background: var(--ink); color: #fff; box-shadow: none; font-size: 30px; }
+.bx-search { width: 100%; }
+.bx-row { width: 100%; border-width: 0 0 1px; border-style: solid; border-color: var(--line); font: inherit; }
