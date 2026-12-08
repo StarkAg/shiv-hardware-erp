@@ -35,7 +35,7 @@ export default function Confirm({
   requireText?: string
   requireLabel?: string
   /** A code the server checks. What is typed reaches `onConfirm`. */
-  ask?: { label: string; secret?: boolean }
+  ask?: { label: string; secret?: boolean; value?: string }
   /** A tick box; whether it is ticked reaches `onConfirm` as the second argument. */
   toggle?: { label: string }
   /** One of these, the first picked to begin with; it reaches `onConfirm` as the third argument. */
@@ -48,7 +48,7 @@ export default function Confirm({
   const dark = useLedgerTheme();
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState('');
-  const [secret, setSecret] = useState('');
+  const [secret, setSecret] = useState(ask?.value ?? '');
   const [ticked, setTicked] = useState(false);
   const [choice, setChoice] = useState(choices?.options[0] ?? '');
   const [error, setError] = useState('');

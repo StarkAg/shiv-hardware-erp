@@ -48,6 +48,8 @@ function byDay<T extends { savedAt: number }>(waiting: T[], now = Date.now()) {
 const sendTime = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
 const rupees = (n: number | null) => (n == null ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`)
 /** Marked by hand as O/A or no WhatsApp: closed, but nothing reached the customer's WhatsApp. */
+/** Under a bill with no account number: the one in its note, if any. */
+const numberNote = (found?: string[]) => (found?.length ? `Number on the bill: ${found.join(', ')}` : 'Number asked when sending')
 const unreached = (reason?: string) => reason === 'O/A' || reason === 'W/B' || reason === 'No WhatsApp'
 const marked = (reason?: string) => (unreached(reason) ? `Marked sent: ${reason}` : 'Marked sent')
 const VIEW_KEY = 'shiv-whatsapp-view'
@@ -65,7 +67,7 @@ const VoucherBillPreview = VoucherBillPreviewUntyped as unknown as (props: {
   actions?: React.ReactNode
 }) => JSX.Element
 
-type Waiting = { voucherId: Id<'vouchers'>; label: string; name: string; amount: number | null; needsRecipient: boolean; canSend: boolean }
+type Waiting = { voucherId: Id<'vouchers'>; label: string; name: string; amount: number | null; needsRecipient: boolean; slipPhones: string[]; canSend: boolean }
 
 /**
  * The bill as it will go: the photos taken of it. Send from here asks the same question as Send in the row.
@@ -99,7 +101,7 @@ function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend?: () => void; 
 function OlderBills({ linked, onSee, onSend }: {
   linked: boolean
   onSee: (row: Waiting) => void
-  onSend: (row: { voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; sentAt: number | null }) => void
+  onSend: (row: { voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; slipPhones: string[]; sentAt: number | null }) => void
 }) {
   const masters = useLive(api.masters.all, {}, 'masters') as { ledgers?: { _id: Id<'ledgers'>; name: string; phone?: string; groupName: string }[] } | undefined
   const [find, setFind] = useState('')
@@ -144,9 +146,8 @@ function OlderBills({ linked, onSee, onSend }: {
             <thead><tr><th className="w-no">Vch</th><th>Date</th><th className="num">Amount</th><th>WhatsApp</th><th className="w-acts" /></tr></thead>
             <tbody>
               {bills.map((b) => {
-                const noPhone = !b.needsRecipient && !/\d{10}/.test(b.phone.replace(/\D/g, ''))
-                const held = !b.hasPicture ? 'No photo to send' : noPhone ? 'No mobile number on the account' : null
-                const row: Waiting = { voucherId: b.voucherId, label: b.label, name: b.name, amount: b.amount, needsRecipient: b.needsRecipient, canSend: !held && b.status !== 'requested' && linked }
+                const held = !b.hasPicture ? 'No photo to send' : null
+                const row: Waiting = { voucherId: b.voucherId, label: b.label, name: b.name, amount: b.amount, needsRecipient: b.needsRecipient, slipPhones: b.slipPhones, canSend: !held && b.status !== 'requested' && linked }
                 return (
                   <tr key={b.voucherId}>
                     <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/voucher/${b.voucherId}`}>{b.label}</Link></td>
@@ -163,7 +164,7 @@ function OlderBills({ linked, onSee, onSend }: {
                       </button>
                       <button className="xbtn" title={b.status === 'sent' ? 'Send again' : 'Send this bill now'} aria-label={`Send ${b.label} now`}
                         disabled={!row.canSend}
-                        onClick={() => onSend({ voucherId: b.voucherId, label: b.label, name: b.name, needsRecipient: b.needsRecipient, sentAt: b.status === 'sent' && !unreached(b.reason) ? b.at : null })}>
+                        onClick={() => onSend({ voucherId: b.voucherId, label: b.label, name: b.name, needsRecipient: b.needsRecipient, slipPhones: b.slipPhones, sentAt: b.status === 'sent' && !unreached(b.reason) ? b.at : null })}>
                         <Send size={14} aria-hidden="true" />
                       </button>
                     </td>
@@ -355,7 +356,7 @@ export function WhatsAppBills() {
   const requestNow = useMutation(api.billWhatsApp.requestNow)
   const markSent = useMutation(api.billWhatsApp.markSent)
   const [again, setAgain] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
-  const [sendingNow, setSendingNow] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; sentAt?: number | null } | null>(null)
+  const [sendingNow, setSendingNow] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; slipPhones: string[]; sentAt?: number | null } | null>(null)
   const [seeing, setSeeing] = useState<Waiting | null>(null)
   const [seeingSent, setSeeingSent] = useState<Waiting | null>(null)
   const [markingSent, setMarkingSent] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
@@ -376,9 +377,11 @@ export function WhatsAppBills() {
 
   type Row = NonNullable<typeof queue>['waiting'][number]
   const waitingStatus = (w: Row) => (
-    w.held ? <span className="warn">{w.held}</span>
-      : w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
+    w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
       : w.requested ? (open ? <span className="credit">Sending now</span> : <span className="warn">Goes at 9 am</span>)
+      // A number typed by hand is not tried again on its own.
+      : w.tries && w.needsRecipient ? <span className="warn">Not sent: {w.lastError}</span>
+      : w.held ? <span className="warn">{w.held}</span>
       : w.tries ? <span className="warn">Trying again ({w.tries} of 3): {w.lastError}</span>
       : !queue?.on ? 'Sending is off'
       : !linked ? 'WhatsApp not linked'
@@ -418,11 +421,11 @@ export function WhatsAppBills() {
               bills={byDay(queue.waiting).flatMap((list) => list.bills)}
               linked={linked}
               status={waitingStatus}
-              details={(w) => `${rupees(w.amount)} · saved ${when(w.savedAt)} · ${w.needsRecipient ? 'number asked when sending' : w.phone || 'No phone'}`}
-              onSend={(w) => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient })}
+              details={(w) => `${rupees(w.amount)} · saved ${when(w.savedAt)} · ${w.needsRecipient ? numberNote(w.slipPhones) : w.phone || 'No phone'}`}
+              onSend={(w) => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones })}
               onMark={(voucherId, reason) => markSent({ voucherId, reason })}
               onUndo={(voucherId) => unmark({ voucherId })}
-              onZoom={(w) => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, canSend: !w.held && !w.requested && linked })}
+              onZoom={(w) => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones, canSend: w.sendable !== false && !w.requested && linked })}
             />
           </>
         )}
@@ -437,7 +440,7 @@ export function WhatsAppBills() {
                 {list.bills.map((w) => (
                   <tr key={w.voucherId} className={w.held ? 'unpriced' : undefined}>
                     <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/voucher/${w.voucherId}`} title={`Open ${w.label}`}>{w.label}</Link></td>
-                    <td className="particulars" data-label="Party"><Link className="link plain" to={`/ledger/customers/${w.partyLedgerId}`} title={`Open ${w.name}'s ledger`}>{w.name}</Link><div className="ref">{w.needsRecipient ? 'Ask for WhatsApp number when sending' : w.phone || 'No phone'}</div></td>
+                    <td className="particulars" data-label="Party"><Link className="link plain" to={`/ledger/customers/${w.partyLedgerId}`} title={`Open ${w.name}'s ledger`}>{w.name}</Link><div className="ref">{w.needsRecipient ? numberNote(w.slipPhones) : w.phone || 'No phone'}</div></td>
                     <td className="num" data-label="Amount">{rupees(w.amount)}</td>
                     <td className="ref" data-label="Saved">{when(w.savedAt)}</td>
                     <td data-label="Waiting">
@@ -445,12 +448,12 @@ export function WhatsAppBills() {
                     </td>
                     <td className="rowacts">
                       <button className="xbtn" title="See the bill" aria-label={`See ${w.label}`}
-                        onClick={() => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, canSend: !w.held && !w.requested && linked })}>
+                        onClick={() => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones, canSend: w.sendable !== false && !w.requested && linked })}>
                         <Eye size={14} aria-hidden="true" />
                       </button>
                       <button className="xbtn" title={w.requested ? 'This bill is being sent' : 'Send this bill now'} aria-label={`Send ${w.label} now`}
-                        disabled={!!w.held || !!w.requested || !linked}
-                        onClick={() => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient })}>
+                        disabled={w.sendable === false || !!w.requested || !linked}
+                        onClick={() => setSendingNow({ voucherId: w.voucherId, label: w.label, name: w.name, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones })}>
                         <Send size={14} aria-hidden="true" />
                       </button>
                       <button className="xbtn" title="Mark as sent" aria-label={`Mark ${w.label} as already sent`}
@@ -489,7 +492,7 @@ export function WhatsAppBills() {
                     </td>
                     <td className="rowacts">
                       <button className="xbtn" title="See the bill" aria-label={`See ${r.label}`} disabled={r.label === 'Deleted bill'}
-                        onClick={() => setSeeingSent({ voucherId: r.voucherId, label: r.label, name: r.name, amount: r.amount, needsRecipient: false, canSend: false })}>
+                        onClick={() => setSeeingSent({ voucherId: r.voucherId, label: r.label, name: r.name, amount: r.amount, needsRecipient: false, slipPhones: [], canSend: false })}>
                         <Eye size={14} aria-hidden="true" />
                       </button>{' '}
                       <button className="btn ghost small" aria-label={`Put ${r.label} back in the queue`} disabled={r.label === 'Deleted bill'}
@@ -523,9 +526,9 @@ export function WhatsAppBills() {
             row={seeing}
             onClose={() => setSeeing(null)}
             onSend={() => {
-              const { voucherId, label, name, needsRecipient } = seeing
+              const { voucherId, label, name, needsRecipient, slipPhones } = seeing
               setSeeing(null)
-              setSendingNow({ voucherId, label, name, needsRecipient })
+              setSendingNow({ voucherId, label, name, needsRecipient, slipPhones })
             }}
           />
         )}
@@ -533,17 +536,18 @@ export function WhatsAppBills() {
         {sendingNow && (
           <Confirm
             title={`Send ${sendingNow.label} ${open ? 'now' : 'at 9 am'}?`}
-            body={sendingNow.sentAt
+            body={sendingNow.needsRecipient
+              ? `${sendingNow.sentAt ? `It was already sent on ${when(sendingNow.sentAt)}. ` : ''}${sendingNow.slipPhones?.length === 1 ? 'The number below is from the note on this bill. Check it.' : sendingNow.slipPhones?.length ? `Numbers in the note on this bill: ${sendingNow.slipPhones.join(', ')}. Type the right one.` : 'Type the number written on the bill.'} It is used for this bill only.`
+              : sendingNow.sentAt
               ? `It was already sent on ${when(sendingNow.sentAt)}. It will go to ${sendingNow.name || 'the customer'}'s WhatsApp again ${open ? 'now' : 'at 9 am'}.`
               : `It will go to ${sendingNow.name || 'the customer'}'s WhatsApp ${open ? 'now' : 'at 9 am'}. Automatic sending stays off.`}
             confirmLabel={open ? 'Send now' : 'Send at 9 am'}
-            ask={sendingNow.needsRecipient ? { label: 'Customer WhatsApp number' } : undefined}
+            ask={sendingNow.needsRecipient ? { label: 'Customer WhatsApp number', value: sendingNow.slipPhones?.length === 1 ? sendingNow.slipPhones[0] : '' } : undefined}
             toggle={{ label: 'New number: send the smile, folded hands and card first' }}
             onClose={() => setSendingNow(null)}
             onConfirm={async (phone, newNumber) => {
-              const { voucherId } = sendingNow
-              setSendingNow(null)
-              try { await requestNow({ voucherId, ...(phone.trim() ? { phone } : {}), ...(newNumber ? { newNumber } : {}) }) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+              // A refused number is said in the dialog, which stays open.
+              await requestNow({ voucherId: sendingNow.voucherId, ...(phone.trim() ? { phone } : {}), ...(newNumber ? { newNumber } : {}) })
             }}
           />
         )}

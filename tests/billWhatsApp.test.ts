@@ -237,4 +237,75 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     expect(await waiting()).toEqual([])
     expect(await due()).toEqual([])
   })
+
+  it('sends a bill with no account number to the number typed for it, never on its own', async () => {
+    const t = convexTest(schema, modules)
+    const old = Date.now() - 90 * MIN
+    const { noName, named, noNameParty, namedParty, typeId } = await t.run(async (ctx) => {
+      const groupId = await ctx.db.insert('groups', { name: 'Sundry Debtors', nature: 'asset', normalSide: 'Dr', sort: 1 })
+      const ledger = (name: string) => ctx.db.insert('ledgers', { name, groupId, openingBalance: 0, openingSide: 'Dr', openingAsOf: 0, active: true, createdAt: 1, updatedAt: 1 } as never)
+      const typeId = await ctx.db.insert('voucherTypes', { name: 'Sale', abbr: 'SAL', sort: 1 })
+      const photo = await ctx.storage.store(new Blob(['photo'], { type: 'image/jpeg' }))
+      const sale = (party: Id<'ledgers'>, no: number, narration: string) => ctx.db.insert('vouchers', { typeId, voucherNo: no, fy: '2026-27', date: old, partyLedgerId: party, status: 'final', amount: 900, attachments: [photo], narration, createdAt: old, updatedAt: old } as never)
+      const noNameParty = await ledger('No Name')
+      const namedParty = await ledger('M/s Ravi Ji')
+      return {
+        typeId, noNameParty, namedParty,
+        noName: await sale(noNameParty, 779, 'Extra goods with bill 993, phone 8551044967'),
+        named: await sale(namedParty, 805, 'Phones on slip +91 98355 31492, 9835538459. Total 1200000000'),
+      }
+    })
+    const row = async (id: Id<'vouchers'>) => (await t.query(api.billWhatsApp.queue, {})).waiting.find((w) => w.voucherId === id)
+    const due = async () => (await t.query(api.billWhatsApp.due, { before: Date.now(), limit: 10 })).items
+    const send = (voucherId: Id<'vouchers'>, phone?: string) => t.mutation(api.billWhatsApp.requestNow, { voucherId, ...(phone ? { phone } : {}) })
+
+    // Old bills, found under their party before anything has happened to them.
+    expect((await t.query(api.billWhatsApp.older, { partyLedgerId: noNameParty }))[0]).toMatchObject({ needsRecipient: true, slipPhones: ['8551044967'] })
+    expect((await t.query(api.billWhatsApp.older, { partyLedgerId: namedParty }))[0]).toMatchObject({ needsRecipient: true, slipPhones: ['9835531492', '9835538459'] })
+
+    // Refused with no number or a bad one; sent to the typed one.
+    await expect(send(noName)).rejects.toThrow('10-digit')
+    await expect(send(named, '12345')).rejects.toThrow('10-digit')
+    await expect(send(named, '9835531492 9835538459')).rejects.toThrow('10-digit')
+    await send(noName, '85510 44967')
+    expect(await row(noName)).toMatchObject({ requested: true, sendable: true, held: null, needsRecipient: true })
+    expect(await due()).toMatchObject([{ voucherId: noName, phone: '8551044967', shared: true, onDemand: true }])
+    await t.mutation(api.billWhatsApp.record, { voucherId: noName, status: 'sent' })
+    await send(named, '9835531492')
+    expect(await due()).toMatchObject([{ voucherId: named, phone: '9835531492', shared: false, name: 'Ravi Ji' }])
+
+    // A failure is not tried again on its own, and it can be asked for again.
+    await t.mutation(api.billWhatsApp.setOn, { on: true })
+    await t.run(async (ctx) => { await ctx.db.patch((await ctx.db.query('settings').first())!._id, { billWhatsAppFrom: old - MIN }) })
+    await t.mutation(api.billWhatsApp.record, { voucherId: named, status: 'failed', reason: 'timed out' })
+    expect(await due()).toEqual([])
+    expect(await row(named)).toMatchObject({ requested: false, sendable: true, tries: 1, lastError: 'timed out' })
+    await send(named, '9835538459')
+    expect((await due()).map((i) => i.phone)).toEqual(['9835538459'])
+    await t.mutation(api.billWhatsApp.record, { voucherId: named, status: 'sent' })
+
+    // Put back in the queue, marked and unmarked: never sent on its own.
+    await t.mutation(api.billWhatsApp.requeue, { voucherId: noName })
+    await t.mutation(api.billWhatsApp.requeue, { voucherId: named })
+    expect(await row(noName)).toMatchObject({ sendable: true, slipPhones: ['8551044967'] })
+    expect(await row(named)).toMatchObject({ sendable: true, held: 'No mobile number on the account' })
+    expect(await due()).toEqual([])
+    for (const id of [noName, named]) {
+      await t.mutation(api.billWhatsApp.markSent, { voucherId: id, reason: 'O/A' })
+      expect(await row(id)).toBeUndefined()
+      await t.mutation(api.billWhatsApp.unmark, { voucherId: id })
+      expect(await row(id)).toBeDefined()
+    }
+    expect(await due()).toEqual([])
+
+    // Once the account has a number, it is used and the typed one is forgotten.
+    await t.run((ctx) => ctx.db.patch(namedParty, { phone: '9000012345' }))
+    await send(named)
+    expect((await due()).map((i) => i.phone)).toEqual(['9000012345'])
+
+    // With no photo there is still nothing to send.
+    const bare = await t.run((ctx) => ctx.db.insert('vouchers', { typeId, voucherNo: 806, fy: '2026-27', date: Date.now(), partyLedgerId: noNameParty, status: 'final', amount: 1, attachments: [], createdAt: Date.now(), updatedAt: Date.now() } as never))
+    expect(await row(bare)).toMatchObject({ sendable: false, held: 'No photo of the bill', slipPhones: [] })
+    await expect(send(bare, '8551044967')).rejects.toThrow('no photo')
+  })
 })

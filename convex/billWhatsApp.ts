@@ -43,10 +43,18 @@ const dayStart = (ms: number) => Math.floor((ms + IST) / DAY) * DAY - IST
 
 const bare = (name: string | undefined) => String(name ?? '').replace(/^m\/s\.?\s+/i, '').trim()
 const label = (abbr: string, no: number) => `${abbr}-${String(no).padStart(4, '0')}`
-// W/B is the walk-in account: it represents many people, not one WhatsApp
-// contact. It must always ask for the buyer's number at the time of sending.
-const needsRecipient = (name: string | undefined) => bare(name).toUpperCase() === 'WB' || bare(name).toUpperCase() === 'W/B'
+// W/B and No Name are walk-in accounts: each represents many people, not one
+// WhatsApp contact. The buyer's number is asked for at the time of sending.
+const isWalkIn = (name: string | undefined) => /^(w\/?b|no ?name)$/i.test(bare(name))
 const mobile = (phone: string | undefined) => String(phone ?? '').replace(/\D/g, '')
+const hasMobile = (phone: string | undefined) => /\d{10}/.test(mobile(phone))
+/**
+ * The mobile numbers written in a bill's note, as typed off the slip. Only ever
+ * offered to the person sending: the automatic sender never uses one.
+ */
+const slipPhones = (note: string | undefined) => [...new Set(
+  [...String(note ?? '').matchAll(/(?<!\d)(?:\+?91[\s-]?|0)?([6-9]\d{4}[\s-]?\d{5})(?!\d)/g)].map((m) => mobile(m[1])),
+)]
 
 type Attachment = Doc<'vouchers'>['attachments'][number]
 
@@ -219,7 +227,7 @@ export const due = query({
       const phone = onDemand ? done?.requestedPhone ?? party?.phone : party?.phone
       // A shared walk-in account is never sent automatically. Its one-off
       // request has the actual buyer's number supplied from the panel.
-      if (!party || (needsRecipient(party.name) && !onDemand) || !/\d{10}/.test(mobile(phone))) continue
+      if (!party || (isWalkIn(party.name) && !onDemand) || !/\d{10}/.test(mobile(phone))) continue
       const photos = await takenPhotos(ctx, vch)
       // With no photo a sale waits for one. Asked for by hand, it is handed over
       // with nothing to send, and the sender records that it was not sent.
@@ -241,11 +249,11 @@ export const due = query({
         // Only when the counter said so for this send: the sender cannot see
         // which numbers the owner already has a chat with.
         newChat: onDemand && done?.greet === true,
-        shared: needsRecipient(party.name),
+        shared: isWalkIn(party.name),
         // A new customer's first bill: one of one or two items is not sent
         // (the sender counts them), asked for by hand or not. A walk-in is
         // new while their number has not been sent a bill.
-        firstBill: done?.requeued ? false : needsRecipient(party.name)
+        firstBill: done?.requeued ? false : isWalkIn(party.name)
           ? !walkInsSent.has(mobile(phone).slice(-10))
           : await isFirstBill(ctx, vch, party),
       })
@@ -343,8 +351,10 @@ export const queue = query({
         const done = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', vch._id)).unique()
         if (done && done.status !== 'requested' && done.status !== 'queued' && (done.status !== 'failed' || done.attempts >= TRIES)) continue
         const party = await ctx.db.get(vch.partyLedgerId)
-        const shared = needsRecipient(party?.name)
-        const hasMobile = !!party?.phone && /\d{10}/.test(mobile(party.phone))
+        const shared = isWalkIn(party?.name)
+        // No number to use from the account: one is typed when it is sent.
+        const ask = shared || !hasMobile(party?.phone)
+        const sendable = (await takenPhotos(ctx, vch)).length > 0
         waiting.push({
           voucherId: vch._id,
           partyLedgerId: vch.partyLedgerId,
@@ -354,9 +364,11 @@ export const queue = query({
           amount: vch.amount ?? null,
           savedAt: Math.max(vch.createdAt, vch.updatedAt),
           // Why it is not going yet, when something stops it.
-          held: !shared && !hasMobile ? 'No mobile number on the account'
-            : !(await takenPhotos(ctx, vch)).length ? NO_PHOTO : null,
-          needsRecipient: shared,
+          held: !sendable ? NO_PHOTO : ask && !shared ? 'No mobile number on the account' : null,
+          // Whether it can be sent by hand, with a number typed if need be.
+          sendable,
+          needsRecipient: ask,
+          slipPhones: ask ? slipPhones(vch.narration) : [],
           tries: done?.attempts ?? 0,
           lastError: done?.status === 'failed' ? done.reason ?? '' : '',
           requested: done?.status === 'requested',
@@ -418,7 +430,8 @@ export const older = query({
         amount: vch.amount ?? null,
         name: bare(party?.name),
         phone: party?.phone ?? '',
-        needsRecipient: needsRecipient(party?.name),
+        needsRecipient: isWalkIn(party?.name) || !hasMobile(party?.phone),
+        slipPhones: isWalkIn(party?.name) || !hasMobile(party?.phone) ? slipPhones(vch.narration) : [],
         final: vch.status === 'final',
         status: done?.status ?? null,
         at: done?.at ?? null,
@@ -479,11 +492,9 @@ export const requestNow = mutation({
     const type = voucher ? await ctx.db.get(voucher.typeId) : null
     if (!voucher || !SENDABLE.has(type?.name ?? '')) throw new Error('Only a customer\'s bill or receipt can be sent on WhatsApp.')
     const party = await ctx.db.get(voucher.partyLedgerId)
-    const shared = needsRecipient(party?.name)
+    const ask = isWalkIn(party?.name) || !hasMobile(party?.phone)
     const requestedPhone = mobile(phone)
-    const recipient = shared ? requestedPhone : mobile(party?.phone)
-    if (shared && !/\d{10}/.test(requestedPhone)) throw new Error('Enter this customer\'s 10-digit WhatsApp number.')
-    if (!shared && !/\d{10}/.test(recipient)) throw new Error('Add the customer\'s mobile number before sending this bill.')
+    if (ask && !/^(91|0)?\d{10}$/.test(requestedPhone)) throw new Error('Enter this customer\'s 10-digit WhatsApp number.')
 
     if (!(await takenPhotos(ctx, voucher)).length) throw new Error('This bill has no photo. Only a photo of the bill is sent on WhatsApp.')
 
@@ -491,7 +502,7 @@ export const requestNow = mutation({
     if (row?.status === 'requested') throw new Error('This bill is already being sent.')
     // A bill already sent goes again only when asked: an older bill picked
     // from its party's list is asked for on purpose, so the earlier row gives way.
-    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, reason: undefined, markedSent: undefined, ...(shared ? { requestedPhone } : {}) }
+    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, reason: undefined, markedSent: undefined, requestedPhone: ask ? requestedPhone : undefined }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
   },

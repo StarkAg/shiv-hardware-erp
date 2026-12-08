@@ -19,7 +19,9 @@ export type ReviewBill = {
   phone: string
   amount: number | null
   held: string | null
+  sendable: boolean
   needsRecipient: boolean
+  slipPhones: string[]
   requested: boolean
 }
 
@@ -126,7 +128,7 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
 
       <div className="wa-state">{status(bill)}</div>
       <div className="wa-actions">
-        <button type="button" className="btn" disabled={unseen || !!bill.held || bill.requested || !linked} onClick={() => onSend(bill)}>
+        <button type="button" className="btn" disabled={unseen || bill.sendable === false || bill.requested || !linked} onClick={() => onSend(bill)}>
           <Send size={15} aria-hidden="true" /> Send
         </button>
         <span className="wa-sep">Mark sent</span>
