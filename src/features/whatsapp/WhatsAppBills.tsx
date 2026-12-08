@@ -149,8 +149,8 @@ function OlderBills({ linked, onSee, onSend }: {
                     <td className="num" data-label="Amount">{rupees(b.amount)}</td>
                     <td data-label="WhatsApp">
                       {held ? <span className="warn">{held}</span>
-                        : b.status ? <span className={b.status === 'sent' ? 'credit' : 'warn'}>{b.markedSent ? 'Marked sent' : STATE[b.status]}{b.at ? ` · ${when(b.at)}` : ''}</span>
-                        : 'Not sent'}
+                        : b.status && b.status !== 'queued' ? <span className={b.status === 'sent' ? 'credit' : 'warn'}>{b.markedSent ? 'Marked sent' : STATE[b.status]}{b.at ? ` · ${when(b.at)}` : ''}</span>
+                        : b.status === 'queued' ? 'In the queue' : 'Not sent'}
                     </td>
                     <td className="rowacts">
                       <button className="xbtn" title="See the bill" aria-label={`See ${b.label}`} onClick={() => onSee(row)}>
@@ -344,7 +344,7 @@ export function WhatsAppBills() {
   const queue = useLive(api.billWhatsApp.queue, {}, 'whatsapp-queue')
   const link = useLink()
   const setOn = useMutation(api.billWhatsApp.setOn)
-  const sendAgain = useMutation(api.billWhatsApp.sendAgain)
+  const requeue = useMutation(api.billWhatsApp.requeue)
   const requestNow = useMutation(api.billWhatsApp.requestNow)
   const markSent = useMutation(api.billWhatsApp.markSent)
   const [again, setAgain] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
@@ -451,8 +451,9 @@ export function WhatsAppBills() {
                       {r.status === 'sent' ? <span className="credit">{r.markedSent ? 'Marked sent' : 'Sent'}</span> : <span className="warn">{STATUS[r.status]}{r.reason ? `: ${r.reason}` : ''}</span>}
                     </td>
                     <td className="rowacts">
-                      <button className="xbtn" title="Send again" aria-label={`Send ${r.label} again`} onClick={() => setAgain({ voucherId: r.voucherId, label: r.label, name: r.name })}>
-                        <RotateCcw size={14} aria-hidden="true" />
+                      <button className="btn ghost small" aria-label={`Put ${r.label} back in the queue`} disabled={r.label === 'Deleted bill'}
+                        onClick={() => setAgain({ voucherId: r.voucherId, label: r.label, name: r.name })}>
+                        <RotateCcw size={14} aria-hidden="true" /> Back to queue
                       </button>
                     </td>
                   </tr>
@@ -465,14 +466,14 @@ export function WhatsAppBills() {
 
         {again && (
           <Confirm
-            title={`Send ${again.label} again?`}
-            body={`It goes to ${again.name || 'the customer'}'s WhatsApp once more: the pages, then the note.`}
-            confirmLabel="Send again"
+            title={`Put ${again.label} back in the queue?`}
+            body={`It returns to To send. ${queue?.on ? `It then goes to ${again.name || 'the customer'}'s WhatsApp on its own.` : 'Sending is off, so it waits there.'}`}
+            confirmLabel="Back to queue"
             onClose={() => setAgain(null)}
             onConfirm={async () => {
               const { voucherId } = again
               setAgain(null)
-              try { await sendAgain({ voucherId }) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+              try { await requeue({ voucherId }) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
             }}
           />
         )}

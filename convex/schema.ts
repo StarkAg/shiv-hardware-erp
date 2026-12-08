@@ -890,7 +890,7 @@ export default defineSchema({
    */
   billWhatsApp: defineTable({
     voucherId: v.id("vouchers"),
-    status: v.union(v.literal("requested"), v.literal("sent"), v.literal("skipped"), v.literal("failed")),
+    status: v.union(v.literal("queued"), v.literal("requested"), v.literal("sent"), v.literal("skipped"), v.literal("failed")),
     to: v.optional(v.string()),
     reason: v.optional(v.string()),
     // A shared walk-in account (WB) asks for this customer's number each time.
@@ -902,6 +902,8 @@ export default defineSchema({
     greet: v.optional(v.boolean()),
     // Asked for ahead of time: not sent before this moment.
     notBefore: v.optional(v.number()),
+    // Put back in the queue by hand: the first-bill rule does not skip it again.
+    requeued: v.optional(v.boolean()),
     attempts: v.number(),
     at: v.number(),
   })

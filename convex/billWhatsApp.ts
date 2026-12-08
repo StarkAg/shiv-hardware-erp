@@ -150,7 +150,7 @@ export const due = query({
       .filter((row) => row.status === 'requested')
       .sort((a, b) => a.at - b.at)
 
-    if ((!on || !from) && requested.size === 0 && !quoteAsks.length) return { on, sentToday, items: [] }
+    if ((!on || !from) && requested.size === 0 && !quoteAsks.length && !(on && rows.some((row) => row.status === 'queued'))) return { on, sentToday, items: [] }
 
     const items = []
     for (const ask of quoteAsks) {
@@ -191,14 +191,21 @@ export const due = query({
     ).filter((vch) => vch.typeId === sale._id && vch.createdAt >= from &&
       !requested.has(String(vch._id)) && Math.max(vch.createdAt, vch.updatedAt) <= before)
       .sort((a, b) => a.createdAt - b.createdAt) : []
+    // One put back by hand from before the sending was switched on is not in
+    // that read: it is looked up by its row.
+    const inAutomatic = new Set(automatic.map((vch) => String(vch._id)))
+    const putBack = on ? (await Promise.all(
+      rows.filter((row) => row.status === 'queued' && !inAutomatic.has(String(row.voucherId))).map((row) => ctx.db.get(row.voucherId)),
+    )).filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? '') &&
+      Math.max(vch.createdAt, vch.updatedAt) <= before) : []
     // A specifically requested bill comes before the automatic queue.
-    const candidates = [...asked, ...automatic]
+    const candidates = [...asked, ...putBack, ...automatic]
 
     for (const vch of candidates) {
       if (items.length >= limit) break
       const done = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', vch._id)).unique()
       const onDemand = done?.status === 'requested'
-      if (done && !onDemand && (done.status !== 'failed' || done.attempts >= TRIES)) continue
+      if (done && !onDemand && done.status !== 'queued' && (done.status !== 'failed' || done.attempts >= TRIES)) continue
       const party = await ctx.db.get(vch.partyLedgerId)
       const phone = onDemand ? done?.requestedPhone ?? party?.phone : party?.phone
       // A shared walk-in account is never sent automatically. Its one-off
@@ -229,7 +236,7 @@ export const due = query({
         // A new customer's first bill: one of one or two items is not sent
         // (the sender counts them), asked for by hand or not. A walk-in is
         // new while their number has not been sent a bill.
-        firstBill: needsRecipient(party.name)
+        firstBill: done?.requeued ? false : needsRecipient(party.name)
           ? !walkInsSent.has(mobile(phone).slice(-10))
           : await isFirstBill(ctx, vch, party),
       })
@@ -319,13 +326,13 @@ export const queue = query({
       const seen = new Set(recent.map((vch) => String(vch._id)))
       const asked = (await Promise.all(
         (await ctx.db.query('billWhatsApp').collect())
-          .filter((row) => row.status === 'requested' && !seen.has(String(row.voucherId)))
+          .filter((row) => (row.status === 'requested' || row.status === 'queued') && !seen.has(String(row.voucherId)))
           .map((row) => ctx.db.get(row.voucherId)),
       )).filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? ''))
       const candidates = [...recent, ...asked].sort((a, b) => b.createdAt - a.createdAt)
       for (const vch of candidates) {
         const done = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', vch._id)).unique()
-        if (done && done.status !== 'requested' && (done.status !== 'failed' || done.attempts >= TRIES)) continue
+        if (done && done.status !== 'requested' && done.status !== 'queued' && (done.status !== 'failed' || done.attempts >= TRIES)) continue
         const party = await ctx.db.get(vch.partyLedgerId)
         const shared = needsRecipient(party?.name)
         const hasMobile = !!party?.phone && /\d{10}/.test(mobile(party.phone))
@@ -349,7 +356,7 @@ export const queue = query({
       }
     }
     const recent = (await ctx.db.query('billWhatsApp').withIndex('by_at').order('desc').take(60))
-      .filter((row) => row.status !== 'requested')
+      .filter((row) => row.status !== 'requested' && row.status !== 'queued')
     return {
       on: settings?.billWhatsAppOn === true,
       from,
@@ -412,7 +419,17 @@ export const older = query({
   },
 })
 
-/** A bill sent, skipped or given up on, put back to go again. */
+/** A bill sent, skipped or given up on, put back in the waiting list to go again. */
+export const requeue = mutation({
+  args: { voucherId: v.id('vouchers') },
+  handler: async (ctx, { voucherId }) => {
+    const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
+    if (!row || row.status === 'requested' || row.status === 'queued') return
+    await ctx.db.patch(row._id, { status: 'queued', requeued: true, attempts: 0, at: Date.now(), reason: undefined, markedSent: undefined, greet: undefined, notBefore: undefined })
+  },
+})
+
+/** As requeue but forgetting the row: kept for a panel opened before it. */
 export const sendAgain = mutation({
   args: { voucherId: v.id('vouchers') },
   handler: async (ctx, { voucherId }) => {
