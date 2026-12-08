@@ -781,7 +781,8 @@ button.lg-slot:active { transform: scale(.94); }
 /* Ticked off: a green bar at the edge, and the last one ticked on grey. */
 .lg-row.ticked { background: none; box-shadow: inset 6px 0 0 var(--safe); }
 .lg-row.last { background: var(--key); box-shadow: inset 6px 0 0 var(--safe); }
-.lg-ticks { font-size: 15px; }
+.lg-ticks { justify-content: center; gap: 8px; padding: 18px 16px; font-size: 13px; }
+.lg-ticks .linkbtn { color: var(--dim); font: 400 13px/1 var(--text); text-transform: none; letter-spacing: 0; }
 
 .ask { background: var(--wall); border-top: 4px solid var(--ink); }
 .ask h3 { font: 800 27px/1.1 var(--sign); text-transform: uppercase; }

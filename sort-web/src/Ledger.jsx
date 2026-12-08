@@ -140,6 +140,7 @@ export default function Ledger() {
 
   const [sending, setSending] = useState(null)
   const [said, setSaid] = useState('')
+  const [resetWord, setResetWord] = useState(null) // what's typed while the reset sheet is open
   const [error, setError] = useState('')
 
   const sendBack = async (b) => {
@@ -289,9 +290,11 @@ export default function Ledger() {
     setMerged(null)
     setFind('')
   }
+  // Typed, not tapped: one stray OK used to wipe every phone's ticks.
+  const resetSure = resetWord?.trim().toLowerCase() === 'confirm'
   const resetTicks = () => {
-    if (!ticks.size) return
-    if (!window.confirm(`Clear all ${ticks.size} ticks? Every phone starts fresh.`)) return
+    if (!ticks.size || !resetSure) return
+    setResetWord(null)
     send(anyApi.filing.resetMarks, {})
     setSaid('Ticks cleared')
   }
@@ -530,13 +533,6 @@ export default function Ledger() {
         />
       </div>
 
-      {ticks.size > 0 && !typed && !picked && (
-        <div className="lg-ticks">
-          <span>{ticks.size} ticked</span>
-          <button className="linkbtn" onClick={resetTicks}>Reset ticks</button>
-        </div>
-      )}
-
       {canAdd && !picked && !renamePick && (
         <button className="lg-addrow" disabled={adding} onClick={add}>
           <b>+</b>
@@ -613,12 +609,52 @@ export default function Ledger() {
         </div>
       )}
 
+      {/* Under the last name and faint: rarely wanted, easy to hit by mistake at the top. */}
+      {ticks.size > 0 && !typed && !picked && !renamePick && (
+        <div className="lg-ticks">
+          <span>{ticks.size} ticked</span>
+          <button className="linkbtn" onClick={() => setResetWord('')}>Reset ticks</button>
+        </div>
+      )}
+
       {renamePick && (
         <div className="lg-mergebar">
           <p className="hint">Tap the name to rename</p>
           <div className="ask-acts">
             <button className="btn ghost" onClick={() => setRenamePick(false)}>Cancel</button>
           </div>
+        </div>
+      )}
+
+      {resetWord !== null && (
+        <div className="full sheet" onClick={() => setResetWord(null)}>
+          <form
+            className="ask lg-rename"
+            role="dialog"
+            aria-label="Reset ticks"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => { e.preventDefault(); resetTicks() }}
+          >
+            <h3>Clear all {ticks.size} ticks?</h3>
+            <p className="hint">Every phone starts fresh.</p>
+            <label>
+              <span>Type confirm</span>
+              <input
+                className="field"
+                autoFocus
+                value={resetWord}
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck="false"
+                onChange={(e) => setResetWord(e.target.value)}
+              />
+            </label>
+            <div className="ask-acts">
+              <button type="button" className="btn ghost" onClick={() => setResetWord(null)}>Cancel</button>
+              <button type="submit" className="btn bin" disabled={!resetSure}>Reset</button>
+            </div>
+          </form>
         </div>
       )}
 
