@@ -65,7 +65,7 @@ describe('sale bills to the customer\'s WhatsApp', () => {
 
     // Nor by hand: a bill with no photo is refused, and there is nothing to see.
     for (const id of [typed, pdf]) await expect(t.mutation(api.billWhatsApp.requestNow, { voucherId: id })).rejects.toThrow('no photo')
-    expect(await t.query(api.billWhatsApp.preview, { voucherId: typed })).toEqual({ photos: [] })
+    expect(await t.query(api.billWhatsApp.preview, { voucherId: typed })).toMatchObject({ photos: [] })
     const unpriced = (await t.query(api.billWhatsApp.queue, {})).waiting.find((w) => w.label === 'SAL-0043')!
     await t.mutation(api.billWhatsApp.markSent, { voucherId: unpriced.voucherId })
 

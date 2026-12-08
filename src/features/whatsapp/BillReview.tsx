@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Send, Undo2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, FileText, Send, Undo2, Users } from 'lucide-react'
 import { useQuery } from 'convex/react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
+import { attachmentName } from '../../lib/attachments'
+import { downloadAttachment, sendPagesToGroup } from '../../lib/billShare'
+import { saveBillPdf } from '../ledger/lib/pdf'
 
 export const REASONS = ['Already sent', 'O/A', 'W/B', 'No WhatsApp'] as const
 export type Reason = (typeof REASONS)[number]
@@ -49,11 +52,15 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
   const [busy, setBusy] = useState(false)
   const [settling, setSettling] = useState(false)
   const [error, setError] = useState('')
+  // The download or share still running, and what the group share last said.
+  const [doing, setDoing] = useState('')
+  const [note, setNote] = useState('')
 
   const shownId = bill?.voucherId ?? ''
   useEffect(() => {
     if (shownId) setAt({ id: shownId, index })
   }, [shownId, index])
+  useEffect(() => { setError('') }, [shownId])
   // A double click must not mark the bill that has only just appeared.
   useEffect(() => {
     setSettling(true)
@@ -68,6 +75,12 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
     try { await work() } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
     setBusy(false)
   }
+  const tool = async (name: string, work: () => Promise<unknown>) => {
+    setDoing(name)
+    setError('')
+    try { await work() } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+    setDoing('')
+  }
   const undo = last && (
     <div className="wa-undo" role="status">
       {last.label} marked: {last.reason}
@@ -81,6 +94,11 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
   if (!bill) return <div className="wa-review"><p className="wa-empty">Nothing waiting.</p>{undo}</div>
 
   const unseen = busy || settling || what === undefined
+  const photos = what?.photos.flatMap((p) => (p.url ? [{ ...p, url: p.url }] : [])) ?? []
+  const noFile = unseen || !!doing || !photos.length
+  // Named by the bill, so the note and the saved file say whose it is even
+  // after the next bill is on screen.
+  const named = photos.map((p, i) => ({ ...p, name: `${bill.label}${photos.length > 1 ? ` page ${i + 1}` : ''}` }))
   return (
     <div className="wa-review">
       <div className="wa-head">
@@ -122,6 +140,24 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
             {reason}
           </button>
         ))}
+      </div>
+      <div className="wa-tools">
+        <button type="button" className="btn ghost small" disabled={noFile}
+          onClick={() => tool('file', async () => { for (const [i, p] of named.entries()) await downloadAttachment(p, i) })}>
+          <Download size={14} aria-hidden="true" /> {doing === 'file' ? 'Downloading…' : 'Download'}
+        </button>
+        <button type="button" className="btn ghost small" disabled={noFile}
+          onClick={() => tool('pdf', () => saveBillPdf({ vchLabel: bill.label, party: bill.name, amount: bill.amount, date: what!.date, attachmentUrls: photos }))}>
+          <FileText size={14} aria-hidden="true" /> {doing === 'pdf' ? 'Making PDF…' : 'Photos as PDF'}
+        </button>
+        <button type="button" className="btn ghost small" disabled={noFile} title="Send this bill, every page, to the Shiv Hardware group"
+          onClick={() => tool('group', async () => (await sendPagesToGroup(
+            named.map((p, i) => ({ url: p.url, turn: 0, name: attachmentName(p, i) })),
+            (text) => setNote(text && `${bill.label}: ${text}`),
+          )) && setTimeout(() => setNote(''), 4000))}>
+          <Users size={14} aria-hidden="true" /> {doing === 'group' ? 'Sending…' : 'Share to group'}
+        </button>
+        {note && <span className="ref" role="status">{note}</span>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {undo}

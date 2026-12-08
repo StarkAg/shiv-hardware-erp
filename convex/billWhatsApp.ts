@@ -389,7 +389,7 @@ export const preview = query({
   handler: async (ctx, { voucherId }) => {
     const vch = await ctx.db.get(voucherId)
     if (!vch) return null
-    return { photos: await takenPhotos(ctx, vch) }
+    return { photos: await takenPhotos(ctx, vch), date: vch.date }
   },
 })
 

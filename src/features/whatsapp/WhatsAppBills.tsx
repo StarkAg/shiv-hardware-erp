@@ -81,7 +81,7 @@ function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend?: () => void; 
   if (what?.photos.length) {
     return (
       <BillViewer
-        voucher={{ vchLabel: row.label, party: row.name, amount: row.amount, attachmentUrls: what.photos }}
+        voucher={{ vchLabel: row.label, party: row.name, amount: row.amount, date: what.date, attachmentUrls: what.photos }}
         onClose={onClose}
         toolsBefore={send}
       />
