@@ -154,4 +154,53 @@ describe('sale bills to the customer\'s WhatsApp', () => {
     const bought = await voucher(purchase, supplier, 8, now - 90 * MIN)
     await expect(t.mutation(api.billWhatsApp.requestNow, { voucherId: bought })).rejects.toThrow('bill or receipt')
   })
+
+  it('keeps a bill put back in the queue usable, however old it is', async () => {
+    const t = convexTest(schema, modules)
+    const now = Date.now()
+    const id = await t.run(async (ctx) => {
+      const groupId = await ctx.db.insert('groups', { name: 'Sundry Debtors', nature: 'asset', normalSide: 'Dr', sort: 1 })
+      const party = await ctx.db.insert('ledgers', { name: 'Navlesh Singh Ji', phone: '6206394059', groupId, openingBalance: 0, openingSide: 'Dr', openingAsOf: 0, active: true, createdAt: 1, updatedAt: 1 } as never)
+      const typeId = await ctx.db.insert('voucherTypes', { name: 'Sale', abbr: 'SAL', sort: 1 })
+      const photo = await ctx.storage.store(new Blob(['photo'], { type: 'image/jpeg' }))
+      return ctx.db.insert('vouchers', { typeId, voucherNo: 590, fy: '2026-27', date: now - 90 * MIN, partyLedgerId: party, status: 'final', amount: 8442, attachments: [photo], createdAt: now - 90 * MIN, updatedAt: now - 90 * MIN } as never)
+    })
+    const waiting = async () => (await t.query(api.billWhatsApp.queue, {})).waiting.map((w) => w.voucherId)
+    const due = async () => (await t.query(api.billWhatsApp.due, { before: Date.now(), limit: 10 })).items
+    const putBack = async () => {
+      await t.mutation(api.billWhatsApp.record, { voucherId: id, status: 'skipped', reason: 'new customer' })
+      await t.mutation(api.billWhatsApp.requeue, { voucherId: id })
+    }
+    // Switched on after the bill was made.
+    await t.mutation(api.billWhatsApp.setOn, { on: true })
+    await t.mutation(api.billWhatsApp.setOn, { on: false })
+
+    // Back in the list, waiting while sending is off, and it can be marked sent.
+    await putBack()
+    expect(await waiting()).toEqual([id])
+    expect(await due()).toEqual([])
+    await t.mutation(api.billWhatsApp.markSent, { voucherId: id })
+    expect(await waiting()).toEqual([])
+    expect((await t.query(api.billWhatsApp.queue, {})).recent[0]).toMatchObject({ status: 'sent', markedSent: true })
+
+    // It can be sent now by hand.
+    await putBack()
+    await t.mutation(api.billWhatsApp.requestNow, { voucherId: id })
+    expect((await due()).map((i) => i.onDemand)).toEqual([true])
+
+    // Sending on: it goes by itself, not skipped again, and a failure is retried.
+    await putBack()
+    await t.mutation(api.billWhatsApp.setOn, { on: true })
+    expect(await due()).toMatchObject([{ voucherId: id, firstBill: false }])
+    for (let i = 0; i < 2; i++) {
+      await t.mutation(api.billWhatsApp.record, { voucherId: id, status: 'failed', reason: 'timed out' })
+    }
+    await t.mutation(api.billWhatsApp.requeue, { voucherId: id })
+    await t.mutation(api.billWhatsApp.record, { voucherId: id, status: 'failed', reason: 'timed out' })
+    expect(await waiting()).toEqual([id])
+    expect((await due()).map((i) => i.voucherId)).toEqual([id])
+    for (let i = 0; i < 2; i++) await t.mutation(api.billWhatsApp.record, { voucherId: id, status: 'failed', reason: 'timed out' })
+    expect(await waiting()).toEqual([])
+    expect(await due()).toEqual([])
+  })
 })

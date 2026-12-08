@@ -116,6 +116,10 @@ export const billPhotos = internalQuery({
   },
 })
 
+/** Put back by hand and still to go: waiting, or failed with tries left. */
+const isPutBack = (row: Doc<'billWhatsApp'>) =>
+  row.status === 'queued' || (row.requeued === true && row.status === 'failed' && row.attempts < TRIES)
+
 async function settingsOf(ctx: QueryCtx) {
   return await ctx.db.query('settings').withIndex('by_key', (q) => q.eq('key', SETTINGS_KEY)).unique()
 }
@@ -150,7 +154,7 @@ export const due = query({
       .filter((row) => row.status === 'requested')
       .sort((a, b) => a.at - b.at)
 
-    if ((!on || !from) && requested.size === 0 && !quoteAsks.length && !(on && rows.some((row) => row.status === 'queued'))) return { on, sentToday, items: [] }
+    if ((!on || !from) && requested.size === 0 && !quoteAsks.length && !(on && rows.some(isPutBack))) return { on, sentToday, items: [] }
 
     const items = []
     for (const ask of quoteAsks) {
@@ -195,7 +199,7 @@ export const due = query({
     // that read: it is looked up by its row.
     const inAutomatic = new Set(automatic.map((vch) => String(vch._id)))
     const putBack = on ? (await Promise.all(
-      rows.filter((row) => row.status === 'queued' && !inAutomatic.has(String(row.voucherId))).map((row) => ctx.db.get(row.voucherId)),
+      rows.filter((row) => isPutBack(row) && !inAutomatic.has(String(row.voucherId))).map((row) => ctx.db.get(row.voucherId)),
     )).filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? '') &&
       Math.max(vch.createdAt, vch.updatedAt) <= before) : []
     // A specifically requested bill comes before the automatic queue.
@@ -326,7 +330,7 @@ export const queue = query({
       const seen = new Set(recent.map((vch) => String(vch._id)))
       const asked = (await Promise.all(
         (await ctx.db.query('billWhatsApp').collect())
-          .filter((row) => (row.status === 'requested' || row.status === 'queued') && !seen.has(String(row.voucherId)))
+          .filter((row) => (row.status === 'requested' || isPutBack(row)) && !seen.has(String(row.voucherId)))
           .map((row) => ctx.db.get(row.voucherId)),
       )).filter((vch): vch is Doc<'vouchers'> => !!vch && SENDABLE.has(types.get(String(vch.typeId))?.name ?? ''))
       const candidates = [...recent, ...asked].sort((a, b) => b.createdAt - a.createdAt)
@@ -479,8 +483,11 @@ export const markSent = mutation({
       ctx.db.query('voucherTypes').withIndex('by_name', (q) => q.eq('name', 'Sale')).unique(),
       ctx.db.get(voucherId),
     ])
-    if (!from || !sale || !voucher || voucher.typeId !== sale._id || voucher.createdAt < from) throw new Error('This bill is not in the WhatsApp sending list.')
     const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
+    // In the list: a sale made since the sending was switched on, or any paper
+    // with a row here (one put back or asked for by hand, however old).
+    const automatic = !!from && !!sale && voucher?.typeId === sale._id && voucher.createdAt >= from
+    if (!voucher || (!row && !automatic)) throw new Error('This bill is not in the WhatsApp sending list.')
     if (row?.status === 'sent') return
     const fields = { status: 'sent' as const, attempts: row?.attempts ?? 0, at: Date.now(), reason: 'Marked as already sent', markedSent: true }
     if (row) await ctx.db.patch(row._id, fields)

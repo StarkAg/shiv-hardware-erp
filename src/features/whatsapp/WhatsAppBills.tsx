@@ -418,7 +418,7 @@ export function WhatsAppBills() {
                         <Send size={14} aria-hidden="true" />
                       </button>
                       <button className="xbtn" title="Mark as already sent" aria-label={`Mark ${w.label} as already sent`}
-                        disabled={!!w.held || !!w.requested}
+                        disabled={!!w.requested}
                         onClick={() => setMarkingSent({ voucherId: w.voucherId, label: w.label, name: w.name })}>
                         <Check size={14} aria-hidden="true" />
                       </button>
