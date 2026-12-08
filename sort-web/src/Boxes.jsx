@@ -11,7 +11,8 @@
 import { useCallback, useState } from 'react'
 import { anyApi } from 'convex/server'
 import { send, useAnswers } from './local.js'
-import { isNumber, label, nextSlot, search, squash, useCustomers } from './customers.js'
+import { held, isNumber, search, squash, useCustomers } from './customers.js'
+import BoxTile from './BoxTile.jsx'
 
 const FROM = 'shiv-sort:boxes:from'
 
@@ -25,13 +26,8 @@ export default function Boxes() {
   const [error, setError] = useState('')
   const { parties, listed, ticks, ready } = useCustomers()
 
-  // The server's number for a new customer, said only when it differs.
   useAnswers(useCallback((item, result, failed) => {
-    if (item.fn !== 'filing:addCustomer') return
-    if (failed) return setError(`Not added: ${item.meta?.name ?? ''} — ${failed}`)
-    if (result && item.meta && result.slot !== item.meta.slot) {
-      setError(`${result.name} is ${result.slotLabel}, not ${label(item.meta.slot)}`)
-    }
+    if (item.fn === 'filing:addCustomer' && failed) setError(`Not added: ${item.meta?.name ?? ''} — ${failed}`)
   }, []))
 
   const typed = find.trim()
@@ -40,16 +36,15 @@ export default function Boxes() {
   const inB = (r) => ticks.has(String(r.partyLedgerId))
 
   const choose = (row, name = row.name) => {
-    const slot = row?.slotLabel ? null : nextSlot(listed)
-    setChosen({ row, name, there: row ? inB(row) : false, slot, slotLabel: row?.slotLabel ?? label(slot) })
+    setChosen({ row, name, there: row ? inB(row) : false })
     setStep('keep')
   }
 
   const done = () => {
-    const { row, name, there, slot } = chosen
+    const { row, name, there } = chosen
     if (!there) {
-      if (row?.slotLabel) send(anyApi.filing.mark, { partyLedgerId: row.partyLedgerId })
-      else send(anyApi.filing.addCustomer, row ? { partyLedgerId: row.partyLedgerId } : { name }, undefined, { name, slot })
+      if (row && held(row)) send(anyApi.filing.mark, { partyLedgerId: row.partyLedgerId })
+      else send(anyApi.filing.addCustomer, row ? { partyLedgerId: row.partyLedgerId } : { name }, undefined, { name })
     }
     setStep('pick')
   }
@@ -97,7 +92,7 @@ export default function Boxes() {
                   <b>{r.name}</b>
                   {r.place && <span className="hint">{r.place}</span>}
                 </span>
-                {r.slotLabel && <span className="lg-slot">{r.slotLabel}</span>}
+                {inB(r) && <span className="lg-slot lg-inb">Box B</span>}
               </button>
             ))}
             {canAdd && (
@@ -122,9 +117,8 @@ export default function Boxes() {
       <div className="body bx">
         <div className="bx-main" role="status">
           <p className="bx-say">{from === 'A' && chosen.there ? 'Join it in' : 'Keep this in'}</p>
-          <Box letter={to} />
+          <BoxTile letter={to} />
           <p className="bx-name">{chosen.name}</p>
-          {chosen.slotLabel && <span className="lg-slot">{chosen.slotLabel}</span>}
         </div>
         <div className="bx-foot">
           <button className="btn bx-ok" onClick={done}>Done</button>
@@ -138,22 +132,13 @@ export default function Boxes() {
     <div className="body bx">
       <div className="bx-main">
         <p className="bx-say">Pick a bill from</p>
-        <Box letter={from} />
+        <BoxTile letter={from} />
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="bx-foot">
         <button className="btn bx-ok" onClick={start}>OK</button>
         <button className="linkbtn" onClick={swap}>Box {from} is empty</button>
       </div>
-    </div>
-  )
-}
-
-function Box({ letter }) {
-  return (
-    <div className={`bx-box bx-${letter}`}>
-      <span>Box</span>
-      <b>{letter}</b>
     </div>
   )
 }

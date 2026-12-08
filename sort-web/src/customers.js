@@ -34,17 +34,13 @@ const byPhone = (r, q) => {
   return [r.phone, r.phone2].some((p) => digits(p).slice(-10).includes(d))
 }
 
-export const label = (slot) => (slot == null ? null : `S${String(slot).padStart(2, '0')}`)
+/**
+ * Already on the list. The server still numbers customers behind the scenes
+ * (bookmarks went out of use on 8 Dec 2026, so no number is ever shown).
+ */
+export const held = (r) => Boolean(r.held || r.slotLabel)
 
-/** The lowest bookmark nobody holds, the way the server works it out. */
-export const nextSlot = (listed) => {
-  const taken = new Set(listed.map((r) => r.slot).filter((n) => n != null))
-  let slot = 1
-  while (taken.has(slot)) slot += 1
-  return slot
-}
-
-/** Customers with paper or a bookmark, plus (while searching) every other account. */
+/** Customers on the list, plus (while searching) every other account. */
 export function search(listed, parties, typed) {
   if (!typed) return listed
   const onList = new Set(listed.map((r) => r.partyLedgerId))
@@ -70,7 +66,7 @@ export function useCustomers() {
 
   /**
    * Customers added on this phone whose account the server has not opened
-   * yet: on the list straight away, with the number they were given here.
+   * yet: on the list straight away.
    */
   const listed = useMemo(() => {
     const all = rows ?? []
@@ -79,7 +75,7 @@ export function useCustomers() {
       .filter((it) => it.fn === 'filing:addCustomer' && it.meta && !have.has(squash(it.meta.name)))
       .map((it) => ({
         partyLedgerId: `pending:${it.id}`, name: it.meta.name, folder: null, bills: 0, unpriced: 0,
-        slot: it.meta.slot, slotLabel: label(it.meta.slot), noPaper: true, pending: true,
+        held: true, noPaper: true, pending: true,
       }))
     return [...all, ...fresh].sort((a, b) => a.name.localeCompare(b.name))
   }, [rows, pending])

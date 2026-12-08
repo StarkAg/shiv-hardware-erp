@@ -841,3 +841,9 @@ button:focus-visible, .field:focus-visible, .btn:focus-visible { outline: 3px so
 .btn.bx-ok { width: 100%; max-width: 30rem; min-height: 76px; background: var(--ink); color: #fff; box-shadow: none; font-size: 30px; }
 .bx-search { width: 100%; }
 .bx-row { width: 100%; border-width: 0 0 1px; border-style: solid; border-color: var(--line); font: inherit; }
+
+/* Where a customer's bills are, in place of the old bookmark number. */
+.lg-slot.lg-inb { background: var(--must); font-size: 19px; text-transform: uppercase; white-space: nowrap; }
+.lg-slot.lg-open { background: var(--key); color: var(--ink); }
+.lg-added .bx-box { margin: 8px auto 12px; width: 150px; }
+.lg-added .bx-box b { font-size: 90px; }

@@ -14,7 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { send, useAnswers, useOutbox } from './local.js'
-import { digits, isNumber, label, nextSlot, search, squash, useCustomers } from './customers.js'
+import { digits, held, isNumber, search, squash, useCustomers } from './customers.js'
+import BoxTile from './BoxTile.jsx'
 import { anyApi } from 'convex/server'
 import PhotoViewer from './PhotoViewer.jsx'
 import { CheckIcon, EditIcon, MergeIcon, RevertIcon } from './icons.jsx'
@@ -31,7 +32,7 @@ const day = (ms) => {
 const WHERE = {
   named: 'in the stack',
   slotted: 'on the table',
-  waiting: 'waiting for a bookmark',
+  waiting: 'waiting',
   filed: 'in the folder',
 }
 
@@ -44,7 +45,6 @@ export default function Ledger() {
   const one = useQuery(anyApi.filing.partyBills, open ? { partyLedgerId: open } : 'skip')
   const revertBill = useMutation(anyApi.filing.revertBill)
   const { pending } = useOutbox()
-  const freeHold = useMutation(anyApi.filing.freeHold)
   // Same rename the panel uses: the new name goes everywhere the old one was
   // written, and a name another account already has is refused.
   const updateLedger = useMutation(anyApi.masters.updateLedger)
@@ -62,7 +62,7 @@ export default function Ledger() {
   const searchBox = useRef(null)
   const doneBtn = useRef(null)
   const adding = false
-  // The bookmark just given, shown large until Done.
+  // The customer just added, with their box, until Done.
   const [added, setAdded] = useState(null)
 
   /**
@@ -79,16 +79,6 @@ export default function Ledger() {
   const [merging, setMerging] = useState(false)
   const [merged, setMerged] = useState(null) // the answer, shown large until Done
 
-  const giveBack = async () => {
-    if (!open) return
-    setError('')
-    try {
-      const res = await freeHold({ partyLedgerId: open })
-      if (res.freed) setSaid(`Bookmark ${one?.slotLabel ?? ''} given back`)
-    } catch (e) {
-      setError(String(e?.data ?? e?.message ?? e).split('\n')[0])
-    }
-  }
   const saveName = async () => {
     if (!open || !editing || savingName) return
     const name = editing.name.trim()
@@ -236,37 +226,27 @@ export default function Ledger() {
     setSaid('Ticks cleared')
   }
 
-  // The server's number for a customer added here, said only when it differs.
   useAnswers(useCallback((item, result, failed) => {
-    if (item.fn !== 'filing:addCustomer') return
-    if (failed) return setError(`Not added: ${item.meta?.name ?? ''} — ${failed}`)
-    if (result && item.meta && result.slot !== item.meta.slot) {
-      setSaid(`${result.name} is ${result.slotLabel}, not ${label(item.meta.slot)}`)
-      setAdded((a) => (a && a.name === item.meta.name ? { ...a, slot: result.slot, slotLabel: result.slotLabel } : a))
-    }
+    if (item.fn === 'filing:addCustomer' && failed) setError(`Not added: ${item.meta?.name ?? ''} — ${failed}`)
   }, []))
 
   const shown = useMemo(() => search(listed, parties, typed), [listed, parties, typed])
 
   // The account this exact name already is (spacing and case aside), if any.
   const exact = typed ? shown.find((r) => squash(r.name) === squash(typed)) : null
-  // Add is offered unless this exact name is already on the list with paper or a bookmark.
+  // Add is offered unless this exact name is already on the list.
   // A phone number is a search, never a new customer's name.
-  const canAdd = Boolean(typed) && !isNumber(typed) && (!exact || (exact.noPaper && !exact.slotLabel))
+  const canAdd = Boolean(typed) && !isNumber(typed) && (!exact || (exact.noPaper && !held(exact)))
 
   /**
-   * Instant: the number is worked out here (the lowest one nobody holds, the
-   * way the server does it) and shown at once; the account is opened on the
-   * server behind it, and its answer corrects the number if two phones raced.
+   * Instant: shown at once; the account is opened on the server behind it.
    */
   const add = () => {
     if (!canAdd) return
     setError('')
-    if (exact && !exact.pending && exact.slotLabel) return setAdded({ ...exact, already: true })
-    const slot = nextSlot(listed)
     const name = exact ? exact.name : typed.replace(/\s+/g, ' ')
-    send(anyApi.filing.addCustomer, exact && !exact.pending ? { partyLedgerId: exact.partyLedgerId } : { name }, undefined, { name, slot })
-    setAdded({ name, slot, slotLabel: label(slot), already: false })
+    send(anyApi.filing.addCustomer, exact && !exact.pending ? { partyLedgerId: exact.partyLedgerId } : { name }, undefined, { name })
+    setAdded({ name })
   }
 
 
@@ -355,16 +335,12 @@ export default function Ledger() {
                 </>
               )}
               <div className="lg-marks">
-                {one.slotLabel && <span className="lg-slot">{one.slotLabel}</span>}
+                {ticks.has(String(open)) && <span className="lg-slot lg-inb">Box B</span>}
                 {one.folder && (
                   <span className="lg-folder">
                     {one.folder.cabinet} / {one.folder.drawer} / {one.folder.no}
                   </span>
                 )}
-                {!one.slotLabel && !one.folder && (
-                  <span className="hint">No bookmark and no folder yet</span>
-                )}
-                {/* No "Free bookmark": every customer holds one now (2026-10-04). */}
               </div>
               <p className="hint">
                 {one.counts.all} {one.counts.all === 1 ? 'bill' : 'bills'}
@@ -396,7 +372,6 @@ export default function Ledger() {
                     </span>
                     <span className="hint">
                       {WHERE[b.stage] ?? b.stage}
-                      {b.slotLabel ? ` · ${b.slotLabel}` : ''}
                       {b.stack ? ` · stack ${b.stack}` : ''}
                     </span>
                   </div>
@@ -459,7 +434,7 @@ export default function Ledger() {
         <button className="lg-addrow" disabled={adding} onClick={add}>
           <b>+</b>
           <span>
-            {exact ? <>Give <b>{exact.name}</b> a bookmark</> : <>Add <b>“{typed}”</b> and give a bookmark</>}
+            {exact ? <>Put <b>{exact.name}</b> in box B</> : <>Add <b>“{typed}”</b> to box B</>}
           </span>
         </button>
       )}
@@ -511,19 +486,16 @@ export default function Ledger() {
                   {isNumber(typed) ? ` · ${[r.phone, r.phone2].filter(Boolean).join(', ')}` : ''}
                 </span>
               </span>
-              {/* The bookmark they are holding — from the moment they were
-                  named, not from when the paper reaches the table. Written by
-                  the server so this and the customer's own page cannot
-                  disagree about how a number is spelt. */}
               {!picked && ticks.has(String(r.partyLedgerId)) && <span className="lg-tick" aria-label="Ticked"><CheckIcon size={18} /></span>}
-              {r.slotLabel && (
+              {/* The box they are in; an arrow until then. Either opens their page. */}
+              {(held(r) || !r.noPaper) && (
                 <button
-                  className="lg-slot"
+                  className={`lg-slot ${ticks.has(String(r.partyLedgerId)) ? 'lg-inb' : 'lg-open'}`}
                   aria-label={picked ? `Pick ${r.name}` : renamePick ? `Rename ${r.name}` : `Open ${r.name}`}
                   disabled={r.pending}
                   onClick={(e) => { e.stopPropagation(); if (picked) pick(r); else if (renamePick) startRename(r); else setOpen(r.partyLedgerId) }}
                 >
-                  {r.slotLabel}
+                  {ticks.has(String(r.partyLedgerId)) ? 'Box B' : '›'}
                 </button>
               )}
             </div>
@@ -650,7 +622,7 @@ export default function Ledger() {
           <div className="ask" role="dialog" aria-label="Keep which name" onClick={(e) => e.stopPropagation()}>
             <h3>Keep which name?</h3>
             <p className="hint">
-              The others become this customer: their bills, payments and bookmark move to it, and
+              The others become this customer: their bills and payments move to it, and
               their names come out of the books.
             </p>
             <div className="lg-keep" role="radiogroup" aria-label="Name to keep">
@@ -670,7 +642,7 @@ export default function Ledger() {
                       {r.noPaper ? 'no bills yet' : `${r.bills} ${r.bills === 1 ? 'bill' : 'bills'}`}
                     </span>
                   </span>
-                  {r.slotLabel && <span className="lg-slot">{r.slotLabel}</span>}
+                  {ticks.has(String(r.partyLedgerId)) && <span className="lg-slot lg-inb">Box B</span>}
                 </button>
               ))}
             </div>
@@ -688,14 +660,8 @@ export default function Ledger() {
         <div className="full sheet" onClick={mergeDone}>
           <div className="ask lg-added" role="dialog" aria-label="Customers merged" onClick={(e) => e.stopPropagation()}>
             <p className="hint">Merged into</p>
-            {merged.slotLabel && <div className="lg-added-slot">{merged.slotLabel}</div>}
             <h3>{merged.name}</h3>
-            {merged.freed.length > 0 && (
-              <p className="lg-move">
-                Put the bills on <b>{merged.freed.join(', ')}</b> onto <b>{merged.slotLabel}</b>.
-                {merged.freed.length === 1 ? ' That bookmark is free now.' : ' Those bookmarks are free now.'}
-              </p>
-            )}
+            {merged.freed.length > 0 && <p className="lg-move">Put their bills together.</p>}
             {merged.folders.length > 0 && (
               <p className="lg-move">Empty folder <b>{merged.folders.join(', ')}</b> into this customer&apos;s folder.</p>
             )}
@@ -708,9 +674,9 @@ export default function Ledger() {
 
       {added && (
         <div className="full sheet" onClick={nextName}>
-          <div className="ask lg-added" role="dialog" aria-label="Bookmark given" onClick={(e) => e.stopPropagation()}>
-            <p className="hint">{added.already ? 'Already holds bookmark' : 'Bookmark'}</p>
-            <div className="lg-added-slot">{added.slotLabel}</div>
+          <div className="ask lg-added" role="dialog" aria-label="Customer added" onClick={(e) => e.stopPropagation()}>
+            <p className="hint">Keep this in</p>
+            <BoxTile letter="B" />
             <h3>{added.name}</h3>
             <div className="ask-acts">
               <button
