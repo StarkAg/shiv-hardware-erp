@@ -203,8 +203,11 @@ export const removeImage = mutation({
       removed = true
     }
     if (billId) {
-      const flow = await ctx.db.query('billFlows').withIndex('by_bill', q => q.eq('billId', billId)).unique()
-      if (flow?.photos.includes(storageId)) {
+      // A bill saved again can have more than one card (9 Dec 2026: bill
+      // qmxbizuu0gm88f2 had two, and .unique() threw "Could not detach it").
+      const flows = await ctx.db.query('billFlows').withIndex('by_bill', q => q.eq('billId', billId)).collect()
+      for (const flow of flows) {
+        if (!flow.photos.includes(storageId)) continue
         await ctx.db.patch(flow._id, { photos: flow.photos.filter((id) => id !== storageId), updatedAt: now,
           history: [...flow.history, { at: now, action: 'Bill photo detached' }] })
       }

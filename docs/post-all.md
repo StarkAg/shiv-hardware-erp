@@ -205,14 +205,35 @@ have yet, posted as a receipt.
   other part as a receipt from the command line, dry run first:
   `npx convex run --prod cliBooks:post '{"kind":"receipt","party":"…","date":"YYYY-MM-DD","amount":15000,"mode":"cash","refNo":"Order 828","notes":"… Photo on BILL-1132."}'`
   Used for an order's advance missing from the books (Parmeshwar Rajwar, order
-  828, advance 15000 on 26/11) and a balance brought forward paid with a new
-  slip (Vinayka Tractors: B/F 18874 of BILL-1089). Its `possibleDuplicate` then
+  828, advance 15000 on 26/11). Its `possibleDuplicate` then
   names the sale it pays, which is not a duplicate. `billLedger:postBill` from
   the command line is refused (shop PIN), so use this.
+- **RULE: a slip with a B/F that is paid is ONE payment of the amount written**
+  (owner, 9 Dec 2026: "always post like a payment of the mentioned amount, not
+  the part payment ... Always do this"). When a slip carries an old balance
+  brought forward (B/F) plus new goods, and is marked paid or received, the
+  money is one receipt (or, for a supplier, one payment) of the final amount
+  written on the slip, B/F included. Cash unless "online" is written. The new
+  goods are their own sale (or purchase) with **nothing paid** on it: the
+  slip's goods plus fare, with its round-off. Never post part of the money on
+  the sale and the B/F as a second receipt.
+  Example, Vinayka Tractors slip 5/12: B/F 18874 + mica 5248 + 3540 + fare 200
+  = 27862, -12 = 27850, received. Sale 8988 - 12 = 8976 with nothing paid,
+  and one cash receipt of 27850 on 5/12 (it had been posted as a sale of 8964
+  with 8964 paid, the round-off taken twice, and a separate B/F receipt).
 - **The same total is not the same order** (6 Dec 2026): Suresh Prasad's order
   822 (29300, 25/11) matched BILL-865/866 (29300) by amount, but the photo on
   BILL-865 is order 801 of 6/11, a separate order for the same goods. Compare
   the order number and dates on the photo, not only the amount.
+- **One queue bill that is several customers' slips** (9 Dec 2026: photos
+  1265 to 1267 were Kalam Ansari's, Sandeep Bediya's and Pankaj Thakur's advance
+  slips shot as one bill). `voucherInbox:split` needs the shop PIN, so it cannot
+  be run from the command line, and `postQueued` would put every slip's photo on
+  one voucher. Post nothing from it. The owner removes it and uploads the slips
+  again one by one (owner: "do it one by one. Post that's unique. If already
+  posted, don't post"). Watch the queue: post each slip that is new, and remove
+  each one already in the books with `discardQueued`; the owner uploads the next
+  slip once one is removed.
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
