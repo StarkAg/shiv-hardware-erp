@@ -451,7 +451,7 @@ export const queueReview = internalQuery({
 export const postQueued = internalMutation({
   args: {
     groupId: v.string(),
-    kind: v.union(v.literal('sale'), v.literal('purchase'), v.literal('receipt'), v.literal('payment')),
+    kind: v.union(v.literal('sale'), v.literal('purchase'), v.literal('receipt'), v.literal('payment'), v.literal('return')),
     party: v.string(),
     date: v.string(),
     amount: v.number(),
@@ -485,19 +485,26 @@ export const postQueued = internalMutation({
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now())
     if (a.date > today) throw new Error(`The date ${a.date} is after today (${today}).`)
     const goods = (a.goods ?? []).filter((g) => g.description.trim() && g.qty > 0)
-    if (goods.length && a.kind !== 'purchase') throw new Error('Goods without a price are a delivery from a supplier: kind must be purchase.')
-    if (goods.length && a.amount !== 0) throw new Error('Goods received are filed without an amount: give amount 0.')
+    // Goods with no price: from a supplier, Goods Received (GRN); to a
+    // customer, a pending sale; back from a customer, a pending goods return.
+    // The pending ones are priced on the panel later (10 Dec 2026: old credit
+    // slips written without prices, posted on their own dates).
+    if (goods.length && a.kind !== 'purchase' && a.kind !== 'sale' && a.kind !== 'return') throw new Error('Goods without a price are a purchase (GRN), a sale or a goods return.')
+    if (goods.length && a.amount !== 0) throw new Error('Goods without a price are filed without an amount: give amount 0.')
     if (goods.length) {
       const account = await findParty(ctx, party)
-      if (!account) throw new Error(`"${party}" is not an account in the books: a delivery is filed only against a supplier already there.`)
+      if (!account && a.kind !== 'sale') throw new Error(`"${party}" is not an account in the books: an unpriced ${a.kind === 'return' ? 'return' : 'delivery'} is filed only against an account already there.`)
       const id = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
       const attachments = rows.map((r) => ({ storageId: r.storageId, kind: 'bill' as const }))
       const bill = {
-        id, number: '', kind: 'purchase', date: a.date, customerName: party, customerPhone: '', ref: (a.refNo ?? '').trim(),
+        id, number: '', ...(a.kind === 'sale' ? {} : { kind: a.kind }), date: a.date, customerName: party,
+        customerPhone: (a.phone ?? '').replace(/\D/g, '').slice(-10), ref: (a.refNo ?? '').trim(),
         items: goods.map((g, i) => ({ id: `${id}-${i + 1}`, description: g.description.trim(), qty: g.qty, unit: g.unit.trim() || 'Pc', amount: 0 })),
         total: 0, paid: false, paymentMode: a.mode ?? 'upi', upiRef: '', notes: (a.notes ?? '').trim(), attachments,
       }
-      const plan = { kind: 'goods received (GRN)', party, partyIs: `the account ${account.name}`, date: a.date, goods: goods.map((g) => `${g.qty} ${g.unit} ${g.description}`), ref: bill.ref, pages: rows.length }
+      const plan = {
+        kind: a.kind === 'purchase' ? 'goods received (GRN)' : `${a.kind === 'sale' ? 'sale' : 'goods return'}, unpriced (pending)`, party,
+        partyIs: account ? `the account ${account.name}` : 'NEW, an account will be opened', date: a.date, goods: goods.map((g) => `${g.qty} ${g.unit} ${g.description}`), ref: bill.ref, pages: rows.length }
       if (!a.confirm) return { dryRun: true, plan }
       const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
       for (const row of rows) await ctx.db.delete(row._id)

@@ -107,6 +107,13 @@ posted with the same calls below.
    `"kind":"purchase","amount":0,"goods":[{"description":"…","qty":50,"unit":"Set"}]`
    in the `postQueued` call.
 
+   **A customer's slip with no prices** (old credit slips, owner 10 Dec 2026:
+   post every slip on its own date) is filed the same way with `"kind":"sale"`
+   (or `"return"` for a goods return), `"amount":0` and its `goods`: a pending
+   sale with its photo and no entries, priced on the panel later. A sale may
+   open a new account; a return needs one already there. A slip priced only in
+   part (a fare but no rates) is unpriced too.
+
    **An account the reader got wrong** (opened under a misread name, like "Amar
    Hardware, Kuju" for "Amar Handloom, Rmg") is renamed, not moved:
    `npx convex run --prod masters:renameLedger '{"from":"…","to":"…","confirm":true}'`

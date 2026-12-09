@@ -107,6 +107,26 @@ describe('posting the voucher queue from the command line', () => {
     await expect(t.mutation(internal.voucherInbox.postQueued, { ...grn, groupId: 'g1', party: 'Nobody Known' })).rejects.toThrow()
   })
 
+  it('files a customer slip with no prices as a pending sale, priced later', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    await t.run(async ctx => {
+      await ctx.db.insert('groups', { name: 'Sundry Debtors', nature: 'asset', normalSide: 'Dr', sort: 3 })
+      const inc = await ctx.db.insert('groups', { name: 'Sales Accounts', nature: 'income', normalSide: 'Cr', sort: 4 })
+      await ctx.db.insert('ledgers', { name: 'Sales', groupId: inc, openingBalance: 0, openingSide: 'Cr', openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
+      await ctx.db.insert('voucherTypes', { name: 'Sale', abbr: 'SAL', sort: 1 })
+    })
+    const sale = { groupId: 'g1', kind: 'sale' as const, party: 'Example Video, Rmg', date: '2026-01-05', amount: 0, goods: [{ description: 'Mica DN502', qty: 3, unit: 'Pc' }] }
+    expect(await t.mutation(internal.voucherInbox.postQueued, sale)).toMatchObject({ dryRun: true, plan: { kind: 'sale, unpriced (pending)' } })
+    const out = await t.mutation(internal.voucherInbox.postQueued, { ...sale, confirm: true })
+    expect(out).toMatchObject({ posted: true })
+    const [voucher] = await t.run(ctx => ctx.db.query('vouchers').collect())
+    expect(voucher.status).toBe('pending')
+    expect(voucher.amount ?? 0).toBe(0)
+    expect(await t.run(ctx => ctx.db.query('voucherLines').collect())).toHaveLength(0)
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(0)
+  })
+
   it('renames an account the reader got wrong, and its bill with it', async () => {
     const t = convexTest(schema, modules)
     await books(t)
