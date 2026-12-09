@@ -10,6 +10,7 @@
  *   npx convex run --prod cliBooks:setItems '{"bill":"1135","items":[{"description":"…","qty":700,"unit":"Rft","amount":3675}]}'
  *   npx convex run --prod cliBooks:setDiscount '{"bill":"1106","discount":166}'
  *   npx convex run --prod cliBooks:setNote '{"bill":"1166","notes":"…"}'
+ *   npx convex run --prod cliBooks:setSale '{"bill":"1131","items":[{"description":"…","qty":4,"unit":"Pc","amount":5248}],"paid":0,"why":"…"}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
  *
  * How it is used: docs/statement-fixes.md.
@@ -311,6 +312,58 @@ export const setItems = internalMutation({
     const res = await postBillWith(ctx, {
       bill: { ...bill, items: items.map((i, n) => ({ id: `${bill.id}-${n + 1}`, ...i, description: i.description.trim() })), attachments },
       attachments, keepAsBill: true,
+    })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * A sale put right from its slip: its goods lines (a round-off as a line with
+ * `isRoundup`) and the money paid on the sale itself. The total is the lines'
+ * sum, and any B/F on the bill is dropped, since the slip's money is posted as
+ * one receipt of its own (owner, 9 Dec 2026, docs/post-all.md: a paid slip with
+ * a B/F is ONE payment of the amount written, the sale has nothing paid).
+ */
+export const setSale = internalMutation({
+  args: {
+    bill: v.string(),
+    items: v.array(v.object({
+      description: v.string(), qty: v.number(), unit: v.string(), amount: v.number(),
+      isRoundup: v.optional(v.boolean()),
+    })),
+    paid: v.number(),
+    why: v.string(),
+    confirm: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { bill: number, items, paid, why, confirm }) => {
+    if (!why.trim()) throw new Error('Say why the sale changes.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    if (bill.kind && bill.kind !== 'sale') throw new Error(`Bill ${number} is not a sale.`)
+    if (!items.length) throw new Error('Give at least one line.')
+    for (const i of items) {
+      if (!i.description.trim() || !(i.qty > 0) || !i.amount) throw new Error(`"${i.description}": each line needs a name, a quantity and an amount.`)
+      if (i.amount < 0 && !i.isRoundup) throw new Error(`"${i.description}": only a round-off line can be below 0.`)
+    }
+    const total = Math.round(items.reduce((t, i) => t + i.amount, 0) * 100) / 100
+    if (!(total > 0)) throw new Error('The lines must come to more than 0.')
+    const money = Math.round(paid * 100) / 100
+    if (money < 0 || money > total) throw new Error(`Paid must be from 0 to the total ${total}.`)
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName, date: String(bill.date).slice(0, 10),
+      from: { total: bill.total, paid: Number(bill.paidAmount ?? (bill.paid ? bill.total : 0)) || 0, bf: bill.bf ?? 0 },
+      to: { total, paid: money, bf: 0 },
+      lines: items.map((i) => `${i.description} ${i.qty} ${i.unit} = ${i.amount}`), why,
+    }
+    if (!confirm) return { dryRun: true, plan }
+    const { bf: _bf, bfPaid: _bfPaid, ...rest } = bill as any
+    const notes = [String(bill.notes ?? '').trim(), `Put right ${new Date().toISOString().slice(0, 10)}: ${why.trim()}`].filter(Boolean).join(' ')
+    const res = await postBillWith(ctx, {
+      bill: {
+        ...rest, notes, total, paid: money > 0, paidAmount: money,
+        items: items.map((i, n) => ({ id: `${bill.id}-${n + 1}`, ...i, description: i.description.trim() })),
+      },
+      attachments: bill.attachments ?? [], keepAsBill: true,
     })
     return { saved: true, plan, voucherId: res.voucherId }
   },
