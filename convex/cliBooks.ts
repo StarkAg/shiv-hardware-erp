@@ -12,10 +12,11 @@
  *   npx convex run --prod cliBooks:setNote '{"bill":"1166","notes":"…"}'
  *   npx convex run --prod cliBooks:setSale '{"bill":"1131","items":[{"description":"…","qty":4,"unit":"Pc","amount":5248}],"paid":0,"why":"…"}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
+ *   npx convex run --prod cliBooks:fileUrls '{"ids":["kg2…"]}'   (links to the photos a voucher holds)
  *
  * How it is used: docs/statement-fixes.md.
  */
-import { internalMutation } from './_generated/server'
+import { internalMutation, internalQuery } from './_generated/server'
 import type { MutationCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
 import { v } from 'convex/values'
@@ -366,6 +367,19 @@ export const setSale = internalMutation({
       attachments: bill.attachments ?? [], keepAsBill: true,
     })
     return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * Links to stored files by their ids, to look at the photo a voucher holds
+ * (its `attachments[].storageId`) from the command line, as `billFlow:photoUrls`
+ * does for a bill card. A missing file comes back as null.
+ */
+export const fileUrls = internalQuery({
+  args: { ids: v.array(v.id('_storage')) },
+  handler: async (ctx, { ids }) => {
+    if (ids.length > 500) throw new Error('At most 500 files a call.')
+    return Promise.all(ids.map(async (id) => ({ id, url: await ctx.storage.getUrl(id) })))
   },
 })
 
