@@ -241,6 +241,14 @@ have yet, posted as a receipt.
   posted, don't post"). Watch the queue: post each slip that is new, and remove
   each one already in the books with `discardQueued`; the owner uploads the next
   slip once one is removed.
+- **Supplier names that are not on the paper** (10 Dec 2026): a slip on a
+  *Doorito* estimate pad is from **M/s Bharat Metal, RMG** (Doorito is the
+  brand printed on the pad), and *Sri Ram Trading Co., Rnc* is **M/s SRT, Ratu,
+  Ranchi**. The day's register page names the supplier for each amount: read it
+  before opening a new supplier account. A purchase posted to a wrong new
+  account is moved with
+  `npx convex run --prod merge:accounts '{"pairs":[{"keep":"…","absorb":"…"}],"dryRun":true}'`
+  (then without `dryRun`), as BILL-1320 was.
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
