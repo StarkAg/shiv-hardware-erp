@@ -95,6 +95,63 @@ function SeeBill({ row, onSend, onClose }: { row: Waiting; onSend?: () => void; 
 }
 
 /**
+ * Send now: the bill's photo beside the number it goes to, so the number can be
+ * checked against the bill and put right before it goes (owner, 10 Dec 2026).
+ * A number put right goes for this bill only; the account keeps its own.
+ */
+function SendNow({ row, open, onSend, onClose }: {
+  row: { voucherId: Id<'vouchers'>; label: string; name: string; needsRecipient: boolean; slipPhones: string[]; sentAt?: number | null }
+  open: boolean
+  onSend: (phone: string, newNumber: boolean) => Promise<unknown>
+  onClose: () => void
+}) {
+  const what = useQuery(api.billWhatsApp.preview, { voucherId: row.voucherId })
+  // The box is filled once, when the bill has loaded.
+  if (what === undefined) return null
+  const onAccount = row.needsRecipient ? '' : what?.phone ?? ''
+  const fromSlip = row.slipPhones?.length === 1 ? row.slipPhones[0] : ''
+  const start = (onAccount || fromSlip).replace(/\D/g, '').slice(-10)
+  const later = open ? 'now' : 'at 9 am'
+  const note = row.needsRecipient
+    ? row.slipPhones?.length === 1 ? 'The number is from the note on this bill.'
+      : row.slipPhones?.length ? `Numbers in the note: ${row.slipPhones.join(', ')}. Type the right one.`
+      : 'Type the number written on the bill.'
+    : 'The number is the one on the account.'
+  return (
+    <Confirm
+      wide
+      title={`Send ${row.label} ${later}?`}
+      body={(
+        <>
+          {what?.photos.length ? (
+            <div className="send-bill">
+              {what.photos.map((p, i) => (
+                <a key={p.url} href={p.url} target="_blank" rel="noreferrer" title="Open the photo full size">
+                  <img src={p.url} alt={`${row.label}, page ${i + 1}`} />
+                </a>
+              ))}
+            </div>
+          ) : null}
+          <p>
+            {row.sentAt ? `It was already sent on ${when(row.sentAt)}. ` : ''}
+            To {row.name || 'the customer'}, {later}. {note} Check it against the bill; a number changed here is for this bill only.
+          </p>
+        </>
+      )}
+      confirmLabel={open ? 'Send now' : 'Send at 9 am'}
+      ask={{ label: 'WhatsApp number', value: start }}
+      toggle={{ label: 'New number: send the smile, folded hands and card first' }}
+      onClose={onClose}
+      onConfirm={async (phone, newNumber) => {
+        const typed = phone.replace(/\D/g, '')
+        // Unchanged from the account: no number of its own on this bill.
+        await onSend(typed && typed.slice(-10) !== onAccount.replace(/\D/g, '').slice(-10) ? typed : '', newNumber)
+      }}
+    />
+  )
+}
+
+/**
  * A customer's sales from before the automatic sending, found by name and
  * sent one at a time with Send now. Nothing here is ever sent on its own.
  */
@@ -534,21 +591,12 @@ export function WhatsAppBills() {
         )}
         {seeingSent && <SeeBill row={seeingSent} onClose={() => setSeeingSent(null)} />}
         {sendingNow && (
-          <Confirm
-            title={`Send ${sendingNow.label} ${open ? 'now' : 'at 9 am'}?`}
-            body={sendingNow.needsRecipient
-              ? `${sendingNow.sentAt ? `It was already sent on ${when(sendingNow.sentAt)}. ` : ''}${sendingNow.slipPhones?.length === 1 ? 'The number below is from the note on this bill. Check it.' : sendingNow.slipPhones?.length ? `Numbers in the note on this bill: ${sendingNow.slipPhones.join(', ')}. Type the right one.` : 'Type the number written on the bill.'} It is used for this bill only.`
-              : sendingNow.sentAt
-              ? `It was already sent on ${when(sendingNow.sentAt)}. It will go to ${sendingNow.name || 'the customer'}'s WhatsApp again ${open ? 'now' : 'at 9 am'}.`
-              : `It will go to ${sendingNow.name || 'the customer'}'s WhatsApp ${open ? 'now' : 'at 9 am'}. Automatic sending stays off.`}
-            confirmLabel={open ? 'Send now' : 'Send at 9 am'}
-            ask={sendingNow.needsRecipient ? { label: 'Customer WhatsApp number', value: sendingNow.slipPhones?.length === 1 ? sendingNow.slipPhones[0] : '' } : undefined}
-            toggle={{ label: 'New number: send the smile, folded hands and card first' }}
+          <SendNow
+            row={sendingNow}
+            open={open}
             onClose={() => setSendingNow(null)}
-            onConfirm={async (phone, newNumber) => {
-              // A refused number is said in the dialog, which stays open.
-              await requestNow({ voucherId: sendingNow.voucherId, ...(phone.trim() ? { phone } : {}), ...(newNumber ? { newNumber } : {}) })
-            }}
+            // A refused number is said in the dialog, which stays open.
+            onSend={(phone, newNumber) => requestNow({ voucherId: sendingNow.voucherId, ...(phone ? { phone } : {}), ...(newNumber ? { newNumber } : {}) })}
           />
         )}
         {markingSent && (

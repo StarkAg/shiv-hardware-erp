@@ -20,6 +20,7 @@
  *   npm run books -- date <voucherId> 2026-07-17 ["note"]
  *   npm run books -- amount <voucherId> 274436 ["note"]
  *   npm run books -- discount <party> 736 2026-07-31 "why"
+ *   npm run books -- group <party> "Sundry Creditors" [--yes]   move an account to another group
  *   npm run books -- run <module:function> '{"json":"args"}'
  *   npm run books -- pin device|ledger <new pin>
  *
@@ -224,6 +225,15 @@ try {
       console.log(`Discount ${inr(Number(amount))} on ${party.name}, ${when}: ${id}`)
       break
     }
+    case 'group': {
+      const [ref, ...name] = args
+      const party = await oneParty(ref)
+      const out = await callInternal('masters:moveToGroup', { id: party._id, group: name.join(' '), ...(yes ? { confirm: true } : {}) })
+      console.log(out.already ? `${out.account} is already in ${out.already}.`
+        : out.dryRun ? `Would move ${out.account}: ${out.from} -> ${out.to}. Add --yes to do it.`
+        : `Moved ${out.account}: ${out.from} -> ${out.to}.`)
+      break
+    }
     case 'run': {
       const [fn, json] = args
       console.log(JSON.stringify(await call(fn, json ? JSON.parse(json) : {}), null, 2))
@@ -246,6 +256,7 @@ npm run books -- bin <voucherId>...        to the bin (restorable)
 npm run books -- date <voucherId> YYYY-MM-DD ["note"]
 npm run books -- amount <voucherId> <amount> ["note"]
 npm run books -- discount <party> <amount> YYYY-MM-DD "why"
+npm run books -- group <party> "<group>"   move an account (dry run; --yes)
 npm run books -- run <module:function> '<json>'
 npm run books -- pin device|ledger <new pin>
 A party is an id, a 10-digit phone, or words from its name.`)

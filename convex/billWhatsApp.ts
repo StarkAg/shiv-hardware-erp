@@ -401,7 +401,9 @@ export const preview = query({
   handler: async (ctx, { voucherId }) => {
     const vch = await ctx.db.get(voucherId)
     if (!vch) return null
-    return { photos: await takenPhotos(ctx, vch), date: vch.date }
+    const party = await ctx.db.get(vch.partyLedgerId)
+    // The account's number, shown in the Send dialog beside the bill.
+    return { photos: await takenPhotos(ctx, vch), date: vch.date, phone: isWalkIn(party?.name) ? '' : party?.phone ?? '' }
   },
 })
 
@@ -494,7 +496,9 @@ export const requestNow = mutation({
     const party = await ctx.db.get(voucher.partyLedgerId)
     const ask = isWalkIn(party?.name) || !hasMobile(party?.phone)
     const requestedPhone = mobile(phone)
-    if (ask && !/^(91|0)?\d{10}$/.test(requestedPhone)) throw new Error('Enter this customer\'s 10-digit WhatsApp number.')
+    // The Send dialog shows the number beside the bill to check: one put right
+    // there goes for this bill only, the account's number stays (owner, 10 Dec 2026).
+    if ((ask || requestedPhone) && !/^(91|0)?\d{10}$/.test(requestedPhone)) throw new Error('Enter this customer\'s 10-digit WhatsApp number.')
 
     if (!(await takenPhotos(ctx, voucher)).length) throw new Error('This bill has no photo. Only a photo of the bill is sent on WhatsApp.')
 
@@ -502,7 +506,7 @@ export const requestNow = mutation({
     if (row?.status === 'requested') throw new Error('This bill is already being sent.')
     // A bill already sent goes again only when asked: an older bill picked
     // from its party's list is asked for on purpose, so the earlier row gives way.
-    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, reason: undefined, markedSent: undefined, requestedPhone: ask ? requestedPhone : undefined }
+    const fields = { status: 'requested' as const, attempts: 0, at: Date.now(), greet: newNumber === true, notBefore, reason: undefined, markedSent: undefined, requestedPhone: requestedPhone || undefined }
     if (row) await ctx.db.patch(row._id, fields)
     else await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
   },

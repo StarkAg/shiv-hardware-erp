@@ -164,6 +164,33 @@ export const renameLedger = internalMutation({
   },
 });
 
+/**
+ * An account moved to another group from the command line: a supplier filed
+ * under Sundry Debtors, say, whose goods return would then go the wrong way
+ * (docs/voucher-queue.md). Its entries stay as they are; only where the account
+ * sits changes. A dry run without confirm says what it would move.
+ *
+ *   npm run books -- group <party> "Sundry Creditors" [--yes]
+ */
+export const moveToGroup = internalMutation({
+  args: { id: v.id("ledgers"), group: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { id, group, confirm }) => {
+    const ledger = await ctx.db.get(id);
+    if (!ledger) throw new ConvexError("No such account.");
+    const to = (await ctx.db.query("groups").collect()).find((g) => g.name.toLowerCase() === group.trim().toLowerCase());
+    if (!to) throw new ConvexError(`No group is called "${group}".`);
+    const from = await ctx.db.get(ledger.groupId);
+    if (ledger.groupId === to._id) return { account: ledger.name, already: to.name };
+    const clash = (await ctx.db.query("ledgers").collect()).find(
+      (l) => l._id !== id && l.groupId === to._id && fold(l.name) === fold(ledger.name),
+    );
+    if (clash) throw new ConvexError(`"${clash.name}" is already in ${to.name}: merge the two instead.`);
+    if (!confirm) return { dryRun: true, account: ledger.name, from: from?.name ?? "—", to: to.name };
+    await ctx.db.patch(id, { groupId: to._id });
+    return { moved: true, account: ledger.name, from: from?.name ?? "—", to: to.name };
+  },
+});
+
 async function updateLedgerWith(ctx: MutationCtx, { id, ...patch }: ObjectType<typeof LEDGER_PATCH>) {
     const before = await ctx.db.get(id);
     if (patch.aadhaar !== undefined) {

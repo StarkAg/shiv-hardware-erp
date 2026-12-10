@@ -24,6 +24,7 @@ export default function Confirm({
   ask,
   toggle,
   choices,
+  wide = false,
   onConfirm,
   onClose,
 }: {
@@ -40,6 +41,8 @@ export default function Confirm({
   toggle?: { label: string }
   /** One of these, the first picked to begin with; it reaches `onConfirm` as the third argument. */
   choices?: { label: string; options: readonly string[] }
+  /** Room for a picture in the body, such as the bill a number is checked against. */
+  wide?: boolean
   onConfirm: (typed: string, ticked: boolean, choice: string) => void | Promise<void>
   onClose: () => void
 }) {
@@ -100,7 +103,7 @@ export default function Confirm({
   return createPortal(
     <div className={`ledger-root portal${dark ? ' dark' : ''}`} data-enter="off">
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div ref={dialogRef} className="modal narrow" role="dialog" aria-modal="true" aria-label={title} aria-busy={busy} onKeyDown={onKeyDown}>
+      <div ref={dialogRef} className={`modal ${wide ? 'wide-ask' : 'narrow'}`} role="dialog" aria-modal="true" aria-label={title} aria-busy={busy} onKeyDown={onKeyDown}>
         <h2>{title}</h2>
         {body && <div className="hint">{body}</div>}
 

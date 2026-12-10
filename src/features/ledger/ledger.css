@@ -1659,3 +1659,9 @@ to{transform: scale(1); color: #fff}}
 .ledger-root .wa-tools{display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 0 12px 12px;}
 .ledger-root .wa-actions{padding-bottom: 10px;}
 .ledger-root .wa-undo{display: flex; justify-content: center; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px;}
+
+/* Send now on the WhatsApp page: the bill beside the number it goes to. */
+.ledger-root .modal.wide-ask{width: min(720px, 94vw); max-height: 94vh; overflow: auto;}
+.ledger-root .modal.wide-ask .send-bill{display: flex; gap: 8px; overflow-x: auto; margin: 0 0 10px;}
+.ledger-root .modal.wide-ask .send-bill img{display: block; max-height: 58vh; max-width: 100%; border: 1px solid var(--line); border-radius: 10px;}
+.ledger-root .modal.wide-ask label input{font-size: 1.25rem; letter-spacing: .04em;}
