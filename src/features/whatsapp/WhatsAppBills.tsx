@@ -256,79 +256,59 @@ function SeeQuote({ quote, canSend, onSend, onClose }: { quote: Quote; canSend: 
 }
 
 /**
- * The open quotations, sent one at a time by hand: never on their own. The
- * newest few show; the find box reaches the rest.
+ * The open quotations, sent one at a time by hand, never on their own: they
+ * wait in To send with the bills, and what went shows in the one history with
+ * them (the owner, 10 Dec 2026: "don't keep things separate"). This holds the
+ * quotations and the dialogs their buttons open.
  */
-function Quotations({ linked, open, onError }: { linked: boolean; open: boolean; onError: (message: string) => void }) {
+function useQuotes({ linked, open, onError }: { linked: boolean; open: boolean; onError: (message: string) => void }) {
   const quotes = useLive(api.billWhatsApp.quotes, {}, 'whatsapp-quotes') as Quote[] | undefined
   const requestQuote = useMutation(api.billWhatsApp.requestQuote)
   const markQuoteSent = useMutation(api.billWhatsApp.markQuoteSent)
-  const [find, setFind] = useState('')
   const [seeing, setSeeing] = useState<Quote | null>(null)
   const [sending, setSending] = useState<Quote | null>(null)
   const [marking, setMarking] = useState<Quote | null>(null)
   const deleteBill = useStore((s) => s.deleteBill)
   const [deleting, setDeleting] = useState<Quote | null>(null)
   const STATE: Record<string, string> = { sent: 'Sent', requested: open ? 'Sending now' : 'Goes at 9 am', failed: 'Failed', skipped: 'Not sent' }
-  // Still to send on top; sent or marked sent below them, the latest few
-  // unless something is being looked for.
-  const { toSend, done } = useMemo(() => {
-    const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const all = (quotes ?? []).filter((q) => words.every((w) => [q.name, q.phone, q.label].some((s) => s.toLowerCase().includes(w))))
-    const sent = all.filter((q) => q.status === 'sent').sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-    return { toSend: all.filter((q) => q.status !== 'sent'), done: words.length ? sent : sent.slice(0, 5) }
-  }, [quotes, find])
-  const shown = [...toSend, ...done]
   const hasPhone = (q: Quote) => /\d{10}/.test(q.phone.replace(/\D/g, ''))
+  const toSend = useMemo(() => (quotes ?? []).filter((q) => q.status !== 'sent').map((q) => ({ ...q, savedAt: Date.parse(q.date) })), [quotes])
+  const done = useMemo(() => (quotes ?? []).filter((q) => q.status === 'sent' && q.at), [quotes])
 
-  return (
+  const status = (q: Quote) => q.status
+    ? <span className={q.status === 'sent' ? 'credit' : 'warn'}>{q.markedSent ? marked(q.reason) : STATE[q.status]}{q.at && q.status !== 'sent' ? ` · ${when(q.at)}` : ''}{q.status !== 'sent' && q.reason ? `: ${q.reason}` : ''}</span>
+    : 'Not sent'
+
+  /** One quotation as a row of the To send table: the same columns as a bill. */
+  const row = (q: Quote & { savedAt: number }) => (
+    <tr key={q.billId}>
+      <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/${q.billId}`}>{q.label}</Link></td>
+      <td className="particulars" data-label="Party">{q.name || '—'}<div className="ref">{q.phone || 'No phone: asked when sending'}</div></td>
+      <td className="num" data-label="Amount">{rupees(q.amount)}</td>
+      <td className="ref" data-label="Saved">{new Date(q.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</td>
+      <td data-label="Waiting">{status(q)}</td>
+      <td className="rowacts">
+        <button className="xbtn" title="See the quotation" aria-label={`See ${q.label}`} onClick={() => setSeeing(q)}>
+          <Eye size={14} aria-hidden="true" />
+        </button>
+        <button className="xbtn" title="Send this quotation" aria-label={`Send ${q.label}`}
+          disabled={!linked || q.status === 'requested'} onClick={() => setSending(q)}>
+          <Send size={14} aria-hidden="true" />
+        </button>
+        <button className="xbtn" title="Mark as sent" aria-label={`Mark ${q.label} as already sent`}
+          disabled={q.status === 'requested'} onClick={() => setMarking(q)}>
+          <Check size={14} aria-hidden="true" />
+        </button>
+        <button className="xbtn del" title="Delete this quotation" aria-label={`Delete ${q.label}`}
+          disabled={q.status === 'requested'} onClick={() => setDeleting(q)}>
+          <X size={14} aria-hidden="true" />
+        </button>
+      </td>
+    </tr>
+  )
+
+  const dialogs = (
     <>
-      <h2 className="sectiontitle">Quotations</h2>
-      <div className="toolbar">
-        <input className="partysearch" type="text" value={find} onChange={(e) => setFind(e.target.value)}
-          placeholder="Customer, phone or QTN number" aria-label="Find a quotation" />
-      </div>
-      {quotes === undefined ? <TableSkeleton cols={5} rows={3} wide={1} /> : (
-        <div className="table-wrap"><div className="scroller">
-          <table className="ledger">
-            <thead><tr><th className="w-no">Quotation</th><th>Customer</th><th>Date</th><th className="num">Amount</th><th>WhatsApp</th><th className="w-acts" /></tr></thead>
-            <tbody>
-              {shown.length > 0 && toSend.length === 0 && !find.trim() && <tr><td colSpan={6} className="particulars">Nothing to send: every open quotation has gone.</td></tr>}
-              {shown.map((q, i) => (
-                <Fragment key={q.billId}>
-                {i === toSend.length && <tr className="grouprow"><td colSpan={6}>Sent</td></tr>}
-                <tr>
-                  <td className="mono entryno" data-label="Quotation"><Link className="link plain" to={`/bills/${q.billId}`}>{q.label}</Link></td>
-                  <td className="particulars" data-label="Customer">{q.name || '—'}<div className="ref">{q.phone || 'No phone: asked when sending'}</div></td>
-                  <td className="ref" data-label="Date">{new Date(q.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                  <td className="num" data-label="Amount">{rupees(q.amount)}</td>
-                  <td data-label="WhatsApp">
-                    {q.status ? <span className={q.status === 'sent' ? 'credit' : 'warn'}>{q.markedSent ? marked(q.reason) : STATE[q.status]}{q.at ? ` · ${when(q.at)}` : ''}{q.status !== 'sent' && q.reason ? `: ${q.reason}` : ''}</span> : 'Not sent'}
-                  </td>
-                  <td className="rowacts">
-                    <button className="xbtn" title="See the quotation" aria-label={`See ${q.label}`} onClick={() => setSeeing(q)}>
-                      <Eye size={14} aria-hidden="true" />
-                    </button>
-                    <button className="xbtn" title={q.status === 'sent' ? 'Send again' : 'Send this quotation'} aria-label={`Send ${q.label}`}
-                      disabled={!linked || q.status === 'requested'} onClick={() => setSending(q)}>
-                      <Send size={14} aria-hidden="true" />
-                    </button>
-                    <button className="xbtn" title="Mark as sent" aria-label={`Mark ${q.label} as already sent`}
-                      disabled={q.status === 'requested' || q.status === 'sent'} onClick={() => setMarking(q)}>
-                      <Check size={14} aria-hidden="true" />
-                    </button>
-                    <button className="xbtn del" title="Delete this quotation" aria-label={`Delete ${q.label}`}
-                      disabled={q.status === 'requested'} onClick={() => setDeleting(q)}>
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-                </Fragment>
-              ))}
-              {shown.length === 0 && <tr><td colSpan={6} className="particulars">{find.trim() ? 'No quotation matches that.' : 'No open quotations.'}</td></tr>}            </tbody>
-          </table>
-        </div></div>
-      )}
       {seeing && (
         <SeeQuote quote={seeing} canSend={linked && seeing.status !== 'requested'} onClose={() => setSeeing(null)}
           onSend={() => { const q = seeing; setSeeing(null); setSending(q) }} />
@@ -378,6 +358,7 @@ function Quotations({ linked, open, onError }: { linked: boolean; open: boolean;
       )}
     </>
   )
+  return { loaded: quotes !== undefined, toSend, done, row, dialogs, see: setSeeing, send: setSending }
 }
 
 type Link = { status: string; me: string | null; hours?: number[]; dailyMax?: number; restMin?: number } | null
@@ -430,9 +411,12 @@ export function WhatsAppBills() {
     : linked ? `Linked to +${link.me}`
     : link.status === 'qr' ? 'Not linked: scan the QR on the login page'
     : 'Reconnecting'
+  const quotes = useQuotes({ linked, open, onError: setError })
   const rules = link?.hours ? `${link.hours.join('–')} h, at most ${link.dailyMax} a day, ${link.restMin} min after the last save` : ''
 
   type Row = NonNullable<typeof queue>['waiting'][number]
+  /** A bill or a quotation waiting to go: one list of both. */
+  type ToSend = { savedAt: number; bill?: Row; quote?: Quote & { savedAt: number } }
   const waitingStatus = (w: Row) => (
     w.requested && (w.notBefore ?? 0) > Date.now() ? <span className="warn">Goes at {sendTime(w.notBefore!)}</span>
       : w.requested ? (open ? <span className="credit">Sending now</span> : <span className="warn">Goes at 9 am</span>)
@@ -473,7 +457,7 @@ export function WhatsAppBills() {
 
         {queue && view === 'bill' && (
           <>
-            <h2 className="sectiontitle">To send ({queue.waiting.length})</h2>
+            <h2 className="sectiontitle">To send ({queue.waiting.length + quotes.toSend.length})</h2>
             <BillReview
               bills={byDay(queue.waiting).flatMap((list) => list.bills)}
               linked={linked}
@@ -484,17 +468,28 @@ export function WhatsAppBills() {
               onUndo={(voucherId) => unmark({ voucherId })}
               onZoom={(w) => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones, canSend: w.sendable !== false && !w.requested && linked })}
             />
+            {quotes.toSend.length > 0 && (
+              <div className="table-wrap"><div className="scroller">
+                <table className="ledger">
+                  <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>Dated</th><th>Waiting</th><th className="w-acts" /></tr></thead>
+                  <tbody>{quotes.toSend.map(quotes.row)}</tbody>
+                </table>
+              </div></div>
+            )}
           </>
         )}
 
-        {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : view === 'list' && byDay(queue.waiting).map((list) => (
+        {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : view === 'list' && byDay<ToSend>([
+          ...queue.waiting.map((bill) => ({ savedAt: bill.savedAt, bill })),
+          ...quotes.toSend.map((quote) => ({ savedAt: quote.savedAt, quote })),
+        ].sort((a, b) => b.savedAt - a.savedAt)).map((list) => (
           <Fragment key={list.title}>
           <h2 className="sectiontitle">{list.title} ({list.bills.length})</h2>
           <div className="table-wrap"><div className="scroller">
             <table className="ledger">
               <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>Saved</th><th>Waiting</th><th className="w-acts" /></tr></thead>
               <tbody>
-                {list.bills.map((w) => (
+                {list.bills.map(({ bill: w, quote }) => quote ? quotes.row(quote) : w && (
                   <tr key={w.voucherId} className={w.held ? 'unpriced' : undefined}>
                     <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/voucher/${w.voucherId}`} title={`Open ${w.label}`}>{w.label}</Link></td>
                     <td className="particulars" data-label="Party"><Link className="link plain" to={`/ledger/customers/${w.partyLedgerId}`} title={`Open ${w.name}'s ledger`}>{w.name}</Link><div className="ref">{w.needsRecipient ? numberNote(w.slipPhones) : w.phone || 'No phone'}</div></td>
@@ -528,17 +523,34 @@ export function WhatsAppBills() {
           </Fragment>
         ))}
 
-        <Quotations linked={linked} open={open} onError={setError} />
-
         <OlderBills linked={linked} onSee={setSeeing} onSend={setSendingNow} />
 
-        <h2 className="sectiontitle">Lately</h2>
+        <h2 className="sectiontitle">History</h2>
         {queue && (
           <div className="table-wrap"><div className="scroller">
             <table className="ledger">
               <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>When</th><th>What happened</th><th className="w-acts" /></tr></thead>
               <tbody>
-                {queue.recent.map((r) => (
+                {[
+                  ...queue.recent.map((bill) => ({ at: bill.at, bill, quote: undefined })),
+                  ...quotes.done.map((quote) => ({ at: quote.at!, bill: undefined, quote })),
+                ].sort((a, b) => b.at - a.at).slice(0, 60).map(({ bill: r, quote: q }) => q ? (
+                  <tr key={q.billId}>
+                    <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/${q.billId}`}>{q.label}</Link></td>
+                    <td className="particulars" data-label="Party">{q.name || '—'}</td>
+                    <td className="num" data-label="Amount">{rupees(q.amount)}</td>
+                    <td className="ref" data-label="When">{when(q.at!)}</td>
+                    <td data-label="What happened"><span className="credit">{q.markedSent ? marked(q.reason) : 'Sent'}</span></td>
+                    <td className="rowacts">
+                      <button className="xbtn" title="See the quotation" aria-label={`See ${q.label}`} onClick={() => quotes.see(q)}>
+                        <Eye size={14} aria-hidden="true" />
+                      </button>{' '}
+                      <button className="btn ghost small" aria-label={`Send ${q.label} again`} disabled={!linked} onClick={() => quotes.send(q)}>
+                        <Send size={14} aria-hidden="true" /> Send again
+                      </button>
+                    </td>
+                  </tr>
+                ) : r && (
                   <tr key={r.voucherId} className={r.status === 'sent' ? undefined : 'unposted'}>
                     <td className="mono entryno" data-label="Vch">{r.label}</td>
                     <td className="particulars" data-label="Party">{r.name || '—'}</td>
@@ -559,12 +571,13 @@ export function WhatsAppBills() {
                     </td>
                   </tr>
                 ))}
-                {queue.recent.length === 0 && <tr><td colSpan={6} className="particulars">Nothing sent yet.</td></tr>}
+                {queue.recent.length + quotes.done.length === 0 && <tr><td colSpan={6} className="particulars">Nothing sent yet.</td></tr>}
               </tbody>
             </table>
           </div></div>
         )}
 
+        {quotes.dialogs}
         {again && (
           <Confirm
             title={`Put ${again.label} back in the queue?`}

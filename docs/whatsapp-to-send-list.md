@@ -32,3 +32,10 @@
   sales dated before 1 Dec 2026 were taken off with `billWhatsApp:markSent` reason
   `O/A` (not counted as sent; each can be put back with Send again); the 15 dated
   5 to 9 Dec stayed. After posting old slips, take them off the same way.
+- **One list, one history** (owner, 10 Dec 2026: "don't keep things separate"). Open
+  quotations wait in To send with the bills (by their date, in the list view's day
+  lists; under the bills in the bill view), and the page has one History of bills and
+  quotations together. The separate Quotations section is gone.
+- **Send now shows the bill and the number** (10 Dec 2026): the photo above an editable
+  WhatsApp number box. A number changed there goes for that bill only
+  (`requestNow` stores it as `requestedPhone`); the account keeps its own.
