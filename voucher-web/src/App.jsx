@@ -233,6 +233,10 @@ export default function App() {
   const [reviewing, setReviewing] = useState(false)
   // A bill set aside in a Doubt bucket is parked: not counted as waiting.
   const unanswered = (asks ?? []).filter((a) => !a.answer && !a.bucket).length
+  // The bills in a Doubt bucket, by their group, so the list can show them apart.
+  const doubtOf = new Map((asks ?? []).filter((a) => a.bucket).map((a) => [a.groupId, a.bucket]))
+  const waitingRows = rows.filter((row) => !doubtOf.has(row.groupId))
+  const doubtRows = rows.filter((row) => doubtOf.has(row.groupId))
   const video = useRef(null)
   const fileInput = useRef(null)
   const group = useRef(newGroup())
@@ -475,6 +479,13 @@ export default function App() {
     </div>
   )
 
+  const billTiles = ({ groupId, pages }) => pages.length === 1 ? waitingTile(pages[0]) : (
+    <div className="bundle" key={groupId}>
+      <h3>Same bill <span>{pages.length} pages</span></h3>
+      <div className="tiles">{pages.map((row, index) => waitingTile(row, index + 1))}</div>
+    </div>
+  )
+
   return (
     <main className="site">
       <div className="scanner">
@@ -567,16 +578,23 @@ export default function App() {
       )}
 
       <section className="waiting">
-        <h2>Waiting for a voucher <span>{rows.length}</span></h2>
-        {rows.length > 0 && <div className="tiles">
-          {bundled(rows).map(({ groupId, pages }) => pages.length === 1 ? waitingTile(pages[0]) : (
-            <div className="bundle" key={groupId}>
-              <h3>Same bill <span>{pages.length} pages</span></h3>
-              <div className="tiles">{pages.map((row, index) => waitingTile(row, index + 1))}</div>
+        <h2>Waiting for a voucher <span>{waitingRows.length}</span></h2>
+        {waitingRows.length > 0 && <div className="tiles">{bundled(waitingRows).map(billTiles)}</div>}
+      </section>
+
+      {/* Bills set aside in a Doubt bucket (owner, 11 Dec 2026): out of the
+          waiting list, in a section of their own, one heading per bucket. */}
+      {doubtRows.length > 0 && (
+        <section className="waiting doubt">
+          <h2>Doubt <span>{doubtRows.length}</span></h2>
+          {[...new Set(doubtRows.map((row) => doubtOf.get(row.groupId)))].map((bucket) => (
+            <div className="doubt-bucket" key={bucket}>
+              <h3>{bucket}</h3>
+              <div className="tiles">{bundled(doubtRows.filter((row) => doubtOf.get(row.groupId) === bucket)).map(billTiles)}</div>
             </div>
           ))}
-        </div>}
-      </section>
+        </section>
+      )}
 
       {/* Over the whole screen, letting taps through: green while pages are being added to one bill, a flash at each shot. */}
       <div className={`adding-tint${adding && pages > 0 ? ' on' : ''}`} aria-hidden="true" />

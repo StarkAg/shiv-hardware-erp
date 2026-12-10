@@ -119,3 +119,8 @@ h1, h2 { margin: 0; }
 @media (max-width: 419px) { .top h1 { font-size: 21px; } }
 @media (max-width: 359px) { .top h1 { font-size: 21px; } .secondary { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Doubt: bills set aside for the owner's word, apart from the waiting list. Yellow = wait. */
+.waiting.doubt h2 span { background: var(--wait); color: var(--ink); }
+.doubt-bucket { margin-bottom: 14px; }
+.doubt-bucket h3 { margin: 0 0 8px; padding: 8px 10px 7px; background: var(--wait); color: var(--ink); font: 800 18px/1.1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
