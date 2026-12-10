@@ -92,6 +92,11 @@ sale, signed date = final payment.
 
 ## Asking the owner
 
+- **Ask in the chat only, not on the panel or the Review screen** (owner, 10 Dec
+  2026: "ask me things here only, not in the panel"). Send the slip photos in
+  the chat first, then the question, with choices.
+- **Points, not paragraphs** (owner, 10 Dec 2026). Each question as short
+  bullet lines: the figures, then what to do.
 - **Give a % sure with every proposal** (owner, 10 Dec 2026: "this is the most
   probable thing, so show % surety too next time"). Put the likeliest answer
   first with how sure it is, e.g. "Sale 2,010 on 16/2 (85% sure)", and why.
