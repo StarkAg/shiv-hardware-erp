@@ -399,6 +399,10 @@ export function WhatsAppBills() {
   const [seeingSent, setSeeingSent] = useState<Waiting | null>(null)
   const [markingSent, setMarkingSent] = useState<{ voucherId: Id<'vouchers'>; label: string; name: string } | null>(null)
   const [switching, setSwitching] = useState(false)
+  // Bills already set to send (Send pressed, waiting for 9 am) are done as far
+  // as the counter is concerned: kept behind the Queued button, out of To send
+  // (owner, 11 Dec 2026).
+  const [showQueued, setShowQueued] = useState(false)
   const [error, setError] = useState('')
   // One bill at a time unless the list was chosen on this computer.
   const [view, setView] = useState<'bill' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'bill'))
@@ -415,6 +419,8 @@ export function WhatsAppBills() {
   const rules = link?.hours ? `${link.hours.join('–')} h, at most ${link.dailyMax} a day, ${link.restMin} min after the last save` : ''
 
   type Row = NonNullable<typeof queue>['waiting'][number]
+  const toDo = (queue?.waiting ?? []).filter((w) => !w.requested)
+  const queued = (queue?.waiting ?? []).filter((w) => w.requested)
   /** A bill or a quotation waiting to go: one list of both. */
   type ToSend = { savedAt: number; bill?: Row; quote?: Quote & { savedAt: number } }
   const waitingStatus = (w: Row) => (
@@ -453,13 +459,46 @@ export function WhatsAppBills() {
         <div className="chips" role="group" aria-label="How to show the bills to send">
           <button type="button" className={`chip${view === 'bill' ? ' on' : ''}`} aria-pressed={view === 'bill'} onClick={() => choose('bill')}>Bill view</button>
           <button type="button" className={`chip${view === 'list' ? ' on' : ''}`} aria-pressed={view === 'list'} onClick={() => choose('list')}>List view</button>
+          {queued.length > 0 && (
+            <button type="button" className={`chip${showQueued ? ' on' : ''}`} aria-pressed={showQueued} onClick={() => setShowQueued((on) => !on)}>
+              Queued ({queued.length})
+            </button>
+          )}
         </div>
+
+        {showQueued && queued.length > 0 && (
+          <>
+            <h2 className="sectiontitle">Queued ({queued.length})</h2>
+            <div className="table-wrap"><div className="scroller">
+              <table className="ledger">
+                <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>Saved</th><th>Goes</th><th className="w-acts" /></tr></thead>
+                <tbody>
+                  {queued.map((w) => (
+                    <tr key={w.voucherId}>
+                      <td className="mono entryno" data-label="Vch"><Link className="link plain" to={`/bills/voucher/${w.voucherId}`} title={`Open ${w.label}`}>{w.label}</Link></td>
+                      <td className="particulars" data-label="Party">{w.name}<div className="ref">{w.phone || numberNote(w.slipPhones)}</div></td>
+                      <td className="num" data-label="Amount">{rupees(w.amount)}</td>
+                      <td className="ref" data-label="Saved">{when(w.savedAt)}</td>
+                      <td data-label="Goes">{waitingStatus(w)}</td>
+                      <td className="rowacts">
+                        <button className="xbtn" title="See the bill" aria-label={`See ${w.label}`}
+                          onClick={() => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones, canSend: false })}>
+                          <Eye size={14} aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div></div>
+          </>
+        )}
 
         {queue && view === 'bill' && (
           <>
-            <h2 className="sectiontitle">To send ({queue.waiting.length + quotes.toSend.length})</h2>
+            <h2 className="sectiontitle">To send ({toDo.length + quotes.toSend.length})</h2>
             <BillReview
-              bills={byDay(queue.waiting).flatMap((list) => list.bills)}
+              bills={byDay(toDo).flatMap((list) => list.bills)}
               linked={linked}
               status={waitingStatus}
               details={(w) => `${rupees(w.amount)} · saved ${when(w.savedAt)} · ${w.needsRecipient ? numberNote(w.slipPhones) : w.phone || 'No phone'}`}
@@ -480,7 +519,7 @@ export function WhatsAppBills() {
         )}
 
         {queue === undefined ? <><h2 className="sectiontitle">To send</h2><TableSkeleton cols={6} rows={3} wide={1} /></> : view === 'list' && byDay<ToSend>([
-          ...queue.waiting.map((bill) => ({ savedAt: bill.savedAt, bill })),
+          ...toDo.map((bill) => ({ savedAt: bill.savedAt, bill })),
           ...quotes.toSend.map((quote) => ({ savedAt: quote.savedAt, quote })),
         ].sort((a, b) => b.savedAt - a.savedAt)).map((list) => (
           <Fragment key={list.title}>
