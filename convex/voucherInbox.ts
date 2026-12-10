@@ -258,29 +258,6 @@ export const split = mutation({
   },
 })
 
-/**
- * A sale posted from the voucher queue is an old paper slip, not a bill made
- * at the counter: it does not go into WhatsApp's To send list by itself
- * (owner, 11 Dec 2026). It goes there only when sent by hand from the bill
- * (Send on WhatsApp) or put back from the History.
- */
-export async function offWhatsAppList(ctx: MutationCtx, voucherId: any) {
-  const row = await ctx.db.query('billWhatsApp').withIndex('by_voucher', (q) => q.eq('voucherId', voucherId)).unique()
-  const fields = { status: 'skipped' as const, reason: 'From the voucher queue', attempts: 0, at: Date.now() }
-  if (!row) await ctx.db.insert('billWhatsApp', { voucherId, ...fields })
-  else if (row.status === 'queued') await ctx.db.patch(row._id, fields)
-}
-
-/** The sales already posted from the queue, taken off the To send list. Dry run without confirm. */
-export const offWhatsAppListAll = internalMutation({
-  args: { voucherIds: v.array(v.id('vouchers')), confirm: v.optional(v.boolean()) },
-  handler: async (ctx, { voucherIds, confirm }) => {
-    if (!confirm) return { dryRun: true, count: voucherIds.length }
-    for (const id of voucherIds) await offWhatsAppList(ctx, id)
-    return { done: voucherIds.length }
-  },
-})
-
 /** A queue photo off the queue and into its trash, file and all, for 30 days. */
 async function toTrash(ctx: MutationCtx, row: { _id: any; storageId: any; at: number; groupId: string; queueNo?: number }, why?: string) {
   await ctx.db.insert('voucherInboxTrash', {
@@ -613,7 +590,6 @@ export const postQueued = internalMutation({
         partyIs: account ? `the account ${account.name}` : 'NEW, an account will be opened', date: a.date, goods: goods.map((g) => `${g.qty} ${g.unit} ${g.description}`), ref: bill.ref, pages: rows.length }
       if (!a.confirm) return { dryRun: true, plan }
       const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
-      if (a.kind === 'sale' && res.voucherId) await offWhatsAppList(ctx, res.voucherId)
       for (const row of rows) await ctx.db.delete(row._id)
       await dropReadIfEmpty(ctx, a.groupId)
       return { posted: true, plan, number: res.number, voucherId: res.voucherId, kind: res.bill?.kind }
@@ -668,7 +644,6 @@ export const postQueued = internalMutation({
     if (!a.confirm) return { dryRun: true, plan }
 
     const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
-    if (a.kind === 'sale' && res.voucherId) await offWhatsAppList(ctx, res.voucherId)
     // Off the queue: the voucher owns the photos now.
     for (const row of rows) await ctx.db.delete(row._id)
     await dropReadIfEmpty(ctx, a.groupId)
