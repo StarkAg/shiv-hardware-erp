@@ -25,13 +25,22 @@ export type ReviewBill = {
   requested: boolean
 }
 
+/** An open quotation waiting to go, shown on the same card as the bills. */
+export type ReviewQuote = { billId: string; label: string; name: string; phone: string; amount: number | null; status: string | null; savedAt: number }
+
 /**
  * The waiting bills one at a time: the photo large, the choices under it. A
  * bill marked sent leaves the list and the next one takes its place, so a pile
  * is cleared with one click each.
  */
-export function BillReview<T extends ReviewBill>({ bills, linked, status, details, onSend, onMark, onUndo, onZoom }: {
+export function BillReview<T extends ReviewBill & { savedAt: number }, Q extends ReviewQuote>({ bills: billRows, quotes = [], quote, linked, status, details, onSend, onMark, onUndo, onZoom }: {
   bills: T[]
+  /**
+   * Open quotations, in the same run as the bills, newest first by when they
+   * were saved (owner, 11 Dec 2026: "why is the quotation not coming?").
+   */
+  quotes?: Q[]
+  quote?: { status: (q: Q) => React.ReactNode; send: (q: Q) => void; mark: (q: Q) => void; see: (q: Q) => void }
   linked: boolean
   status: (bill: T) => React.ReactNode
   details: (bill: T) => string
@@ -42,14 +51,24 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
 }) {
   // The bill on screen is held by its id, so a new sale arriving above it does
   // not swap it under the pointer. Once it leaves, its place is taken.
+  // Bills and quotations in one run, each known by a key of its own.
+  type Entry = { key: string; savedAt: number; bill?: T; quote?: Q }
+  const bills: Entry[] = [
+    ...billRows.map((b) => ({ key: String(b.voucherId), savedAt: b.savedAt, bill: b })),
+    ...(quote ? quotes : []).map((q) => ({ key: `q:${q.billId}`, savedAt: q.savedAt, quote: q })),
+  ].sort((a, b) => b.savedAt - a.savedAt)
   const [at, setAt] = useState<{ id: string; index: number }>({ id: '', index: 0 })
-  const found = bills.findIndex((b) => b.voucherId === at.id)
+  const found = bills.findIndex((b) => b.key === at.id)
   const index = found >= 0 ? found : Math.max(0, Math.min(at.index, bills.length - 1))
-  const bill = bills[index]
+  const entry = bills[index]
+  const bill = entry?.bill
+  const theQuote = entry?.quote
   const next = bills[index + 1]
-  const what = useQuery(api.billWhatsApp.preview, bill ? { voucherId: bill.voucherId } : 'skip')
+  const billWhat = useQuery(api.billWhatsApp.preview, bill ? { voucherId: bill.voucherId } : 'skip')
+  const quoteWhat = useQuery(api.billWhatsApp.quotePreview, theQuote ? { billId: theQuote.billId } : 'skip')
+  const what = bill ? billWhat : theQuote ? (quoteWhat === undefined ? undefined : { photos: quoteWhat?.photos ?? [], date: '' }) : undefined
   // The next bill's photo is fetched ahead, so it is there when this one goes.
-  const ahead = useQuery(api.billWhatsApp.preview, next ? { voucherId: next.voucherId } : 'skip')
+  const ahead = useQuery(api.billWhatsApp.preview, next?.bill ? { voucherId: next.bill.voucherId } : 'skip')
   const [last, setLast] = useState<{ voucherId: Id<'vouchers'>; label: string; reason: Reason } | null>(null)
   const [busy, setBusy] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -58,7 +77,7 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
   const [doing, setDoing] = useState('')
   const [note, setNote] = useState('')
 
-  const shownId = bill?.voucherId ?? ''
+  const shownId = entry?.key ?? ''
   useEffect(() => {
     if (shownId) setAt({ id: shownId, index })
   }, [shownId, index])
@@ -70,7 +89,7 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
     return () => clearTimeout(timer)
   }, [shownId])
 
-  const go = (to: number) => bills[to] && setAt({ id: bills[to].voucherId, index: to })
+  const go = (to: number) => bills[to] && setAt({ id: bills[to].key, index: to })
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true)
     setError('')
@@ -87,13 +106,52 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
     <div className="wa-undo" role="status">
       {last.label} marked: {last.reason}
       <button type="button" className="btn ghost small" disabled={busy}
-        onClick={() => run(async () => { await onUndo(last.voucherId); setAt({ id: last.voucherId, index }); setLast(null) })}>
+        onClick={() => run(async () => { await onUndo(last.voucherId); setAt({ id: String(last.voucherId), index }); setLast(null) })}>
         <Undo2 size={14} aria-hidden="true" /> Undo
       </button>
     </div>
   )
 
-  if (!bill) return <div className="wa-review"><p className="wa-empty">Nothing waiting.</p>{undo}</div>
+  if (!entry) return <div className="wa-review"><p className="wa-empty">Nothing waiting.</p>{undo}</div>
+
+  const head = (who: React.ReactNode, line: React.ReactNode) => (
+    <div className="wa-head">
+      <button type="button" className="xbtn" aria-label="Previous bill" disabled={index === 0} onClick={() => go(index - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+      <div className="wa-who">{who}<div className="ref">{line}</div></div>
+      <div className="ref">{index + 1} of {bills.length}</div>
+      <button type="button" className="xbtn" aria-label="Next bill" disabled={index >= bills.length - 1} onClick={() => go(index + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+    </div>
+  )
+
+  // A quotation: sent by hand only, its photos or the quotation as it prints.
+  if (theQuote && quote) {
+    const q = theQuote
+    const busyQ = q.status === 'requested'
+    return (
+      <div className="wa-review">
+        {head(<span>{q.name || '—'}</span>, <><Link className="link plain" to={`/bills/${q.billId}`}>{q.label}</Link> · Quotation · {q.amount == null ? '' : `₹${q.amount.toLocaleString('en-IN')} · `}{q.phone || 'No phone: asked when sending'}</>)}
+        <div className="wa-paper">
+          {quoteWhat === undefined ? <p className="wa-empty">Loading the quotation…</p>
+            : quoteWhat?.photos.length ? quoteWhat.photos.map((p, i) => (
+              <button type="button" key={p.url ?? i} className="wa-page" onClick={() => quote.see(q)} title="Open large">
+                <img src={p.url ?? ''} alt={`${q.label}, page ${i + 1}`} />
+              </button>
+            ))
+            : <button type="button" className="btn ghost" onClick={() => quote.see(q)}>See the quotation as it prints</button>}
+        </div>
+        <div className="wa-state">{quote.status(q)}</div>
+        <div className="wa-actions">
+          <button type="button" className="btn" disabled={busyQ || !linked} onClick={() => quote.send(q)}>
+            <Send size={15} aria-hidden="true" /> Send
+          </button>
+          <button type="button" className="btn ghost" disabled={busyQ} onClick={() => quote.mark(q)}>Mark sent</button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        {undo}
+      </div>
+    )
+  }
+  if (!bill) return null
 
   const unseen = busy || settling || what === undefined
   const photos = what?.photos.flatMap((p) => (p.url ? [{ ...p, url: p.url }] : [])) ?? []
@@ -103,17 +161,10 @@ export function BillReview<T extends ReviewBill>({ bills, linked, status, detail
   const named = photos.map((p, i) => ({ ...p, name: `${bill.label}${photos.length > 1 ? ` page ${i + 1}` : ''}` }))
   return (
     <div className="wa-review">
-      <div className="wa-head">
-        <button type="button" className="xbtn" aria-label="Previous bill" disabled={index === 0} onClick={() => go(index - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <div className="wa-who">
-          <Link className="link plain" to={`/ledger/customers/${bill.partyLedgerId}`}>{bill.name || '—'}</Link>
-          <div className="ref">
-            <Link className="link plain" to={`/bills/voucher/${bill.voucherId}`}>{bill.label}</Link> · {details(bill)}
-          </div>
-        </div>
-        <div className="ref">{index + 1} of {bills.length}</div>
-        <button type="button" className="xbtn" aria-label="Next bill" disabled={index >= bills.length - 1} onClick={() => go(index + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
-      </div>
+      {head(
+        <Link className="link plain" to={`/ledger/customers/${bill.partyLedgerId}`}>{bill.name || '—'}</Link>,
+        <><Link className="link plain" to={`/bills/voucher/${bill.voucherId}`}>{bill.label}</Link> · {details(bill)}</>,
+      )}
 
       <div className="wa-paper">
         {what === undefined ? <p className="wa-empty">Loading the bill…</p>

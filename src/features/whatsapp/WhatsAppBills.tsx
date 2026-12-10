@@ -358,7 +358,7 @@ function useQuotes({ linked, open, onError }: { linked: boolean; open: boolean; 
       )}
     </>
   )
-  return { loaded: quotes !== undefined, toSend, done, row, dialogs, see: setSeeing, send: setSending }
+  return { loaded: quotes !== undefined, toSend, done, row, dialogs, see: setSeeing, send: setSending, mark: setMarking, status }
 }
 
 type Link = { status: string; me: string | null; hours?: number[]; dailyMax?: number; restMin?: number } | null
@@ -499,6 +499,8 @@ export function WhatsAppBills() {
             <h2 className="sectiontitle">To send ({toDo.length + quotes.toSend.length})</h2>
             <BillReview
               bills={byDay(toDo).flatMap((list) => list.bills)}
+              quotes={quotes.toSend}
+              quote={{ status: quotes.status, send: quotes.send, mark: quotes.mark, see: quotes.see }}
               linked={linked}
               status={waitingStatus}
               details={(w) => `${rupees(w.amount)} · saved ${when(w.savedAt)} · ${w.needsRecipient ? numberNote(w.slipPhones) : w.phone || 'No phone'}`}
@@ -507,14 +509,6 @@ export function WhatsAppBills() {
               onUndo={(voucherId) => unmark({ voucherId })}
               onZoom={(w) => setSeeing({ voucherId: w.voucherId, label: w.label, name: w.name, amount: w.amount, needsRecipient: w.needsRecipient, slipPhones: w.slipPhones, canSend: w.sendable !== false && !w.requested && linked })}
             />
-            {quotes.toSend.length > 0 && (
-              <div className="table-wrap"><div className="scroller">
-                <table className="ledger">
-                  <thead><tr><th className="w-no">Vch</th><th>Party</th><th className="num">Amount</th><th>Dated</th><th>Waiting</th><th className="w-acts" /></tr></thead>
-                  <tbody>{quotes.toSend.map(quotes.row)}</tbody>
-                </table>
-              </div></div>
-            )}
           </>
         )}
 
