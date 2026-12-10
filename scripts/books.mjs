@@ -20,6 +20,7 @@
  *   npm run books -- date <voucherId> 2026-07-17 ["note"]
  *   npm run books -- amount <voucherId> 274436 ["note"]
  *   npm run books -- discount <party> 736 2026-07-31 "why"
+ *   npm run books -- price BILL-1019 "20in telescopic SS|5|Set|3800" "why" [--yes]   price a sale or pending return
  *   npm run books -- group <party> "Sundry Creditors" [--yes]   move an account to another group
  *   npm run books -- run <module:function> '{"json":"args"}'
  *   npm run books -- pin device|ledger <new pin>
@@ -225,6 +226,22 @@ try {
       console.log(`Discount ${inr(Number(amount))} on ${party.name}, ${when}: ${id}`)
       break
     }
+    case 'price': {
+      // A sale or a pending goods return given its lines from the slip.
+      const [bill, lines, ...why] = args
+      if (!bill || !lines || !why.length) throw new Error('price <BILL-n> "item|qty|unit|amount;…" "why" [--paid n] [--yes]')
+      const paidAt = why.indexOf('--paid')
+      const paid = paidAt >= 0 ? Number(why.splice(paidAt, 2)[1]) : 0
+      const items = lines.split(';').map((l) => {
+        const [description, qty, unit, amount] = l.split('|').map((s) => s.trim())
+        return { description, qty: Number(qty), unit, amount: Number(amount), ...(Number(amount) < 0 ? { isRoundup: true } : {}) }
+      })
+      const out = await callInternal('cliBooks:setSale', { bill, items, paid, why: why.join(' '), ...(yes ? { confirm: true } : {}) })
+      const p = out.plan
+      console.log(`${p.bill} ${p.party} ${p.date}: total ${inr(p.from.total ?? 0)} -> ${inr(p.to.total)}, paid ${inr(p.to.paid)}\n  ${p.lines.join('\n  ')}`)
+      console.log(out.saved ? 'Saved.' : 'Dry run. Add --yes to do it.')
+      break
+    }
     case 'group': {
       const [ref, ...name] = args
       const party = await oneParty(ref)
@@ -256,6 +273,7 @@ npm run books -- bin <voucherId>...        to the bin (restorable)
 npm run books -- date <voucherId> YYYY-MM-DD ["note"]
 npm run books -- amount <voucherId> <amount> ["note"]
 npm run books -- discount <party> <amount> YYYY-MM-DD "why"
+npm run books -- price <BILL-n> "item|qty|unit|amount;..." "why"   price a sale or pending return (dry run; --yes)
 npm run books -- group <party> "<group>"   move an account (dry run; --yes)
 npm run books -- run <module:function> '<json>'
 npm run books -- pin device|ledger <new pin>

@@ -319,7 +319,7 @@ export const setItems = internalMutation({
 })
 
 /**
- * A sale put right from its slip: its goods lines (a round-off as a line with
+ * A sale, or a pending goods return, put right from its slip: its goods lines (a round-off as a line with
  * `isRoundup`) and the money paid on the sale itself. The total is the lines'
  * sum, and any B/F on the bill is dropped, since the slip's money is posted as
  * one receipt of its own (owner, 9 Dec 2026, docs/post-all.md: a paid slip with
@@ -340,7 +340,13 @@ export const setSale = internalMutation({
     if (!why.trim()) throw new Error('Say why the sale changes.')
     const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
     if (!bill) throw new Error(`There is no bill ${number}.`)
-    if (bill.kind && bill.kind !== 'sale') throw new Error(`Bill ${number} is not a sale.`)
+    // A customer's goods return is priced the same way, once its slip gives the
+    // price (owner, 11 Dec 2026: Kapil Prasad's 5 telescopic sets, BILL-1019,
+    // were filed unpriced on 3/12 and priced 3,800 on a later slip). Nothing
+    // is paid on a return.
+    const isReturn = bill.kind === 'return'
+    if (bill.kind && bill.kind !== 'sale' && !isReturn) throw new Error(`Bill ${number} is not a sale or a goods return.`)
+    if (isReturn && paid) throw new Error('Nothing is paid on a goods return: give paid 0.')
     if (!items.length) throw new Error('Give at least one line.')
     for (const i of items) {
       if (!i.description.trim() || !(i.qty > 0) || !i.amount) throw new Error(`"${i.description}": each line needs a name, a quantity and an amount.`)
