@@ -82,6 +82,7 @@ for every slip before saying "new", and add what the owner confirms below.
 | Taranath Saw / Sahu, Kujju | Taranath Sahu Ji, Ramgarh |
 | Sahil Raza, Ghutwa (any phone) | Sahil Raza Ji, Ghutwa |
 | Vijay Verma Jee, Ranchi Road | M/s Vijay Kumar Verma Ji, Ramgarh (receipt 2,495 of 27/2/26 pays his 25/2 sale of 2,494; 10 Dec 2026) |
+| Sanjay Prasad Jee (Mukhiya jee), Chainpur, phone 9835747608 | M/s Sanjay Prasad Ji, Chainpur (7091641566); the slip's number is his second (owner, 10 Dec 2026) |
 | Jitendra Kumar Ji, LRDC Farsabasti | M/s Jitendra Munda Ji, LRDC (owner, 10 Dec 2026) |
 | Arun Agarwal Ji, Panchwati | Taken as Arun Agarwal Jee, RMG (return slip 48 of 8/2/26); not yet confirmed by the owner |
 | Sidhi Vinayak Hardware, Rmg | Mainly a supplier that sometimes buys from us: one ledger for both. Our Peacock slip with O/A, listed under credit sales on the register = a sale to them; their own bill or goods-in on the register = a purchase |
@@ -94,10 +95,16 @@ sale, signed date = final payment.
 - **Give a % sure with every proposal** (owner, 10 Dec 2026: "this is the most
   probable thing, so show % surety too next time"). Put the likeliest answer
   first with how sure it is, e.g. "Sale 2,010 on 16/2 (85% sure)", and why.
-- A slip with only an amount, a "?" and O/A, whose amount turns up as B/F on the
-  next slip that was paid, is a **sale on account** on its own date, not money
-  received (Amrish Singh, Ukrid: "2010 ?" of 16/2/26, paid in the 18/2 receipt
-  of 3,480 = 1,470 + 2,010).
+- **RULE: a slip with only a name, a date, one amount and O/A is always a SALE**
+  on account on its own date (owner, 10 Dec 2026: "these type of bills are
+  always same ... SALE"). No goods are written, there is no "Received", and a "?"
+  after the amount changes nothing. Post it as a sale, don't ask. Its amount
+  usually turns up as B/F on the next slip that was paid. Examples: Sanjay
+  Prasad (Mukhiya jee) slip 97, 47,965 of 2/2/26 (BILL-1335); Amrish Singh,
+  Ukrid, "2010 ?" of 16/2/26 (BILL-1331); Arun Agarwal, RMG, 2,658 of 8/12/25
+  (BILL-1332). If "Received" is written, it is a receipt instead (Vijay
+  Verma, "Received 2495").
+- A cheque is posted as bank money (`--mode upi`), with "cheque" in the note.
 - "Paisa wapas" (money back) on a summary slip is paid on the day of the goods
   return it comes from, not on a later return with no amount (Binod Gupta,
   Chutupalu: 2,612 paid back in cash on 20/5/26, the day of G/R 7,993).
