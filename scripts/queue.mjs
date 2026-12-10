@@ -34,7 +34,9 @@
  * --amount is the goods before --off (discount) and --round (round-up); on a
  * receipt or payment it is the money, and --off is added to what is cleared.
  * Also: --ref, --phone, --note, --new (open a new account), --similar (post
- * although a like entry exists), --keep (leave the photos in the queue).
+ * although a like entry exists), --for BILL-n (these photos are a newer shot of
+ * that bill: it takes them in place of its own, so WhatsApp sends it complete),
+ * --keep (leave the photos in the queue).
  * A sale with no prices yet: --pending --lines "item|qty|unit;item|qty|unit"
  * (--amount is then the fare). It waits as a bill with no amount.
  */
@@ -93,7 +95,7 @@ function parse(argv) {
     if (!argv[i].startsWith('--')) { words.push(argv[i]); continue }
     const key = argv[i].slice(2)
     if (['yes', 'new', 'similar', 'keep', 'pending'].includes(key)) { opt[key] = true; continue }
-    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to', 'q', 'why', 'choices', 'bucket'].includes(key)) throw new Error(`Unknown option --${key}`)
+    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to', 'q', 'why', 'choices', 'bucket', 'for'].includes(key)) throw new Error(`Unknown option --${key}`)
     if (argv[i + 1] === undefined) throw new Error(`--${key} needs a value`)
     opt[key] = argv[++i]
   }
@@ -290,6 +292,13 @@ async function post(kind, numbers, opt) {
   }
   console.log(`${opt.yes ? 'Posting' : 'Would post'}: ${kind} ${opt.date}  ${account ? account.name : `NEW ACCOUNT ${party}`}  ${inr(total)}` +
     `${off ? ` (discount ${inr(off)})` : ''}${up ? ` (round-up ${inr(up)})` : ''}${paid ? `, paid ${inr(paid)} ${opt.mode}` : ''}${isMoney ? `, money ${inr(gross)} ${opt.mode}` : ''}, photos ${photos.map((p) => p.queueNo).join('+')}`)
+  // A later shot of a bill already in the books (a payment slip with the same
+  // pages, now complete): that bill takes these photos in place of its own, so
+  // WhatsApp sends the finished bill (owner, 11 Dec 2026).
+  const forBill = opt.for ? snap.bills.find((b) => String(b.number) === String(opt.for).replace(/^BILL-/, '')) : null
+  if (opt.for && !forBill) throw new Error(`There is no bill ${opt.for}.`)
+  if (forBill && fold(forBill.customerName) !== fold(bill.customerName)) throw new Error(`${opt.for} is ${forBill.customerName}, not ${bill.customerName}.`)
+  if (forBill) console.log(`  and BILL-${forBill.number} (${billLine(forBill)}) takes these ${photos.length} photos in place of its ${forBill.attachments?.length ?? 0}`)
   if (!opt.yes) return console.log('Dry run. Add --yes to do it.')
 
   let saved
@@ -307,6 +316,10 @@ async function post(kind, numbers, opt) {
   }
   if (!opt.keep) await call('voucherInbox:claimAll', { ids: photos.map((p) => p._id) })
   console.log(`Saved ${billLine(saved)}, ${saved.attachments?.length ?? 0} photos. ${opt.keep ? 'Photos kept in the queue.' : 'Photos off the queue.'}`)
+  if (forBill) {
+    await callInternal('cliBooks:takePhotos', { bill: String(forBill.number), from: String(saved.number), replace: true, confirm: true })
+    console.log(`BILL-${forBill.number} now has the newer photos.`)
+  }
 }
 
 /** A sale whose prices are not written yet: filed as pending, no balance moves. */

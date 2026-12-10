@@ -252,3 +252,9 @@ have yet, posted as a receipt.
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
+
+- **RULE: a newer shot of a posted bill, with a payment added, goes on with `--for`**
+  (owner, 11 Dec 2026). Post the payment as its own receipt and add `--for BILL-n` (the
+  bill the slip is): that bill takes the newer pages in place of its old ones, so the
+  customer is sent the finished bill on WhatsApp, not the one from before it was paid.
+  Details: `docs/voucher-queue.md`.

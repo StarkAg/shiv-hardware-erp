@@ -212,3 +212,10 @@ to the check. When the owner says to force it, run the two steps:
 - **Pricing a pending goods return**: `npm run books -- price BILL-n "item|qty|unit|amount"
   "why" --yes` (live since 11/12/26). Kapil Prasad's BILL-1019 priced 3,800; he owes 10,530,
   as the slip says.
+- **A payment slip that is a newer shot of a bill already posted** (same pages, now with
+  the last payment written in) is posted with `--for BILL-n`: the receipt is saved, and
+  BILL-n takes these photos in place of its own, so its WhatsApp card and message show
+  the finished bill (owner 11/12/26: "I want to send the latest bill with the receipt").
+  Example: Santosh Soni's receipt BILL-1366 (4,200 on 10/12); his sale SAL-0874 / BILL-1316
+  now carries those pages (`npm run books -- take-photos BILL-1316 BILL-1366 --replace --yes`
+  does the same for one already posted).

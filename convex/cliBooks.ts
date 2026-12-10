@@ -334,6 +334,7 @@ export const takePhotos = internalMutation({
     const from = find(fromNo)
     if (!bill) throw new Error(`There is no bill ${number}.`)
     if (!from) throw new Error(`There is no bill ${fromNo}.`)
+    if (bill.ledgerId && from.ledgerId && bill.ledgerId !== from.ledgerId) throw new Error(`BILL-${bill.number} and BILL-${from.number} are not on the same account.`)
     const newer = (from.attachments ?? []).map((a: any) => ({ ...a, kind: 'bill' }))
     if (!newer.length) throw new Error(`Bill ${fromNo} has no photo.`)
     const kept = replace ? [] : (bill.attachments ?? [])
