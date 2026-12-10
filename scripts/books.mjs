@@ -20,6 +20,7 @@
  *   npm run books -- date <voucherId> 2026-07-17 ["note"]
  *   npm run books -- amount <voucherId> 274436 ["note"]
  *   npm run books -- discount <party> 736 2026-07-31 "why"
+ *   npm run books -- take-photos BILL-1316 BILL-1366 --replace [--yes]   a bill takes the newer slip photos of another
  *   npm run books -- price BILL-1019 "20in telescopic SS|5|Set|3800" "why" [--yes]   price a sale or pending return
  *   npm run books -- group <party> "Sundry Creditors" [--yes]   move an account to another group
  *   npm run books -- run <module:function> '{"json":"args"}'
@@ -224,6 +225,16 @@ try {
       if (!account) throw new Error('No "Discount Allowed" account in the books.')
       const id = await call('vouchers:createGoodsReturn', { date: dateArg(when), partyLedgerId: party._id, returnLedgerId: account._id, amount: Number(amount), typeName: 'Discount', narration: note.join(' ') || undefined })
       console.log(`Discount ${inr(Number(amount))} on ${party.name}, ${when}: ${id}`)
+      break
+    }
+    case 'take-photos': {
+      // The newer photos of a slip onto another bill: --replace puts them in place of its own.
+      const [bill, from] = args
+      if (!bill || !from) throw new Error('take-photos <BILL-n> <from BILL-m> [--replace] [--yes]')
+      const out = await callInternal('cliBooks:takePhotos', { bill, from, ...(process.argv.includes('--replace') ? { replace: true } : {}), ...(yes ? { confirm: true } : {}) })
+      const p = out.plan
+      console.log(`${p.bill} ${p.party}: photos ${p.photos.before} -> ${p.photos.after}, from ${p.from}${p.replace ? ' (in place of its own)' : ''}`)
+      console.log(out.saved ? 'Saved.' : 'Dry run. Add --yes to do it.')
       break
     }
     case 'price': {

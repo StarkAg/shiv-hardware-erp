@@ -319,6 +319,37 @@ export const setItems = internalMutation({
 })
 
 /**
+ * A bill given the newer photos of its slip from another bill: a later payment
+ * slip carries the same pages, now complete. With replace, they take the place
+ * of the bill's own pages, so WhatsApp sends the finished bill and not the
+ * one before it was paid off (owner, 11 Dec 2026: Santosh Soni's SAL-0874 took
+ * the pages of his receipt BILL-1366). The other bill keeps its photos.
+ */
+export const takePhotos = internalMutation({
+  args: { bill: v.string(), from: v.string(), replace: v.optional(v.boolean()), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, from: fromNo, replace, confirm }) => {
+    const bills = await readBills(ctx)
+    const find = (n: string) => bills.find((b: any) => String(b?.number) === n.replace(/^BILL-/, ''))
+    const bill = find(number)
+    const from = find(fromNo)
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    if (!from) throw new Error(`There is no bill ${fromNo}.`)
+    const newer = (from.attachments ?? []).map((a: any) => ({ ...a, kind: 'bill' }))
+    if (!newer.length) throw new Error(`Bill ${fromNo} has no photo.`)
+    const kept = replace ? [] : (bill.attachments ?? [])
+    const have = new Set(kept.map((a: any) => a.storageId))
+    const attachments = [...kept, ...newer.filter((a: any) => !have.has(a.storageId))]
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName, from: `BILL-${from.number}`,
+      photos: { before: (bill.attachments ?? []).length, after: attachments.length }, replace: !!replace,
+    }
+    if (!confirm) return { dryRun: true, plan }
+    const res = await postBillWith(ctx, { bill: { ...bill, attachments }, attachments, keepAsBill: true })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
  * A sale, or a pending goods return, put right from its slip: its goods lines (a round-off as a line with
  * `isRoundup`) and the money paid on the sale itself. The total is the lines'
  * sum, and any B/F on the bill is dropped, since the slip's money is posted as
