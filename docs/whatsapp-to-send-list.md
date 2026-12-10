@@ -26,3 +26,9 @@
 - A send for later: `billWhatsApp:requestNow` with `notBefore` (ms). The Railway service
   sends it at that time by itself, in the sending hours, with no shop computer on. To
   take one back, `billWhatsApp:sendAgain` with its voucherId.
+- **Old papers do not go on WhatsApp** (owner, 10 Dec 2026: "for WhatsApp queue I want
+  only the recent papers to send, like only the customer bills"). Old slips filed from
+  the voucher queue are typed today, so they land in To send. On 10 Dec 2026 the 106
+  sales dated before 1 Dec 2026 were taken off with `billWhatsApp:markSent` reason
+  `O/A` (not counted as sent; each can be put back with Send again); the 15 dated
+  5 to 9 Dec stayed. After posting old slips, take them off the same way.

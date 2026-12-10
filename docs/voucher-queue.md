@@ -153,3 +153,12 @@ sale, signed date = final payment.
   register, but the paid copy took 40 off and he paid 29,300. The books follow
   the final paid figure; the register shows the bill as first written.
 - Deleting a ledger needs the owner's ledger PIN: leave it for the owner.
+
+## A goods return to a supplier
+
+A return goes whichever way its account's group says (`billLedger`): under Sundry
+Debtors it is a customer's return and adds to what the shop owes. Sidhi Vinayak
+Hardware, RMG sat under Sundry Debtors, so its 21,395 return of 6/12/26 first went
+the wrong way (binned, 10 Dec 2026). Move a supplier to Sundry Creditors (panel,
+Edit account) before posting its return. Its book (photos 1513-1518) is posted as
+BILL-1338 to 1361, with the old dues 3,46,466 as its opening balance (owed to them).
