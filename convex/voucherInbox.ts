@@ -89,9 +89,41 @@ export const ask = internalMutation({
       answer: undefined, answeredAt: undefined, at: Date.now(),
     }
     const old = await askRow(ctx, groupId)
-    if (old) await ctx.db.replace(old._id, fields)
+    if (old) await ctx.db.replace(old._id, { ...fields, bucket: old.bucket })
     else await ctx.db.insert('queueAsks', fields)
     return groupId
+  },
+})
+
+/**
+ * Sets a bill aside in a Doubt bucket (`npm run queue -- doubt <photo nos>
+ * --bucket "…"`): parked, not posted, shown on the Review screen's Doubt tab.
+ * A bill with no question yet gets the note as its question.
+ */
+export const doubt = internalMutation({
+  args: { groupId: v.string(), bucket: v.string(), note: v.optional(v.string()) },
+  handler: async (ctx, { groupId, bucket, note }) => {
+    if (!(await groupRows(ctx, groupId)).length) throw new Error('That bill is not in the voucher queue.')
+    const name = bucket.trim()
+    if (!name) throw new Error('A bucket name is needed.')
+    const old = await askRow(ctx, groupId)
+    if (old) {
+      await ctx.db.patch(old._id, { bucket: name, ...(note?.trim() ? { note: note.trim() } : {}) })
+    } else {
+      await ctx.db.insert('queueAsks', {
+        groupId, question: note?.trim() || `Set aside in doubt: ${name}`, choices: [],
+        note: note?.trim() || undefined, bucket: name, at: Date.now(),
+      })
+    }
+  },
+})
+
+/** Takes a bill out of its Doubt bucket, back among the questions to answer. */
+export const undoubt = internalMutation({
+  args: { groupId: v.string() },
+  handler: async (ctx, { groupId }) => {
+    const old = await askRow(ctx, groupId)
+    if (old?.bucket) await ctx.db.patch(old._id, { bucket: undefined })
   },
 })
 
@@ -116,7 +148,7 @@ export const asks = query({
       out.push({
         groupId: a.groupId, question: a.question, why: a.why ?? '', choices: a.choices,
         party: a.party ?? '', amount: a.amount ?? '', note: a.note ?? '',
-        answer: a.answer ?? '', answeredAt: a.answeredAt ?? null, shotAt: rows[0].at,
+        answer: a.answer ?? '', answeredAt: a.answeredAt ?? null, bucket: a.bucket ?? '', shotAt: rows[0].at,
         photos: photos.filter((p) => p.url),
       })
     }
@@ -429,7 +461,7 @@ export const queueReview = internalQuery({
       const a = asked.get(row.groupId)
       const g = groups.get(row.groupId) ?? {
         groupId: row.groupId, queueNo: row.queueNo, shotAt: row.at, photos: [] as string[], read: readOf(reads.get(row.groupId)) as unknown,
-        ...(a ? { ask: { question: a.question, answer: a.answer ?? null, answeredAt: a.answeredAt ?? null } } : {}),
+        ...(a ? { ask: { question: a.question, answer: a.answer ?? null, answeredAt: a.answeredAt ?? null, bucket: a.bucket ?? null } } : {}),
       }
       const url = await ctx.storage.getUrl(row.storageId)
       if (url) g.photos.push(url)

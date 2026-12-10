@@ -231,7 +231,8 @@ export default function App() {
   // Claude's questions about bills it could not post (Review.jsx).
   const asks = useQuery(anyApi.voucherInbox.asks, {})
   const [reviewing, setReviewing] = useState(false)
-  const unanswered = (asks ?? []).filter((a) => !a.answer).length
+  // A bill set aside in a Doubt bucket is parked: not counted as waiting.
+  const unanswered = (asks ?? []).filter((a) => !a.answer && !a.bucket).length
   const video = useRef(null)
   const fileInput = useRef(null)
   const group = useRef(newGroup())

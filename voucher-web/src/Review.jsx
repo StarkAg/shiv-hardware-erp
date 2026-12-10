@@ -115,8 +115,14 @@ export default function Review({ asks, onClose }) {
     return () => clearTimeout(t)
   }, [toast])
   const say = (text, bad) => setToast({ text, bad, at: Date.now() })
-  const list = asks ?? []
-  const left = list.filter((a) => !a.answer).length
+  const all = asks ?? []
+  // Doubt: bills set aside on purpose, each in a named bucket (owner, 10 Dec 2026).
+  const doubts = all.filter((a) => a.bucket)
+  const [tab, setTab] = useState('ask')
+  const onDoubt = tab === 'doubt' && doubts.length > 0
+  const list = onDoubt ? doubts : all.filter((a) => !a.bucket)
+  const left = all.filter((a) => !a.answer && !a.bucket).length
+  const buckets = [...new Set(doubts.map((a) => a.bucket))]
 
   const copyAll = async () => {
     const lines = list.filter((a) => a.answer).map((a) => `${nosOf(a)}: ${a.answer}`)
@@ -132,11 +138,24 @@ export default function Review({ asks, onClose }) {
         <div className="rv-title"><h1>Review</h1><small>Bills Claude could not post</small></div>
         <div className="rv-count">{left}<small>{left ? 'to answer' : list.length ? 'all answered' : 'nothing'}</small></div>
       </header>
+      {doubts.length > 0 && (
+        <nav className="rv-tabs">
+          <button type="button" className={`rv-tab${onDoubt ? '' : ' on'}`} onClick={() => setTab('ask')}>To answer <b>{left}</b></button>
+          <button type="button" className={`rv-tab${onDoubt ? ' on' : ''}`} onClick={() => setTab('doubt')}>Doubt <b>{doubts.length}</b></button>
+        </nav>
+      )}
       {asks === undefined
         ? <p className="rv-empty">Loading</p>
         : list.length === 0
           ? <p className="rv-empty">Nothing to answer. Every bill Claude asked about is settled.</p>
-          : <ol className="rv-list">{list.map((a, i) => <Slip key={a.groupId} ask={a} index={i} onToast={say} onPhoto={setPhoto} />)}</ol>}
+          : onDoubt
+            ? buckets.map((b) => (
+              <section key={b} className="rv-bucket">
+                <h2 className="rv-bucket-name">{b} <small>{doubts.filter((a) => a.bucket === b).length} bills</small></h2>
+                <ol className="rv-list">{doubts.filter((a) => a.bucket === b).map((a, i) => <Slip key={a.groupId} ask={a} index={i} onToast={say} onPhoto={setPhoto} />)}</ol>
+              </section>
+            ))
+            : <ol className="rv-list">{list.map((a, i) => <Slip key={a.groupId} ask={a} index={i} onToast={say} onPhoto={setPhoto} />)}</ol>}
       {list.length > 0 && (
         <div className="dock"><button type="button" className="key must" onClick={copyAll}><Svg d={COPY} size={26} /> Copy all answers</button></div>
       )}

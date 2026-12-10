@@ -24,6 +24,9 @@
  *                                                a question on the Scan app's Review screen
  *   npm run queue -- asks                        open questions and the owner's answers
  *   npm run queue -- unask 1244                  take a question back
+ *   npm run queue -- doubt 1388 1391 --bucket "Sanjay 19,875 B/F" --note "…"
+ *                                                set aside in a Doubt bucket on the Review screen
+ *   npm run queue -- undoubt 1388                out of doubt, back among the questions
  *
  * Kinds: sale, purchase, receipt, payment, advance, return, quotation.
  * --amount is the goods before --off (discount) and --round (round-up); on a
@@ -400,14 +403,30 @@ async function unask(numbers) {
   console.log(`Question taken off ${numbers.join('+')}.`)
 }
 
+/** Sets bills aside in a Doubt bucket on the Review screen: parked, not posted. */
+async function doubt(numbers, opt) {
+  if (!opt.bucket) throw new Error('--bucket "name" is needed.')
+  const queue = await call('voucherInbox:list')
+  const groups = [...new Set(pick(queue, numbers).map((p) => p.groupId))]
+  for (const groupId of groups) await callInternal('voucherInbox:doubt', { groupId, bucket: String(opt.bucket), note: opt.note })
+  console.log(`${numbers.join(' ')} set aside in doubt: ${opt.bucket} (${groups.length} bills)`)
+}
+
+async function undoubt(numbers) {
+  const groups = [...new Set(pick(await call('voucherInbox:list'), numbers).map((p) => p.groupId))]
+  for (const groupId of groups) await callInternal('voucherInbox:undoubt', { groupId })
+  console.log(`${numbers.join(' ')} back among the questions.`)
+}
+
 /** Every open question and the owner's answer, if given. */
 async function asks() {
   const rows = await call('voucherInbox:asks')
   for (const a of rows) {
     const nos = a.photos.map((p) => p.queueNo).join('+')
-    console.log(`${nos.padEnd(12)} ${a.answer ? `ANSWERED ${taken(a.answeredAt)}: ${a.answer}` : 'waiting'}\n${''.padEnd(13)}Q: ${a.question}`)
+    const state = a.answer ? `ANSWERED ${taken(a.answeredAt)}: ${a.answer}` : a.bucket ? `doubt: ${a.bucket}` : 'waiting'
+    console.log(`${nos.padEnd(12)} ${state}\n${''.padEnd(13)}Q: ${a.question}`)
   }
-  console.log(`${rows.length} questions, ${rows.filter((a) => a.answer).length} answered`)
+  console.log(`${rows.length} questions, ${rows.filter((a) => a.answer).length} answered, ${rows.filter((a) => a.bucket).length} in doubt`)
 }
 
 try {
@@ -425,6 +444,8 @@ try {
     case 'ask': await ask(rest, opt); break
     case 'unask': await unask(rest); break
     case 'asks': await asks(); break
+    case 'doubt': await doubt(rest, opt); break
+    case 'undoubt': await undoubt(rest); break
     default: console.log('npm run queue -- list | show <photos> | find <words> | amount <n> | post <kind> <photos> --party --date --amount [...] | attach <photos> --to <bills> | discard <photos>\nChanges are a dry run until --yes. The options are at the top of scripts/queue.mjs.')
   }
 } catch (err) {

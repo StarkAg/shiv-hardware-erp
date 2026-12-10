@@ -859,6 +859,13 @@ export default defineSchema({
     note: v.optional(v.string()),
     answer: v.optional(v.string()),
     answeredAt: v.optional(v.number()),
+    /**
+     * Set aside in the Doubt bucket of that name (owner, 10 Dec 2026: "place
+     * these bills in the doubt center, make a new bucket"). Parked: not posted,
+     * not counted as waiting for an answer, shown on the Review screen's Doubt
+     * tab grouped by bucket.
+     */
+    bucket: v.optional(v.string()),
     at: v.number(),
   }).index("by_group", ["groupId"]),
 

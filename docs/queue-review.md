@@ -30,3 +30,18 @@ carries `ask: { question, answer, answeredAt }` on each bill too. Code:
 Every held bill gets its question here as it is held, and the reply to the
 owner still starts with the review link (`docs/post-all.md`), now
 https://shivhardware-voucher.vercel.app (Review key).
+
+## Doubt buckets
+
+Built 10 Dec 2026 (owner: "place these bills in the doubt center, make a new
+bucket"). A bill that cannot be settled yet, and should not stay among the
+questions waiting for an answer, is set aside in a named **Doubt bucket**:
+
+    npm run queue -- doubt 1388 1389 1391 --bucket "Sanjay Prasad: 19,875 B/F chain" --note "…"
+    npm run queue -- undoubt 1388      back among the questions
+
+On the Review screen it shows on the **Doubt** tab (yellow, beside "To
+answer"), grouped by bucket name, each bill with its photos and its question.
+It is not counted on the Review key and is never posted from there. The owner
+can still answer it; `npm run queue -- asks` marks it `doubt: <bucket>`.
+Code: `queueAsks.bucket`, `voucherInbox:doubt` / `undoubt`, `voucher-web/src/Review.jsx`.
