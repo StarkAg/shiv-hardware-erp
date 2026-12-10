@@ -22,6 +22,9 @@ crons.interval(
   {},
 )
 
+// Queue photos discarded more than 30 days ago leave the trash for good.
+crons.daily('empty the queue trash', { hourUTC: 21, minuteUTC: 20 }, internal.voucherInbox.purgeTrash, {})
+
 // Wrong-PIN marks older than the lockout window are no use to anyone.
 crons.daily('clear old wrong PINs', { hourUTC: 21, minuteUTC: 0 }, internal.devices.sweepAttempts, {})
 

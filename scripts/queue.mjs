@@ -19,7 +19,9 @@
  *   npm run queue -- post sale 592 593 --party "Name, Place" --date 2026-11-18 --amount 57069 --round 1 --paid 30000 --mode cash
  *   npm run queue -- post receipt 593 --party "Name, Place" --date 2026-11-19 --amount 26500 --off 570 --mode upi
  *   npm run queue -- attach 575 --to 24,90,178   photo onto posted bills
- *   npm run queue -- discard 584 586             gone for good
+ *   npm run queue -- discard 584 586 [--note why]   to the trash for 30 days
+ *   npm run queue -- trash                       what was discarded, last 30 days
+ *   npm run queue -- restore 584                 back on the queue from the trash
  *   npm run queue -- ask 1244 --q "1,320 or 1,380?" --why "written over" --choices "1,320|1,380" --party "Name" --amount "1,320"
  *                                                a question on the Scan app's Review screen
  *   npm run queue -- asks                        open questions and the owner's answers
@@ -371,13 +373,31 @@ async function attach(numbers, opt) {
 
 async function discard(numbers, opt) {
   const photos = pick(await call('voucherInbox:list'), numbers)
-  console.log(`${opt.yes ? 'Deleting' : 'Would delete for good'}: ${photos.map((p) => p.queueNo).join(', ')}`)
-  if (!opt.yes) return console.log('Dry run. Add --yes to do it. There is no bin for these.')
-  for (const p of photos) await call('voucherInbox:discard', { id: p._id })
+  console.log(`${opt.yes ? 'To the trash' : 'Would put in the trash (30 days)'}: ${photos.map((p) => p.queueNo).join(', ')}`)
+  if (!opt.yes) return console.log('Dry run. Add --yes to do it. "queue restore <n>" puts one back within 30 days.')
+  for (const p of photos) await call('voucherInbox:discard', { id: p._id, ...(opt.note ? { why: opt.note } : {}) })
   const left = await call('voucherInbox:list')
   const still = photos.filter((p) => left.some((q) => q._id === p._id))
   if (still.length) throw new Error(`Still there: ${still.map((p) => p.queueNo).join(', ')}`)
-  console.log(`Deleted ${photos.length}. ${left.length} photos waiting.`)
+  console.log(`In the trash: ${photos.length}. ${left.length} photos waiting.`)
+}
+
+/** The queue's trash: photos discarded in the last 30 days. */
+async function trash() {
+  const rows = await call('voucherInbox:trash')
+  for (const r of rows) console.log(`${String(r.queueNo ?? '-').padEnd(6)} discarded ${taken(r.discardedAt)}${r.why ? '  ' + r.why : ''}`)
+  console.log(`${rows.length} in the trash. Gone for good 30 days after discarding.`)
+}
+
+/** Discarded photos back on the queue, by their queue numbers. */
+async function restore(numbers) {
+  const rows = await call('voucherInbox:trash')
+  const want = numbers.map(Number)
+  const found = rows.filter((r) => want.includes(r.queueNo))
+  const missing = want.filter((n) => !found.some((r) => r.queueNo === n))
+  if (missing.length) throw new Error(`Not in the trash: ${missing.join(', ')}`)
+  for (const r of found) await call('voucherInbox:restore', { id: r._id })
+  console.log(`Back on the queue: ${found.map((r) => r.queueNo).join(', ')}`)
 }
 
 /** The bill these photos belong to: all of them one bill, or nothing happens. */
@@ -441,6 +461,8 @@ try {
     case 'post': await post(rest[0], rest.slice(1), opt); break
     case 'attach': await attach(rest, opt); break
     case 'discard': await discard(rest, opt); break
+    case 'trash': await trash(); break
+    case 'restore': await restore(rest); break
     case 'ask': await ask(rest, opt); break
     case 'unask': await unask(rest); break
     case 'asks': await asks(); break

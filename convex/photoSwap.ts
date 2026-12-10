@@ -18,7 +18,7 @@ import type { Id, TableNames } from './_generated/dataModel'
 /** Every table that holds a photo, found by scanning the data, not the schema. */
 const TABLES = [
   'vouchers', 'bills', 'billFlows', 'trash', 'workshopJobs',
-  'billsTrash', 'voucherInbox', 'guaranteeClaims',
+  'billsTrash', 'voucherInbox', 'voucherInboxTrash', 'guaranteeClaims',
 ] as const satisfies readonly TableNames[]
 
 const pair = v.object({ from: v.id('_storage'), to: v.id('_storage') })

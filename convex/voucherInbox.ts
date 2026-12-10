@@ -258,14 +258,65 @@ export const split = mutation({
   },
 })
 
+/** A queue photo off the queue and into its trash, file and all, for 30 days. */
+async function toTrash(ctx: MutationCtx, row: { _id: any; storageId: any; at: number; groupId: string; queueNo?: number }, why?: string) {
+  await ctx.db.insert('voucherInboxTrash', {
+    storageId: row.storageId, at: row.at, groupId: row.groupId,
+    ...(row.queueNo == null ? {} : { queueNo: row.queueNo }),
+    discardedAt: Date.now(), ...(why?.trim() ? { why: why.trim() } : {}),
+  })
+  await ctx.db.delete(row._id)
+}
+
+const TRASH_DAYS = 30
+
 export const discard = mutation({
-  args: { id: v.id('voucherInbox') },
-  handler: async (ctx, { id }) => {
+  args: { id: v.id('voucherInbox'), why: v.optional(v.string()) },
+  handler: async (ctx, { id, why }) => {
     const row = await ctx.db.get(id)
     if (!row) return
-    await ctx.db.delete(id)
-    await deleteUnreferencedFiles(ctx, [row.storageId])
+    await toTrash(ctx, row, why)
     await dropReadIfEmpty(ctx, row.groupId)
+  },
+})
+
+/** The queue's trash, newest first: what was discarded in the last 30 days. */
+export const trash = query({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query('voucherInboxTrash').withIndex('by_discarded').order('desc').collect()
+    return Promise.all(rows.map(async (row) => ({
+      _id: row._id, groupId: row.groupId, queueNo: row.queueNo, at: row.at,
+      discardedAt: row.discardedAt, why: row.why ?? '',
+      url: await ctx.storage.getUrl(row.storageId),
+    })))
+  },
+})
+
+/** A discarded photo back on the queue, with its number and its bill. */
+export const restore = mutation({
+  args: { id: v.id('voucherInboxTrash') },
+  handler: async (ctx, { id }) => {
+    const row = await ctx.db.get(id)
+    if (!row) throw new Error('That photo is no longer in the trash.')
+    const back = await ctx.db.insert('voucherInbox', {
+      storageId: row.storageId, at: row.at, groupId: row.groupId,
+      ...(row.queueNo == null ? {} : { queueNo: row.queueNo }),
+    })
+    await ctx.db.delete(id)
+    return back
+  },
+})
+
+/** Every night: trash older than 30 days is gone for good, files included. */
+export const purgeTrash = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const before = Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000
+    const old = await ctx.db.query('voucherInboxTrash').withIndex('by_discarded', (q) => q.lt('discardedAt', before)).collect()
+    for (const row of old) await ctx.db.delete(row._id)
+    await deleteUnreferencedFiles(ctx, old.map((r) => r.storageId))
+    return { purged: old.length }
   },
 })
 
@@ -616,8 +667,7 @@ export const discardQueued = internalMutation({
     if (!rows.length) throw new Error('That bill is not in the voucher queue.')
     if (!why.trim()) throw new Error('Say why it is a duplicate.')
     if (!confirm) return { dryRun: true, pages: rows.length, why }
-    for (const row of rows) await ctx.db.delete(row._id)
-    await deleteUnreferencedFiles(ctx, rows.map((r) => r.storageId))
+    for (const row of rows) await toTrash(ctx, row, why)
     await dropReadIfEmpty(ctx, groupId)
     return { discarded: rows.length, why }
   },

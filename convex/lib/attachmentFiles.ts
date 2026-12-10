@@ -24,10 +24,11 @@ export async function describeAttachments(ctx: QueryCtx, docs: StoredAttachment[
 /** Call after detaching/deleting the owner. Other bills may still use the file. */
 export async function deleteUnreferencedFiles(ctx: MutationCtx, ids: Id<'_storage'>[]) {
   if (!ids.length) return
-  const [vouchers, trash, bills, deletedBills, papers, inbox, voucherInbox] = await Promise.all([
+  const [vouchers, trash, bills, deletedBills, papers, inbox, voucherInbox, voucherInboxTrash] = await Promise.all([
     ctx.db.query('vouchers').collect(), ctx.db.query('trash').collect(), readBills(ctx),
     ctx.db.query('billsTrash').collect(), ctx.db.query('papers').collect(),
     ctx.db.query('inbox').collect(), ctx.db.query('voucherInbox').collect(),
+    ctx.db.query('voucherInboxTrash').collect(),
   ])
   const used = new Set([
     ...vouchers.flatMap(row => attachmentIds(row.attachments)),
@@ -37,6 +38,7 @@ export async function deleteUnreferencedFiles(ctx: MutationCtx, ids: Id<'_storag
     ...papers.flatMap(row => attachmentIds(row.documents)),
     ...inbox.map(row => row.storageId),
     ...voucherInbox.map(row => row.storageId),
+    ...voucherInboxTrash.map(row => row.storageId),
   ])
   for (const id of new Set(ids)) {
     if (!used.has(id)) await ctx.storage.delete(id).catch(() => {})

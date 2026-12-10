@@ -826,6 +826,20 @@ export default defineSchema({
   }).index("by_at", ["at"]).index("by_group", ["groupId"]),
 
   /**
+   * Queue photos thrown away (Discard on the Scan app, `queue discard`): kept
+   * here, with their files, for 30 days, and can be put back on the queue
+   * (owner, 11 Dec 2026: "queue photos also go to trash").
+   */
+  voucherInboxTrash: defineTable({
+    storageId: v.id("_storage"),
+    at: v.number(),
+    groupId: v.string(),
+    queueNo: v.optional(v.number()),
+    discardedAt: v.number(),
+    why: v.optional(v.string()),
+  }).index("by_discarded", ["discardedAt"]),
+
+  /**
    * What the AI read off a bill waiting in the voucher queue: the kind, the
    * party, the date, the bill number, the amount and what was paid. No item
    * lines; the shop enters each bill as one amount. One row per bill (a
