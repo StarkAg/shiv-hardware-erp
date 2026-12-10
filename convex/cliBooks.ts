@@ -346,6 +346,17 @@ export const takePhotos = internalMutation({
     }
     if (!confirm) return { dryRun: true, plan }
     const res = await postBillWith(ctx, { bill: { ...bill, attachments }, attachments, keepAsBill: true })
+    // Posting only ever adds photos to a voucher; in place of its own, the old
+    // pages come off it too, or WhatsApp sends old and new together. Their
+    // files are left in storage, not deleted.
+    if (replace && res.voucherId) {
+      const voucher = await ctx.db.get(res.voucherId as Id<'vouchers'>)
+      if (voucher) {
+        const keep = new Set(attachments.map((a: any) => String(a.storageId)))
+        const idOf = (a: any) => String(typeof a === 'string' ? a : a.storageId)
+        await ctx.db.patch(voucher._id, { attachments: (voucher.attachments ?? []).filter((a: any) => keep.has(idOf(a))), updatedAt: Date.now() })
+      }
+    }
     return { saved: true, plan, voucherId: res.voucherId }
   },
 })
