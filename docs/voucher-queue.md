@@ -171,3 +171,20 @@ them, as in their book.
 `npm run deploy:convex -- --force` does not force: the flag goes to `convex deploy`, not
 to the check. When the owner says to force it, run the two steps:
 `node scripts/autosave.mjs check --force && npx convex deploy --yes --typecheck enable`.
+
+## Learnt 11 Dec 2026
+
+- **A no-name slip whose phone is on two accounts** goes to the one that bought the
+  same item variant (owner: "who bought same mica variant"). Slip 1536, mica 8318 ML,
+  phone 8789806293 on Ravinder Singh and Soni Singh: Soni Singh (BILL-1384).
+- **An exchange slip** (an item sold, another written below it and taken off) is one
+  sale of the difference: 1544, 19mm PF 1,624 less 6mm PF 1,008 = 616 (BILL-1383).
+- **A rounding down** on a slip ("-23") goes in as `--off 23`, as the bill form's
+  discount; `--round` takes only a round-up.
+- **An order paid in full ahead** (Wakil Rajwar, orders 838 + 842, 10/12) is posted as
+  advances, one per payment and mode (10,000 cash, 17,265 online: BILL-1364, 1365);
+  the sale goes in on delivery (14/12).
+- **A pending goods return priced by a later slip**: `npm run books -- price BILL-1019
+  "20in telescopic SS|5|Set|3800" "why" --yes` (`cliBooks:setSale` takes returns
+  since 11 Dec 2026). Kapil Prasad's 3/12 return is 3,800 (slip 1558, copy in
+  `Code_Play\statement-photos\kapil-gr-3800-1558.jpg`).
