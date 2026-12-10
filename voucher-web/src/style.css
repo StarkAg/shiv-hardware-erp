@@ -124,3 +124,19 @@ h1, h2 { margin: 0; }
 .waiting.doubt h2 span { background: var(--wait); color: var(--ink); }
 .doubt-bucket { margin-bottom: 14px; }
 .doubt-bucket h3 { margin: 0 0 8px; padding: 8px 10px 7px; background: var(--wait); color: var(--ink); font: 800 18px/1.1 var(--sign); text-transform: uppercase; letter-spacing: .03em; }
+
+/* A queue photo full screen: swipe between bills, pinch to zoom (Viewer.jsx). */
+.tile .open-photo { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.viewer { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #000; color: #fff; }
+.viewer-top, .viewer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--ink); font: 700 16px/1.2 var(--sign); }
+.viewer-top { padding-top: calc(env(safe-area-inset-top) + 10px); }
+.viewer-foot { padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
+.viewer-top span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-top b { font-variant-numeric: tabular-nums; }
+.viewer-foot span { flex: 1; text-align: center; font-size: 13px; font-weight: 600; opacity: .75; }
+.viewer-top button, .viewer-foot button { min-height: 44px; padding: 0 16px; border: 0; background: #fff; color: var(--ink); font: 800 16px/1 var(--sign); text-transform: uppercase; }
+.viewer-foot button { background: var(--must); color: #fff; }
+.viewer-foot button:disabled { opacity: .3; }
+.viewer-stage { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; will-change: transform; }
+.waiting .tile > button.open-photo, .waiting .tile > button.open-photo:active { min-height: 0; background: none; color: inherit; }

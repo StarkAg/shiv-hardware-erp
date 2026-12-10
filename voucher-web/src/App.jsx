@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
+import Viewer from './Viewer.jsx'
 import Review from './Review.jsx'
 
 /**
@@ -237,6 +238,12 @@ export default function App() {
   const doubtOf = new Map((asks ?? []).filter((a) => a.bucket).map((a) => [a.groupId, a.bucket]))
   const waitingRows = rows.filter((row) => !doubtOf.has(row.groupId))
   const doubtRows = rows.filter((row) => doubtOf.has(row.groupId))
+  const doubtBuckets = [...new Set(doubtRows.map((row) => doubtOf.get(row.groupId)))]
+  // Every photo in the order the list shows them, for swiping through in the viewer.
+  const ordered = [bundled(waitingRows), ...doubtBuckets.map((b) => bundled(doubtRows.filter((row) => doubtOf.get(row.groupId) === b)))]
+    .flat().flatMap(({ pages }) => pages.map((row, i) => ({ ...row, page: i + 1, pages: pages.length, bucket: doubtOf.get(row.groupId) ?? '' })))
+  // The photo open full screen, by its place in `ordered`.
+  const [viewing, setViewing] = useState(null)
   const video = useRef(null)
   const fileInput = useRef(null)
   const group = useRef(newGroup())
@@ -464,7 +471,7 @@ export default function App() {
 
   const waitingTile = (row, page) => (
     <div className="tile" key={row._id}>
-      <a href={row.url} target="_blank" rel="noreferrer"><img src={row.url} alt="Bill photo waiting to be attached" /></a>
+      <button type="button" className="open-photo" aria-label="Open this photo" onClick={() => setViewing(ordered.findIndex((p) => p._id === row._id))}><img src={row.url} alt="Bill photo waiting to be attached" /></button>
       {page && <b className="page-no">{page}</b>}
       <span>{row.queueNo == null ? '' : `#${queueLabel(row.queueNo)} · `}{ago(row.at)}</span>
       {/* Asked on the page, not with the browser's confirm box: that
@@ -587,7 +594,7 @@ export default function App() {
       {doubtRows.length > 0 && (
         <section className="waiting doubt">
           <h2>Doubt <span>{doubtRows.length}</span></h2>
-          {[...new Set(doubtRows.map((row) => doubtOf.get(row.groupId)))].map((bucket) => (
+          {doubtBuckets.map((bucket) => (
             <div className="doubt-bucket" key={bucket}>
               <h3>{bucket}</h3>
               <div className="tiles">{bundled(doubtRows.filter((row) => doubtOf.get(row.groupId) === bucket)).map(billTiles)}</div>
@@ -607,6 +614,7 @@ export default function App() {
         />
       )}
       {shot > 0 && <div key={shot} className="flash" aria-hidden="true" />}
+      {viewing != null && viewing >= 0 && <Viewer photos={ordered} start={viewing} onClose={() => setViewing(null)} />}
       {reviewing && <Review asks={asks} onClose={() => setReviewing(false)} />}
     </main>
   )
