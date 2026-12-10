@@ -162,3 +162,12 @@ Hardware, RMG sat under Sundry Debtors, so its 21,395 return of 6/12/26 first we
 the wrong way (binned, 10 Dec 2026). Move a supplier to Sundry Creditors (panel,
 Edit account) before posting its return. Its book (photos 1513-1518) is posted as
 BILL-1338 to 1361, with the old dues 3,46,466 as its opening balance (owed to them).
+
+Since 10 Dec 2026 an account's group is changed from the command line:
+`npm run books -- group <party> "Sundry Creditors"` (dry run; `--yes` to do it). Sidhi
+Vinayak was moved that way and its return posted as BILL-1363: balance 3,45,299 owed to
+them, as in their book.
+
+`npm run deploy:convex -- --force` does not force: the flag goes to `convex deploy`, not
+to the check. When the owner says to force it, run the two steps:
+`node scripts/autosave.mjs check --force && npx convex deploy --yes --typecheck enable`.

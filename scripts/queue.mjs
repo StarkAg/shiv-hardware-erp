@@ -91,7 +91,7 @@ function parse(argv) {
     if (!argv[i].startsWith('--')) { words.push(argv[i]); continue }
     const key = argv[i].slice(2)
     if (['yes', 'new', 'similar', 'keep', 'pending'].includes(key)) { opt[key] = true; continue }
-    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to', 'q', 'why', 'choices'].includes(key)) throw new Error(`Unknown option --${key}`)
+    if (!['lines', 'party','date', 'amount', 'off', 'round', 'paid', 'mode', 'ref', 'phone', 'note', 'to', 'q', 'why', 'choices', 'bucket'].includes(key)) throw new Error(`Unknown option --${key}`)
     if (argv[i + 1] === undefined) throw new Error(`--${key} needs a value`)
     opt[key] = argv[++i]
   }
