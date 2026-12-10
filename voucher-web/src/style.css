@@ -140,3 +140,9 @@ h1, h2 { margin: 0; }
 .viewer-stage { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
 .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; will-change: transform; }
 .waiting .tile > button.open-photo, .waiting .tile > button.open-photo:active { min-height: 0; background: none; color: inherit; }
+
+/* The queue's trash: discarded photos for 30 days, each with Put back (blue: do this). */
+.trash-key { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; }
+.trash-key span { min-width: 28px; padding: 4px 6px 3px; background: var(--ink); color: #fff; font-size: 18px; text-align: center; }
+.trash-note { margin: 0 0 10px; color: var(--dim); font-size: 15px; }
+.waiting.trash .tile > button.restore { background: var(--must); color: #fff; }

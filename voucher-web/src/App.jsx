@@ -229,6 +229,10 @@ export default function App() {
   const uploadUrl = useMutation(anyApi.files.generateUploadUrl)
   const addPhoto = useMutation(anyApi.voucherInbox.add)
   const discard = useMutation(anyApi.voucherInbox.discard)
+  // Discarded photos stay in a trash for 30 days and can be put back (owner, 11 Dec 2026).
+  const trashed = useQuery(anyApi.voucherInbox.trash, {}) ?? []
+  const restore = useMutation(anyApi.voucherInbox.restore)
+  const [showTrash, setShowTrash] = useState(false)
   // Claude's questions about bills it could not post (Review.jsx).
   const asks = useQuery(anyApi.voucherInbox.asks, {})
   const [reviewing, setReviewing] = useState(false)
@@ -600,6 +604,26 @@ export default function App() {
               <div className="tiles">{bundled(doubtRows.filter((row) => doubtOf.get(row.groupId) === bucket)).map(billTiles)}</div>
             </div>
           ))}
+        </section>
+      )}
+
+      {trashed.length > 0 && (
+        <section className="waiting trash">
+          <h2>
+            <button type="button" className="trash-key" onClick={() => setShowTrash((on) => !on)}>
+              Trash <span>{trashed.length}</span>
+            </button>
+          </h2>
+          {showTrash && <>
+            <p className="trash-note">Discarded photos stay here 30 days, then are gone for good.</p>
+            <div className="tiles">{trashed.map((row) => (
+              <div className="tile" key={row._id}>
+                <img src={row.url} alt="Discarded bill photo" />
+                <span>{row.queueNo == null ? '' : `#${queueLabel(row.queueNo)} · `}{ago(row.discardedAt)}</span>
+                <button type="button" className="restore" onClick={() => restore({ id: row._id })}>Put back</button>
+              </div>
+            ))}</div>
+          </>}
         </section>
       )}
 

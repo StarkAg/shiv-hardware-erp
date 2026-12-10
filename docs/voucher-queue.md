@@ -204,3 +204,11 @@ to the check. When the owner says to force it, run the two steps:
   was discarded and had to be put back from the PC copy (queue 1565) and attached to
   BILL-1019. Discard only true duplicates of a photo the bill already holds, blank
   paper, or what the owner says to remove; the register page is saved to the PC first.
+- **Discarded queue photos go to a trash for 30 days** (owner 11/12/26). `queue discard`
+  and the Scan app's Discard move the photo and its file to `voucherInboxTrash`;
+  `npm run queue -- trash` lists it, `npm run queue -- restore <n>` puts one back, and
+  the Scan app has a Trash section with Put back. A nightly job (`voucherInbox:purgeTrash`)
+  deletes what is older than 30 days, files included.
+- **Pricing a pending goods return**: `npm run books -- price BILL-n "item|qty|unit|amount"
+  "why" --yes` (live since 11/12/26). Kapil Prasad's BILL-1019 priced 3,800; he owes 10,530,
+  as the slip says.
