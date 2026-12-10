@@ -188,3 +188,14 @@ to the check. When the owner says to force it, run the two steps:
   "20in telescopic SS|5|Set|3800" "why" --yes` (`cliBooks:setSale` takes returns
   since 11 Dec 2026). Kapil Prasad's 3/12 return is 3,800 (slip 1558, copy in
   `Code_Play\statement-photos\kapil-gr-3800-1558.jpg`).
+- **Two price columns side by side, each with its own highlighted total, is a QUOTATION**
+  (owner: "quotation, pls learn it"). Mahendra Mahto, Taliyatu (1489+1490): pink 68,335 and
+  green 72,794 for the same goods, posted as quotation Q-20 with both totals in the note.
+- **"15% of N = ... + mica 16 pc x 100 = ..." under a bill, with a "CF(-)" taken off the
+  total, is the carpenter's commission worked out, not part of the bill.** Post the bill's
+  own total (owner: "no CF, it's commission calculation, use 77137"): Loukush Sharma 2/9/26,
+  BILL-1385, 77,137 O/A.
+- **The Sanjay Prasad Feb 2026 slips** (19,875 B/F chain) were attached to BILL-953 as photos
+  and taken off the queue; BILL-953 stands as it is (owner 11/12).
+- **Doubt has its own section on the Scan app's queue list**, one yellow heading per bucket,
+  apart from "Waiting for a voucher" (owner 11/12).
