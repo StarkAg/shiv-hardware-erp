@@ -20,11 +20,25 @@ describe('voucher shooter queue', () => {
     expect(await t.run((ctx) => ctx.db.system.get(storageId))).toBeTruthy()
   })
 
-  it('destroys a loose photo when it is discarded', async () => {
+  // Owner, 11 Dec 2026: a discarded photo goes to a trash for 30 days.
+  it('keeps a discarded photo in the trash, puts it back, and destroys it after 30 days', async () => {
     const t = convexTest(schema, modules)
     const image = await t.run((ctx) => ctx.storage.store(new Blob(['bill'], { type: 'image/jpeg' })))
     const id = await t.mutation(api.voucherInbox.add, { storageId: image, groupId: 'remove' })
     await t.mutation(api.voucherInbox.discard, { id })
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(0)
+    expect(await t.run((ctx) => ctx.db.system.get(image))).not.toBeNull()
+    const [trashed] = await t.query(api.voucherInbox.trash, {})
+    await t.mutation(api.voucherInbox.restore, { id: trashed._id })
+    const [back] = await t.query(api.voucherInbox.list, {})
+    expect(back.groupId).toBe('remove')
+
+    await t.mutation(api.voucherInbox.discard, { id: back._id })
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query('voucherInboxTrash').collect())[0]
+      await ctx.db.patch(row._id, { discardedAt: Date.now() - 31 * 24 * 60 * 60 * 1000 })
+    })
+    expect(await t.mutation(internal.voucherInbox.purgeTrash, {})).toEqual({ purged: 1 })
     expect(await t.run((ctx) => ctx.db.system.get(image))).toBeNull()
   })
 

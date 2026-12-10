@@ -1,7 +1,7 @@
 import { convexTest } from './trustedConvex'
 import { describe, expect, it } from 'vitest'
 import schema from '../convex/schema'
-import { api } from '../convex/_generated/api'
+import { api, internal } from '../convex/_generated/api'
 import { attachmentName, isPdfAttachment } from '../src/lib/attachments'
 
 const modules = import.meta.glob('../convex/**/*.ts')
@@ -75,6 +75,12 @@ describe('attachment persistence and previews', () => {
     const loose = await t.run(ctx => ctx.storage.store(new Blob(['loose'])))
     const looseRow = await t.mutation(api.voucherInbox.add, { storageId: loose, groupId: 'loose' })
     await t.mutation(api.voucherInbox.discard, { id: looseRow })
+    // In the queue's trash for 30 days, then gone (owner, 11 Dec 2026).
+    expect(await t.run(ctx => ctx.db.system.get(loose))).not.toBeNull()
+    await t.run(async ctx => {
+      for (const row of await ctx.db.query('voucherInboxTrash').collect()) await ctx.db.patch(row._id, { discardedAt: 0 })
+    })
+    await t.mutation(internal.voucherInbox.purgeTrash, {})
     expect(await t.run(ctx => ctx.db.system.get(loose))).toBeNull()
   })
 
