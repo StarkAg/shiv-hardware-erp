@@ -199,3 +199,8 @@ to the check. When the owner says to force it, run the two steps:
   and taken off the queue; BILL-953 stands as it is (owner 11/12).
 - **Doubt has its own section on the Scan app's queue list**, one yellow heading per bucket,
   apart from "Waiting for a voucher" (owner 11/12).
+- **A slip for a bill already in the books is ATTACHED to that bill, never discarded**
+  (owner 11/12: "you didn't post this photo? do pls"). Kapil's 3/12 return slip (1558)
+  was discarded and had to be put back from the PC copy (queue 1565) and attached to
+  BILL-1019. Discard only true duplicates of a photo the bill already holds, blank
+  paper, or what the owner says to remove; the register page is saved to the PC first.
