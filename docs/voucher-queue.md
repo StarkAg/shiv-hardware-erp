@@ -81,10 +81,26 @@ for every slip before saying "new", and add what the owner confirms below.
 | Santosh Kr. Singh / Santosh Kumar, Purni Mandap (8340451943) | Santosh Singh Jee, Purni Mandap |
 | Taranath Saw / Sahu, Kujju | Taranath Sahu Ji, Ramgarh |
 | Sahil Raza, Ghutwa (any phone) | Sahil Raza Ji, Ghutwa |
+| Vijay Verma Jee, Ranchi Road | M/s Vijay Kumar Verma Ji, Ramgarh (receipt 2,495 of 27/2/26 pays his 25/2 sale of 2,494; 10 Dec 2026) |
+| Jitendra Kumar Ji, LRDC Farsabasti | M/s Jitendra Munda Ji, LRDC (owner, 10 Dec 2026) |
+| Arun Agarwal Ji, Panchwati | Taken as Arun Agarwal Jee, RMG (return slip 48 of 8/2/26); not yet confirmed by the owner |
 | Sidhi Vinayak Hardware, Rmg | Mainly a supplier that sometimes buys from us: one ledger for both. Our Peacock slip with O/A, listed under credit sales on the register = a sale to them; their own bill or goods-in on the register = a purchase |
 
 The order number slips (784 to 806) run: order date = advance, delivery date =
 sale, signed date = final payment.
+
+## Asking the owner
+
+- **Give a % sure with every proposal** (owner, 10 Dec 2026: "this is the most
+  probable thing, so show % surety too next time"). Put the likeliest answer
+  first with how sure it is, e.g. "Sale 2,010 on 16/2 (85% sure)", and why.
+- A slip with only an amount, a "?" and O/A, whose amount turns up as B/F on the
+  next slip that was paid, is a **sale on account** on its own date, not money
+  received (Amrish Singh, Ukrid: "2010 ?" of 16/2/26, paid in the 18/2 receipt
+  of 3,480 = 1,470 + 2,010).
+- "Paisa wapas" (money back) on a summary slip is paid on the day of the goods
+  return it comes from, not on a later return with no amount (Binod Gupta,
+  Chutupalu: 2,612 paid back in cash on 20/5/26, the day of G/R 7,993).
 
 ## Reading a slip
 
