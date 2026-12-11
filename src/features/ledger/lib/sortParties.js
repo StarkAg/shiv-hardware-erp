@@ -3,15 +3,17 @@
  * Opening Sold Received Closing give sort icons").
  *
  * A first tap sorts names A to Z and figures biggest first; a tap on the
- * column already sorted turns it round. Opening and Closing sort by their signed figure, Dr above 0, so the
- * customers who owe most come first and an advance (Cr) sits at the bottom.
+ * column already sorted turns it round.
+ *
+ * Opening and Closing sort by the figure as it is printed, Dr or Cr alike, so
+ * smallest first starts at 0.00 (owner, 11 Dec 2026: "why not showing 0", when
+ * Closing up put the biggest Cr first because a credit counted below zero).
  */
-const signed = (amount, side) => (side === 'Dr' ? 1 : -1) * (Number(amount) || 0);
 
 export function sortValue(row, key) {
   if (key === 'name') return String(row.ledger?.name ?? '').toLowerCase();
-  if (key === 'opening') return signed(row.opening, row.openingSide);
-  if (key === 'closing') return row.signedClosing ?? signed(row.closing, row.closingSide);
+  if (key === 'opening') return Math.abs(Number(row.opening) || 0);
+  if (key === 'closing') return Math.abs(Number(row.closing) || 0);
   return Number(row[key]) || 0;
 }
 

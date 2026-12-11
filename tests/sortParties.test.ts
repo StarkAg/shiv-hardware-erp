@@ -24,7 +24,7 @@ describe('sorting the party lists by a heading', () => {
   it('a first tap on the column the list already comes sorted by turns it round', () => {
     const own = { key: 'closing', dir: 'desc' } as const
     expect(nextSort(null, 'closing', own)).toEqual({ key: 'closing', dir: 'asc' })
-    expect(names(sortParties(rows, nextSort(null, 'closing', own)))).toEqual(['Ramesh', 'Mohan', 'Anil'])
+    expect(names(sortParties(rows, nextSort(null, 'closing', own)))).toEqual(['Mohan', 'Ramesh', 'Anil'])
     expect(nextSort(null, 'debits', own)).toEqual({ key: 'debits', dir: 'desc' })
   })
 
@@ -32,8 +32,10 @@ describe('sorting the party lists by a heading', () => {
     expect(names(sortParties(rows, nextSort(null, 'debits')))).toEqual(['Anil', 'Ramesh', 'Mohan'])
   })
 
-  it('closing and opening by their signed figure: who owes most first, a credit last', () => {
-    expect(names(sortParties(rows, { key: 'closing', dir: 'desc' }))).toEqual(['Anil', 'Mohan', 'Ramesh'])
-    expect(names(sortParties(rows, { key: 'opening', dir: 'desc' }))).toEqual(['Anil', 'Ramesh', 'Mohan'])
+  it('closing and opening by the figure printed, Dr or Cr alike: smallest first starts at 0', () => {
+    const withZero = [...rows, row('Zero', 0, 'Dr', 10, 10, 0, 'Dr')]
+    expect(names(sortParties(withZero, { key: 'closing', dir: 'asc' }))).toEqual(['Zero', 'Mohan', 'Ramesh', 'Anil'])
+    expect(names(sortParties(withZero, { key: 'closing', dir: 'desc' }))).toEqual(['Anil', 'Ramesh', 'Mohan', 'Zero'])
+    expect(names(sortParties(rows, { key: 'opening', dir: 'desc' }))).toEqual(['Anil', 'Mohan', 'Ramesh'])
   })
 })
