@@ -231,6 +231,7 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
       onViewBill={setViewing}
       onPrint={(payload) => setPrinting(payload)}
       onAddVoucher={addVoucher}
+      onOpenParty={openParty}
     />
   );
 

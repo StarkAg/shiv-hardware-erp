@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ChevronLeft, Copy, Images, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ChevronLeft, Copy, Images, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
 import { shareFile } from '../../../lib/shareImage'
 import { sendWhatsAppDocument } from '../../../lib/printServer'
 import { statementPdf } from '../lib/pdf'
@@ -119,7 +119,7 @@ function DueSlip({ name, slip }) {
   )
 }
 
-export default function LedgerView({ ledgerId, masters, onBack, backLabel, onViewBill, onPrint, onAddVoucher }) {
+export default function LedgerView({ ledgerId, masters, onBack, backLabel, onViewBill, onPrint, onAddVoucher, onOpenParty }) {
   /**
    * The shop's own bills, so a line in the ledger can show the bill it posted.
    * A voucher and its bill find each other by `BILL-n`, which is the reference
@@ -154,6 +154,14 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   // only that money, leaving the bill on credit.
   const [unsettling, setUnsettling] = useState(null);
   const setCommissionPaid = useMutation(api.vouchers.setCommissionPaid);
+  /**
+   * An entry for old bills, put on the customer's "(Old Bills)" account so it
+   * does not mix with the new ones (owner, 11 Dec 2026: a 21,000 receipt dated
+   * before the account opened). convex/oldBills.ts; `bringBack` undoes it.
+   */
+  const setAside = useMutation(api.oldBills.setAside);
+  const bringBack = useMutation(api.oldBills.bringBack);
+  const [asiding, setAsiding] = useState(null);
   // Deleting the account itself, from its own page — the same rule as Account
   // Masters: only an empty account, behind the shop's code, and the bin's hold
   // on it asked about separately.
@@ -354,6 +362,12 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   }), key, account?.name));
   const groupName = (masters?.ledgers ?? []).find((l) => l._id === ledgerId)?.groupName;
   const isCustomer = groupName === 'Sundry Debtors';
+  // This account and its "(Old Bills)" side account, each pointing at the other.
+  const OLD_BILLS = ' (Old Bills)';
+  const me = (masters?.ledgers ?? []).find((l) => l._id === ledgerId);
+  const isOldBills = Boolean(me?.name?.endsWith(OLD_BILLS));
+  const sibling = me && (masters?.ledgers ?? []).find((l) => l.groupId === me.groupId && l._id !== ledgerId &&
+    l.name === (isOldBills ? me.name.slice(0, -OLD_BILLS.length) : me.name + OLD_BILLS));
   // Staff and rented premises: owed a month at a time and paid like a
   // supplier, but never sold to or bought from.
   const isMonthly = groupName === 'Staff' || groupName === 'Rent Payable';
@@ -418,6 +432,13 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
             </div>
           )}
           {account?.notes && <div className="note inline">{account.notes}</div>}
+          {sibling && onOpenParty && (
+            <div className="ref">
+              <button type="button" className="btn small ghost" onClick={() => onOpenParty(sibling._id)}>
+                {isOldBills ? <>Back to {sibling.name}</> : <><Archive size={13} aria-hidden="true" /> Old bills set aside</>}
+              </button>
+            </div>
+          )}
         </div>
         <div className="partyhead-figure">
           <div className="card-name">Closing</div>
@@ -925,6 +946,16 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                       >
                         <Pencil size={14} aria-hidden="true" />
                       </button>
+                      {!isMonthly && (
+                        <button
+                          className="xbtn"
+                          onClick={() => setAsiding(item.r)}
+                          aria-label={isOldBills ? 'Bring back to the account' : 'Set aside as old bills'}
+                          title={isOldBills ? `Bring back to ${sibling?.name ?? 'the account'}` : 'Set aside as old bills: off this balance, kept on the Old Bills account'}
+                        >
+                          {isOldBills ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}
+                        </button>
+                      )}
                       {item.r.settlement ? (
                         <button
                           className="xbtn del"
@@ -1021,6 +1052,27 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
           danger
           onConfirm={() => dropSettlement({ id: unsettling.voucherId })}
           onClose={() => setUnsettling(null)}
+        />
+      )}
+
+      {asiding && (
+        <Confirm
+          title={isOldBills ? `Bring ${asiding.vchLabel} back?` : `Set ${asiding.vchLabel} aside as old bills?`}
+          body={isOldBills
+            ? `${shortDate(asiding.date)}, ${rupees(asiding.amount)}. It goes back to ${sibling?.name ?? 'the account'} and counts in its balance again.`
+            : `${shortDate(asiding.date)}, ${rupees(asiding.amount)}. It moves${billFor(asiding) ? `, with bill ${billFor(asiding).number},` : ''} to "${me?.name}${OLD_BILLS}", so this balance shows only the new bills. Nothing is deleted; it can be brought back from there.`}
+          confirmLabel={isOldBills ? 'Bring back' : 'Set aside'}
+          onClose={() => setAsiding(null)}
+          onConfirm={async () => {
+            const r = asiding;
+            setAsiding(null);
+            try {
+              const res = await (isOldBills ? bringBack : setAside)({ id: r.voucherId });
+              toast(`${r.vchLabel} moved to ${res.name}`, 'ok');
+            } catch (err) {
+              toast(`Not moved: ${err?.data ?? err?.message ?? err}`, 'error');
+            }
+          }}
         />
       )}
 
