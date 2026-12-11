@@ -22,10 +22,9 @@
  * The queue is the books themselves (what is due and not yet recorded as
  * sent), so a restart loses nothing; and a restart waits for a bill being
  * sent to finish and be recorded, so none goes twice.
- * All of a customer's bills due at the time go as ONE picture: every page cut
- * out the owner's way (his paper's edge with a strip of counter round it, made
- * level: bill-stack.mjs, the same cut as Billshoot) and laid one under
- * another, touching (the owner, 4 Dec 2026; docs/bill-crop.md). A bill typed
+ * All of a customer's bills due at the time go as ONE picture: every photo
+ * whole, never cut (the owner, 11 Dec 2026: the cut took the edge and foot off
+ * slip 33), laid one under another, touching (4 Dec 2026; docs/bill-crop.md). A bill typed
  * in the panel is drawn with the shop PC's own template and laid in as it is.
  * Then, for a sale, one line saying it is only for records.
  *
@@ -569,8 +568,8 @@ async function sendDue() {
     group = kept
     if (!group.length) return
 
-    // Every page of every bill, in queue order: a photo is cut out, a typed
-    // bill is drawn; a PDF goes as a document of its own.
+    // Every page of every bill, in queue order: a photo goes whole, never cut
+    // (the owner, 11 Dec 2026), a typed bill is drawn; a PDF goes as a document.
     const pages = [], documents = [], sending = []
     for (const it of group) {
       const had = pages.length + documents.length
@@ -579,7 +578,7 @@ async function sendDue() {
         if (!res.ok) throw new Error(`a photo of ${it.label} could not be fetched (${res.status})`)
         const data = Buffer.from(await res.arrayBuffer())
         if (/pdf/i.test(photo.contentType ?? '')) documents.push({ document: data, mimetype: 'application/pdf', fileName: `${it.label}.pdf` })
-        else pages.push({ data, crop: true })
+        else pages.push({ data, crop: false })
       }
       if (pages.length + documents.length === had && it.bill) pages.push({ data: await billPicture(it.bill), crop: false })
       if (pages.length + documents.length === had) { await record(it, 'skipped', { reason: 'nothing to send' }); continue }

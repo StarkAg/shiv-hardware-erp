@@ -47,8 +47,14 @@ always on the outside, because of the margin. When no writing is found,
 
 ## One picture per customer (whatsapp-bills)
 
+**No cut on WhatsApp (owner, 11 Dec 2026: "not crop a single bill").** The cut
+above took the right edge and the foot off slip 33 (Soni Singh, BILL-1384), so
+the WhatsApp service no longer cuts any photo: every page goes whole, as it was
+shot (`crop: false` in `whatsapp-bills/server.mjs`). Billshoot and Gallery
+still use the cut in the phone.
+
 - All of a customer's due bills are sent together as ONE picture: every page
-  cut as above, one under another (`stackPages`, 1080 px wide).
+  whole, one under another (`stackPages`, 1080 px wide).
 - A bill typed in the panel (no photo) is drawn and added as it is, not cut.
 - The greeting goes once, only to a number new to Tony, never once per bill.
 - Each bill's caption goes once after the picture (the same caption is not repeated).
