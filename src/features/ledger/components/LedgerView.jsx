@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ChevronLeft, Images, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
+import { ChevronLeft, Copy, Images, Paperclip, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react'
 import { shareFile } from '../../../lib/shareImage'
 import { sendWhatsAppDocument } from '../../../lib/printServer'
 import { statementPdf } from '../lib/pdf'
@@ -12,6 +12,7 @@ import { isRunning, sendBillsJob } from '../lib/sendBills'
 import { photoStrip } from './BillViewer'
 import { billFor as findBill } from '../lib/billFor'
 import { recentLines } from '../lib/recent'
+import { dueSlip, dueSlipText, slipDate } from '../lib/dueSlip'
 import { api } from '../../../../convex/_generated/api';
 import { useLive } from '../lib/cache';
 import { useMutation } from 'convex/react';
@@ -88,6 +89,35 @@ import TagDots from './TagDots';
 
 /** One supplier's account, laid out the way their own statement is. */
 const groupNameOf = (masters, id) => (masters?.ledgers ?? []).find((l) => l._id === id)?.groupName;
+
+/**
+ * The open bills, as the owner writes them on a slip to ask for money:
+ * "24111 : 31-10-26" a line, the total underlined (lib/dueSlip.js).
+ */
+function DueSlip({ name, slip }) {
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(dueSlipText(name, slip)); toast('Slip copied') }
+    catch { toast('Could not copy', 'error') }
+  }
+  return (
+    <div className="dueslip">
+      <div className="dueslip-head">
+        <span className="dueslip-title">Due slip</span>
+        <button type="button" className="btn small ghost" onClick={copy}><Copy size={13} aria-hidden="true" /> Copy</button>
+      </div>
+      <div className="dueslip-paper">
+        {slip.lines.map((l, i) => (
+          <div key={i} className={'dueslip-line' + (l.amount < 0 ? ' paid' : '')}>
+            <span className="num">{l.amount < 0 ? '- ' : ''}{rupees(Math.abs(l.amount))}</span>
+            <span className="sep">:</span>
+            <span className="mono">{l.opening ? 'old balance' : slipDate(l.date)}</span>
+          </div>
+        ))}
+        <div className="dueslip-total"><span className="num">{rupees(slip.total)}</span></div>
+      </div>
+    </div>
+  )
+}
 
 export default function LedgerView({ ledgerId, masters, onBack, backLabel, onViewBill, onPrint, onAddVoucher }) {
   /**
@@ -229,6 +259,8 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
 
   const account = data?.account;
   const rows = data?.rows ?? [];
+  // The open bills since the balance was last 0, as the owner writes them on a slip.
+  const slip = dueSlip(rows);
   /**
    * Commission is only somebody's business on an account that names the
    * carpenter who brings this customer in. Everywhere else the column does not
@@ -558,6 +590,8 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
           ))}
         </div>
       )}
+
+      {slip && <DueSlip name={account?.name ?? ''} slip={slip} />}
 
       <div className="table-wrap">
         <div className="scroller">

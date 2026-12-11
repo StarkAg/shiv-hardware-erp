@@ -1677,3 +1677,16 @@ to{transform: scale(1); color: #fff}}
 .ledger-root .modal.wide-ask .send-bill{display: flex; gap: 8px; overflow-x: auto; margin: 0 0 10px;}
 .ledger-root .modal.wide-ask .send-bill img{display: block; max-height: 58vh; max-width: 100%; border: 1px solid var(--line); border-radius: 10px;}
 .ledger-root .modal.wide-ask label input{font-size: 1.25rem; letter-spacing: .04em;}
+
+/* The owner's due slip: the open bills a line, "24111 : 31-10-26", total underlined. */
+.ledger-root .dueslip{max-width: 340px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff;}
+.ledger-root .dueslip-head{display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line);}
+.ledger-root .dueslip-title{font-weight: 700; font-size: 14px; letter-spacing: .02em; text-transform: uppercase;}
+.ledger-root .dueslip-head .btn{display: inline-flex; align-items: center; gap: 4px;}
+.ledger-root .dueslip-paper{padding: 10px 16px 14px; font-size: 18px; line-height: 1.7;}
+.ledger-root .dueslip-line{display: grid; grid-template-columns: 8ch 1.5ch auto; align-items: baseline; border-bottom: 1px solid #e6e6e6;}
+.ledger-root .dueslip-line .num{text-align: right; font-variant-numeric: tabular-nums;}
+.ledger-root .dueslip-line .sep{text-align: center;}
+.ledger-root .dueslip-line.paid{color: #1d7a3a;}
+.ledger-root .dueslip-total{display: grid; grid-template-columns: 8ch; margin-top: 4px; font-weight: 700;}
+.ledger-root .dueslip-total .num{text-align: right; border-top: 2px solid #000; border-bottom: 2px solid #000; font-variant-numeric: tabular-nums;}
