@@ -436,6 +436,21 @@ export const setUpExpenses = mutation({
   },
 });
 
+/**
+ * Marks a customer as asked for payment today, or takes the mark off
+ * (owner, 11 Dec 2026: "mark - Asked" on the Customers list).
+ */
+export const setAsked = mutation({
+  args: { id: v.id("ledgers"), asked: v.boolean() },
+  handler: async (ctx, { id, asked }) => {
+    const ledger = await ctx.db.get(id);
+    if (!ledger) throw new Error("No such account");
+    const askedAt = asked ? Date.now() : undefined;
+    await ctx.db.patch(id, { askedAt, updatedAt: Date.now() });
+    return askedAt ?? null;
+  },
+});
+
 /** Puts a colour mark on an account, or takes one off. */
 export const toggleTag = mutation({
   args: { id: v.id("ledgers"), tag: v.string() },

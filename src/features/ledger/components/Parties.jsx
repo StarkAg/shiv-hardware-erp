@@ -1,4 +1,6 @@
 import React from 'react';
+import { useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
 import { useLive } from '../lib/cache';
 import { rupees, phoneDisplay, phoneHref } from '../lib/format';
 import { TAGS } from '../lib/tags';
@@ -18,7 +20,35 @@ const Unsettled = () => (
   <AlertTriangle className="alertmark" size={15} aria-label="Not settled" role="img" />
 );
 import { CardsSkeleton, TableSkeleton } from './Skeleton';
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Check } from 'lucide-react'
+
+const shortDay = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+/**
+ * Asked for payment: a customer who owes is marked when the shop has asked
+ * them, with the day (owner, 11 Dec 2026). Tap Ask to mark; tap the green
+ * mark to take it off. The row underneath does not open.
+ */
+function AskedMark({ ledger }) {
+  const setAsked = useMutation(api.masters.setAsked);
+  const [busy, setBusy] = React.useState(false);
+  const asked = ledger.askedAt;
+  const flip = async (e) => {
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    try { await setAsked({ id: ledger._id, asked: !asked }); } finally { setBusy(false); }
+  };
+  return asked ? (
+    <button className="chip-asked" onClick={flip} disabled={busy} title="Asked for payment. Tap to take the mark off.">
+      <Check size={12} aria-hidden="true" /> Asked {shortDay(asked)}
+    </button>
+  ) : (
+    <button className="btn-ask" onClick={flip} disabled={busy} title="Mark as asked for payment today">
+      Ask
+    </button>
+  );
+}
 
 /**
  * One side of the party ledgers. Suppliers and customers are the same report
@@ -48,6 +78,8 @@ export function PartiesView({
   showUnsettled = true,
   // Summary cards to show instead of the total and movement cards.
   cards,
+  // Customers only: an Ask / Asked mark on every account that owes the shop.
+  askable = false,
 }) {
   // Which colours the list is narrowed to. Nothing picked shows everyone.
   const [onlyTags, setOnlyTags] = React.useState([]);
@@ -212,6 +244,9 @@ export function PartiesView({
                         </div>
                         {r.pendingCount > 0 && (
                           <span className="chip-unpriced">{r.pendingCount} unpriced</span>
+                        )}
+                        {askable && (r.ledger.askedAt || (r.signedClosing ?? 0) > 0.5) && (
+                          <AskedMark ledger={r.ledger} />
                         )}
                       </div>
                     </td>

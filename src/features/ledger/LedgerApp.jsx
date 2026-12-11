@@ -297,6 +297,7 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
           <Parties
             fnRef={api.reports.receivables}
             cacheKey="receivables"
+            askable
             totalLabel="Total due from customers"
             nameLabel="Customers"
             movement={[

@@ -509,6 +509,17 @@ body:not(:has(.print-root)) .ledger-root{page: ledger;}
   font-size: 11px; font-weight: 800; letter-spacing: 0.01em; white-space: nowrap;}
 .ledger-root .chip-unpriced::before{content: ''; width: 5px; height: 5px; border-radius: 50%;
   background: currentColor; flex: none;}
+.ledger-root .partycell .chip-asked, .ledger-root .partycell .btn-ask{margin-left: auto; flex: none;}
+.ledger-root .chip-unpriced + .chip-asked, .ledger-root .chip-unpriced + .btn-ask{margin-left: 6px;}
+.ledger-root .chip-asked{display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 3px 10px 3px 8px; border-radius: 999px;
+  background: var(--green-tint); color: var(--green); border: 1px solid var(--green-line);
+  font: inherit; font-size: 11px; font-weight: 800; white-space: nowrap;}
+.ledger-root .btn-ask{cursor: pointer; padding: 3px 12px; border-radius: 999px;
+  background: transparent; color: var(--muted, #666); border: 1px solid var(--line);
+  font: inherit; font-size: 11px; font-weight: 800; white-space: nowrap;}
+.ledger-root .btn-ask:hover{color: var(--text, inherit); border-color: currentColor;}
+.ledger-root .chip-asked:disabled, .ledger-root .btn-ask:disabled{opacity: 0.6; cursor: wait;}
 .ledger-root .papers{display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;}
 .ledger-root .paper{display: flex; gap: 14px; align-items: flex-start;
   background: var(--card); border: 1px solid var(--line);
