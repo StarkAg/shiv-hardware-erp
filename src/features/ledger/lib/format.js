@@ -190,3 +190,26 @@ export const statementLines = (data) => {
   });
   return lines;
 };
+
+/**
+ * The ledger on screen as the printed statement has it (statementLines): a
+ * receipt or payment with a discount let go at settlement shows the money that
+ * actually changed hands, and the discount as a line of its own (owner, 11 Dec
+ * 2026: "always show reciept in actual amount like he paid 82500"). Sanjay
+ * Prasad's cheque of 82,500 for 82,605 reads 82,500, then Discount 105. The
+ * voucher is one and the same; the balance after both lines is the books'.
+ */
+export const withDiscountLines = (rows = []) => rows.flatMap((r, i) => {
+  const discount = Number(r.discount) || 0;
+  const money = Math.round(((Number(r.amount) || 0) - discount) * 100) / 100;
+  if (!(discount > 0.005 && money > 0.005)) return [{ r, key: `${r.voucherId}-${i}` }];
+  const sign = r.side === 'Dr' ? 1 : -1;
+  const before = Math.round(((Number(r.balance) || 0) - sign * discount) * 100) / 100;
+  const sideOf = (n) => (n > 0.005 ? 'Dr' : n < -0.005 ? 'Cr' : r.balanceSide);
+  const contra = (r.contra ?? []).filter((name) => !DISCOUNT_ACCOUNT.test(name));
+  return [
+    { r: { ...r, amount: money, discount: 0, contra, balance: before, balanceSide: sideOf(before) }, key: `${r.voucherId}-${i}` },
+    { r: { ...r, discountLine: true, amount: discount, discount: 0, vchType: 'Discount', vchLabel: '', refNo: '', narration: '',
+      contra: [r.side === 'Dr' ? 'Discount Received' : 'Discount Allowed'], attachmentUrls: [] }, key: `${r.voucherId}-${i}-discount` },
+  ];
+});

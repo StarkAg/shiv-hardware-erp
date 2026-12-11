@@ -39,3 +39,15 @@ describe("the owner's due slip", () => {
     expect(slip).toMatchObject({ total: 5000, side: 'Cr' })
   })
 })
+
+describe('a receipt with a discount, on screen', () => {
+  it('shows the money paid, 82,500, then the discount, 105, as the printed statement does', async () => {
+    const { withDiscountLines } = await import('../src/features/ledger/lib/format')
+    const receipt = { voucherId: 'v1', date: 1, side: 'Cr', amount: 82605, discount: 105, balance: 0, balanceSide: 'Dr', contra: ['Bank', 'Discount Allowed'], vchType: 'Receipt', vchLabel: 'RCT-0018', attachmentUrls: [] }
+    const [money, discount] = withDiscountLines([receipt]).map((x: any) => x.r)
+    expect(money).toMatchObject({ amount: 82500, balance: 105, balanceSide: 'Dr', contra: ['Bank'], vchLabel: 'RCT-0018' })
+    expect(discount).toMatchObject({ amount: 105, balance: 0, discountLine: true, vchType: 'Discount', contra: ['Discount Allowed'] })
+    const plain = { ...receipt, discount: 0, amount: 500 }
+    expect(withDiscountLines([plain])).toHaveLength(1)
+  })
+})

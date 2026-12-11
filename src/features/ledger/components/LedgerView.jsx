@@ -17,7 +17,7 @@ import { api } from '../../../../convex/_generated/api';
 import { useLive } from '../lib/cache';
 import { useMutation } from 'convex/react';
 import { useNavigate } from 'react-router-dom';
-import { rupees, shortDate, aadhaarGroups, phoneDisplay, rowType } from '../lib/format';
+import { rupees, shortDate, aadhaarGroups, phoneDisplay, rowType, withDiscountLines } from '../lib/format';
 import { rememberPapers, rememberPartyPaper, warm } from '../../../lib/paperUrls';
 import { MONEY_BILL_KINDS } from '../../../lib/types';
 import PriceDialog from './PriceDialog';
@@ -260,7 +260,7 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   const account = data?.account;
   const rows = data?.rows ?? [];
   // The open bills since the balance was last 0, as the owner writes them on a slip.
-  const slip = dueSlip(rows);
+  const slip = dueSlip(withDiscountLines(rows).map((x) => x.r));
   /**
    * Commission is only somebody's business on an account that names the
    * carpenter who brings this customer in. Everywhere else the column does not
@@ -315,7 +315,7 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   // presentation only — the running balance is worked out on the server and is
   // untouched by where they sit.
   const stream = [
-    ...rows.map((r, i) => ({ kind: 'entry', key: `${r.voucherId}-${i}`, date: r.date, r })),
+    ...withDiscountLines(rows).map(({ r, key }) => ({ kind: 'entry', key, date: r.date, r })),
     ...pending.map((p) => ({ kind: 'pending', key: p._id, date: p.date, p })),
     // Deliveries sit on their dates like unpriced bills: no amount, no balance.
     ...received.map((g) => ({ kind: 'received', key: g._id, date: g.date, g })),
@@ -904,7 +904,7 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                       )}
                       {/* The bill this line posted, drawn from the voucher
                           rather than stored as a picture of it. */}
-                      {billFor(item.r) && (
+                      {!item.r.discountLine && billFor(item.r) && (
                         <button
                           className="clip"
                           onClick={() => setPreviewing(billFor(item.r))}
@@ -916,6 +916,8 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                       )}
                     </td>
                     <td className="rowacts" data-label="">
+                      {/* The discount line is part of the receipt above it: edited and removed there. */}
+                      {!item.r.discountLine && (<>
                       <button
                         className="xbtn"
                         onClick={() => setEditing(item.r.voucherId)}
@@ -937,6 +939,7 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                           <X size={14} aria-hidden="true" />
                         </button>
                       )}
+                      </>)}
                     </td>
                   </tr>
                 )
