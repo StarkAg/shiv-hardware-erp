@@ -29,7 +29,7 @@ const shortDay = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeri
  * them, with the day (owner, 11 Dec 2026). Tap Ask to mark; tap the green
  * mark to take it off. The row underneath does not open.
  */
-function AskedMark({ ledger }) {
+export function AskedMark({ ledger }) {
   const setAsked = useMutation(api.masters.setAsked);
   const [busy, setBusy] = React.useState(false);
   const asked = ledger.askedAt;

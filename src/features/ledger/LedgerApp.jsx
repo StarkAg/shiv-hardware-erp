@@ -16,6 +16,7 @@ import SalaryRent from './components/SalaryRent';
 import BillsToCome from './components/BillsToCome';
 import Advances from './components/Advances';
 import Bills from './components/Bills';
+import Dues from './components/Dues';
 import { History as HistoryIcon } from 'lucide-react'
 
 /**
@@ -37,6 +38,8 @@ const TABS = [
   ['all', 'All Parties'],
   ['suppliers', 'Suppliers'],
   ['customers', 'Customers'],
+  // Who to ask for money, with the Ask mark (owner, 11 Dec 2026).
+  ['dues', 'Dues'],
 ];
 
 /**
@@ -205,8 +208,8 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
   const openParty = (id) => {
     setPartyId(id);
     setTab((current) =>
-      current === 'all'
-        ? 'all'
+      current === 'all' || current === 'dues'
+        ? current
         : MONTHLY_GROUPS.includes(groupOf(id))
           ? 'monthly'
           : groupOf(id) === 'Sundry Debtors'
@@ -224,7 +227,7 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
       ledgerId={partyId}
       masters={masters}
       onBack={leaveParty}
-      backLabel={back?.label ?? (tab === 'all' ? 'All parties' : tab === 'monthly' ? 'Salary & Rent' : undefined)}
+      backLabel={back?.label ?? (tab === 'all' ? 'All parties' : tab === 'dues' ? 'Dues' : tab === 'monthly' ? 'Salary & Rent' : undefined)}
       onViewBill={setViewing}
       onPrint={(payload) => setPrinting(payload)}
       onAddVoucher={addVoucher}
@@ -308,6 +311,8 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
             onPrint={() => setPrinting({ scope: 'all' })}
           />
         ))}
+
+      {tab === 'dues' && (partyId ? ledgerPane : <Dues onOpen={openParty} />)}
 
       {tab === 'monthly' &&
         (partyId ? (
