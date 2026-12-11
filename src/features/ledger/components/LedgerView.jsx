@@ -94,7 +94,7 @@ const groupNameOf = (masters, id) => (masters?.ledgers ?? []).find((l) => l._id 
  * The open bills, as the owner writes them on a slip to ask for money:
  * "24111 : 31-10-26" a line, the total underlined (lib/dueSlip.js).
  */
-function DueSlip({ name, slip }) {
+function DueSlip({ name, slip, onClose }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(dueSlipText(name, slip)); toast('Slip copied') }
     catch { toast('Could not copy', 'error') }
@@ -103,7 +103,10 @@ function DueSlip({ name, slip }) {
     <div className="dueslip">
       <div className="dueslip-head">
         <span className="dueslip-title">Due slip</span>
-        <button type="button" className="btn small ghost" onClick={copy}><Copy size={13} aria-hidden="true" /> Copy</button>
+        <span className="dueslip-acts">
+          <button type="button" className="btn small ghost" onClick={copy}><Copy size={13} aria-hidden="true" /> Copy</button>
+          <button type="button" className="xbtn" onClick={onClose} aria-label="Hide the due slip"><X size={14} aria-hidden="true" /></button>
+        </span>
       </div>
       <div className="dueslip-paper">
         {slip.lines.map((l, i) => (
@@ -168,6 +171,8 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   const data = useLive(api.reports.ledger, { ledgerId }, `ledger:${ledgerId}`);
   // Which account has its older lines open. Another account starts folded again.
   const [olderOpenFor, setOlderOpenFor] = useState(null);
+  // The due slip stays folded behind its button until asked for (owner, 11 Dec 2026: "hide in a button").
+  const [slipOpenFor, setSlipOpenFor] = useState(null);
   /**
    * The statement as a PDF, with a page for every bill photo, sent on
    * WhatsApp from the shop's number (the shop PC sends it) — to the shop's
@@ -612,7 +617,15 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
         </div>
       )}
 
-      {slip && <DueSlip name={account?.name ?? ''} slip={slip} />}
+      {slip && (slipOpenFor === ledgerId ? (
+        <DueSlip name={account?.name ?? ''} slip={slip} onClose={() => setSlipOpenFor(null)} />
+      ) : (
+        <div className="dueslip-fold">
+          <button type="button" className="btn small" onClick={() => setSlipOpenFor(ledgerId)}>
+            <ReceiptText size={13} aria-hidden="true" /> Due slip {rupees(slip.total)} {slip.side}
+          </button>
+        </div>
+      ))}
 
       <div className="table-wrap">
         <div className="scroller">
