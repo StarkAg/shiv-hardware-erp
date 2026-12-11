@@ -430,6 +430,10 @@ body:not(:has(.print-root)) .ledger-root{page: ledger;}
 .ledger-root .fitname{flex: 0 1 auto; min-width: 0; overflow: hidden;}
 .ledger-root .fitname-text{display: inline-block; white-space: nowrap; transform-origin: left center;}
 .ledger-root .ledger th.num{text-align: right;}
+.ledger-root .ledger th .sorth{display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;}
+.ledger-root .ledger th .sorth svg{opacity: .35; flex: none;}
+.ledger-root .ledger th .sorth:hover svg, .ledger-root .ledger th .sorth.on svg{opacity: 1;}
+.ledger-root .ledger th .sorth.on{color: var(--brass-text);}
 .ledger-root .ledger tr.clickable{cursor: pointer;}
 .ledger-root .ledger tr.clickable:hover td{background: var(--card2);}
 .ledger-root .ledger tr.grouprow td{background: var(--card2); font-size: 11px; font-weight: 800;

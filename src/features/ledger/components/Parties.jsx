@@ -20,7 +20,28 @@ const Unsettled = () => (
   <AlertTriangle className="alertmark" size={15} aria-label="Not settled" role="img" />
 );
 import { CardsSkeleton, TableSkeleton } from './Skeleton';
-import { AlertTriangle, Check } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Check } from 'lucide-react'
+import { nextSort, sortParties } from '../lib/sortParties';
+
+/**
+ * Which column each list is sorted by, kept while an account is open so Back
+ * returns to the list as it was left. Keyed by the list's name.
+ */
+const sortHeld = new Map();
+
+/** A column heading that sorts the list, with an icon saying how it is sorted now. */
+function SortTh({ label, col, sort, onSort, num = false }) {
+  const on = sort?.key === col;
+  const Icon = !on ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th className={num ? 'num' : undefined} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className={`sorth${on ? ' on' : ''}`} onClick={() => onSort(col)} title={`Sort by ${label.toLowerCase()}`}>
+        {label}
+        <Icon size={13} aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
 
 const shortDay = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -87,6 +108,12 @@ export function PartiesView({
   // knows the name it is looking for. Matches the place and the phone too: a
   // customer is as often remembered as "the one from Chainpur".
   const [q, setQ] = React.useState('');
+  const [sort, setSortState] = React.useState(() => sortHeld.get(nameLabel) ?? null);
+  const onSort = (col) => {
+    const next = nextSort(sort, col);
+    sortHeld.set(nameLabel, next);
+    setSortState(next);
+  };
 
   // Only ever true on a device that has not held these figures before.
   if (data === undefined) {
@@ -100,13 +127,13 @@ export function PartiesView({
 
   const all = data?.rows ?? [];
   const needle = q.trim().toLowerCase();
-  const rows = all.filter((r) => {
+  const rows = sortParties(all.filter((r) => {
     if (onlyTags.length && !(r.ledger.tags ?? []).some((t) => onlyTags.includes(t))) return false;
     if (!needle) return true;
     const l = r.ledger;
     return [l.name, l.place, l.phone, l.gstin, r.kind]
       .some((field) => String(field ?? '').toLowerCase().includes(needle));
-  });
+  }), sort);
   // Only offer colours that are actually in use, so the row is never a
   // palette of seven where six find nothing.
   const inUse = TAGS.filter((t) => all.some((r) => (r.ledger.tags ?? []).includes(t.id)));
@@ -198,12 +225,12 @@ export function PartiesView({
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>{nameLabel}</th>
-                  <th className="num">Opening</th>
+                  <SortTh label={nameLabel} col="name" sort={sort} onSort={onSort} />
+                  <SortTh label="Opening" col="opening" sort={sort} onSort={onSort} num />
                   {movement.map((col) => (
-                    <th className="num" key={col.label}>{col.label}</th>
+                    <SortTh key={col.label} label={col.label} col={col.key} sort={sort} onSort={onSort} num />
                   ))}
-                  <th className="num">Closing</th>
+                  <SortTh label="Closing" col="closing" sort={sort} onSort={onSort} num />
                 </tr>
               </thead>
               <tbody>
