@@ -57,6 +57,9 @@ const uid = () => Math.random().toString(36).slice(2, 10)
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 // Normalizes however the name was typed (all caps, all lowercase, etc.) to
 // Proper Case for the printed/previewed card — e.g. "AJAY KUMAR JEE" -> "Ajay Kumar Jee".
+/** Any line of the card (or its brand) says WPC, in capitals or small letters. */
+const mentionsWpc = (rows: SizeRow[], brand: string) =>
+  /wpc/i.test(brand) || rows.some((r) => Object.values(r).some((v) => typeof v === 'string' && /wpc/i.test(v)))
 const toProperCase = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())
 
 // The Items table's Type column is typed freely and matched against known
@@ -301,6 +304,13 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   const [brand2, setBrand2] = useState(saved?.brand2 ?? '')
   const [period2, setPeriod2] = useState<GuaranteeYears | ''>(saved?.period2 ?? '')
   const [termite2, setTermite2] = useState(saved?.termite2 ?? true)
+  // A WPC card never carries the termite line, whatever the tick says: WPC
+  // takes no termite (owner, 11 Dec 2026: "in any case untick Termite line if
+  // WPC mentioned in any line", in capitals or small letters).
+  const wpc1 = mentionsWpc(rows, brand1)
+  const wpc2 = mentionsWpc(rows2, brand2)
+  const termiteOn1 = termite1 && !wpc1
+  const termiteOn2 = termite2 && !wpc2
 
   // Editing a saved card (History → Edit): it keeps its number, QR secret and
   // date — the card in the customer's hand must keep opening — so Save never
@@ -560,7 +570,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
       width: (primary && rowDim(primary.height, primary.heightSoot)) ?? blankDim(),
       qty: primary && primary.qty !== '' ? Number(primary.qty) : 1,
       items: rowsToItems(rows, brand1.trim() || DEFAULT_BRAND_LABEL, years1),
-      ...(termite1 ? {} : { termiteNote: false }),
+      ...(termiteOn1 ? {} : { termiteNote: false }),
     }
   }
 
@@ -579,7 +589,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
       width: (primary && rowDim(primary.height, primary.heightSoot)) ?? blankDim(),
       qty: primary && primary.qty !== '' ? Number(primary.qty) : 1,
       items: rowsToItems(rows2, brand2.trim() || DEFAULT_BRAND_LABEL, years2),
-      ...(termite2 ? {} : { termiteNote: false }),
+      ...(termiteOn2 ? {} : { termiteNote: false }),
     }
   }
 
@@ -913,9 +923,10 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                     >
                       <input
                         type="checkbox"
-                        checked={onCard2 ? termite2 : termite1}
+                        checked={onCard2 ? termiteOn2 : termiteOn1}
+                        disabled={onCard2 ? wpc2 : wpc1}
                         onChange={(e) => (onCard2 ? setTermite2 : setTermite1)(e.target.checked)}
-                        className="h-4 w-4 cursor-pointer accent-shiv-green"
+                        className="h-4 w-4 cursor-pointer accent-shiv-green disabled:cursor-not-allowed"
                       />
                       Termite line
                     </label>
