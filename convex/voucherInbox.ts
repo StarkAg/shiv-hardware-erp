@@ -7,6 +7,8 @@ import { nextVoucherPhotoNo } from './lib/numbering'
 import { deleteUnreferencedFiles } from './lib/attachmentFiles'
 import { postBillWith } from './billLedger'
 import { findParty } from './lib/parties'
+import { readBills, writeBills } from './lib/billRows'
+import type { Id } from './_generated/dataModel'
 
 /**
  * A reading asked for by hand (Read again) waits until the bill has been quiet
@@ -557,6 +559,12 @@ export const postQueued = internalMutation({
      * as Save does with an unpriced purchase, to be priced when the bill comes.
      */
     goods: v.optional(v.array(v.object({ description: v.string(), qty: v.number(), unit: v.string() }))),
+    /**
+     * Why this is a second bill and not the one already in the books, when the
+     * account has the same amount within three days. Without it such a bill is
+     * not posted (owner, 11 Dec 2026: "never double while posting").
+     */
+    notDuplicate: v.optional(v.string()),
     confirm: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
@@ -642,12 +650,58 @@ export const postQueued = internalMutation({
       ...(near.length ? { possibleDuplicate: near.map((vch) => `${vch.refNo || vch.narration || vch._id} on ${new Date(vch.date).toISOString().slice(0, 10)}`) } : {}),
     }
     if (!a.confirm) return { dryRun: true, plan }
+    // Never posted twice (owner, 11 Dec 2026, after Rishikesh Kumar's slip 59
+    // went in on 5 and 7 Sep): newer photos of a bill already in the books
+    // replace its photos instead (swapPhotos).
+    if (near.length && !a.notDuplicate?.trim()) {
+      throw new Error(`Already in the books: ${plan.possibleDuplicate!.join(', ')}. Not posted again. ` +
+        'Newer photos of that bill: voucherInbox:swapPhotos. A second bill of the same amount: pass notDuplicate with why.')
+    }
 
     const res = await postBillWith(ctx, { bill, attachments, keepAsBill: true, expectedRev: null })
     // Off the queue: the voucher owns the photos now.
     for (const row of rows) await ctx.db.delete(row._id)
     await dropReadIfEmpty(ctx, a.groupId)
     return { posted: true, plan, number: res.number, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * Newer photos of a bill already in the books (owner, 11 Dec 2026: "always keep
+ * latest pic set in a sale, never double while posting"). The queue's set
+ * becomes the bill's photos, on its card, its voucher and its bill flows; the
+ * older set comes off, and its files are deleted where nothing else holds them.
+ * The figures are not touched. Without `confirm: true` it only says what it would do.
+ *
+ *   npx convex run --prod voucherInbox:swapPhotos '{"groupId":"…","bill":"59"}'
+ */
+export const swapPhotos = internalMutation({
+  args: { groupId: v.string(), bill: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { groupId, bill: number, confirm }) => {
+    const rows = await groupRows(ctx, groupId)
+    if (!rows.length) throw new Error('That bill is not in the voucher queue.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    const voucherId = bill.voucherId ? ctx.db.normalizeId('vouchers', String(bill.voucherId)) : null
+    const voucher = voucherId ? await ctx.db.get(voucherId) : null
+    const kind = bill.kind === 'receipt' || bill.kind === 'payment' ? 'receipt' as const : 'bill' as const
+    const attachments = rows.map((r) => ({ storageId: r.storageId, kind }))
+    const idOf = (a: any) => String(typeof a === 'string' ? a : a.storageId)
+    const older = [...new Set([...(bill.attachments ?? []), ...(voucher?.attachments ?? [])].map(idOf))]
+      .filter((id) => !attachments.some((a) => a.storageId === id))
+    const plan = { bill: `BILL-${bill.number}`, party: bill.customerName, date: bill.date, total: bill.total,
+      photos: { before: (bill.attachments ?? []).length, after: attachments.length }, olderTakenOff: older.length }
+    if (!confirm) return { dryRun: true, plan }
+    const now = Date.now()
+    await writeBills(ctx, [{ ...bill, attachments, updatedAt: now }])
+    if (voucher) await ctx.db.patch(voucher._id, { attachments, updatedAt: now })
+    const flows = await ctx.db.query('billFlows').withIndex('by_bill', (q) => q.eq('billId', String(bill.id))).collect()
+    for (const flow of flows) await ctx.db.patch(flow._id, { photos: attachments.map((a) => a.storageId), updatedAt: now,
+      history: [...flow.history, { at: now, action: 'Newer photos put on in place of the older ones' }] })
+    for (const row of rows) await ctx.db.delete(row._id)
+    await dropReadIfEmpty(ctx, groupId)
+    await deleteUnreferencedFiles(ctx, older as Id<'_storage'>[])
+    return { swapped: true, plan }
   },
 })
 

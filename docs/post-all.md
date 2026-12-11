@@ -80,6 +80,19 @@ posted with the same calls below.
    order date, sale and receipt on delivery) and multi-page slips are often
    posted already, with their photos.
 
+   **Never post a bill twice; keep the latest photo set** (owner, 11 Dec 2026:
+   "always keep latest pic set in a sale, never double while posting"). Rishikesh
+   Kumar's slip 59 (sale and receipt of 16,000) went in on 5 Sep and again on
+   7 Sep from a second set of photos. When the queue holds newer photos of a bill
+   already in the books, do not post it: put the new set on the posted bill in
+   place of the old one,
+   `npx convex run --prod voucherInbox:swapPhotos '{"groupId":"…","bill":"59"}'`
+   (dry run, then `"confirm":true`; the figures stay, the older photos come off).
+   `postQueued` with `confirm` refuses a bill when the account already has the
+   same amount within three days. Only a truly separate bill of the same amount
+   (another slip number, other goods) goes through, with `"notDuplicate":"why"`.
+   For a photo already on a bill, see `docs/duplicate-photos.md`.
+
    **A date a day off is the same entry** (owner, 5 Dec 2026). A supplier's
    statement or the register can show a payment or bill a day early or late,
    because one side records it the next day: Murli Plywood's statement said

@@ -59,6 +59,40 @@ describe('posting the voucher queue from the command line', () => {
     expect(out).toMatchObject({ dryRun: true, plan: { partyIs: 'the account M/s Example Pipes', possibleDuplicate: [expect.stringContaining('2026-11-28')] } })
   })
 
+  it('never posts a bill twice: newer photos of it replace the older set instead', async () => {
+    const t = convexTest(schema, modules)
+    const older = await books(t)
+    const first = await t.mutation(internal.voucherInbox.postQueued, { ...args, confirm: true })
+    const newer = await t.run(async ctx => {
+      const photo = await ctx.storage.store(new Blob(['newer shot'], { type: 'image/jpeg' }))
+      await ctx.db.insert('voucherInbox', { storageId: photo, groupId: 'g2', queueNo: 2, at: Date.now() })
+      return photo
+    })
+    await expect(t.mutation(internal.voucherInbox.postQueued, { ...args, groupId: 'g2', date: '2026-11-30', confirm: true })).rejects.toThrow(/Already in the books/)
+    expect(await t.run(ctx => ctx.db.query('vouchers').collect())).toHaveLength(1)
+    const bill = String((first as any).number)
+    expect(await t.mutation(internal.voucherInbox.swapPhotos, { groupId: 'g2', bill })).toMatchObject({ dryRun: true, plan: { olderTakenOff: 1 } })
+    expect(await t.mutation(internal.voucherInbox.swapPhotos, { groupId: 'g2', bill, confirm: true })).toMatchObject({ swapped: true })
+    const [voucher] = await t.run(ctx => ctx.db.query('vouchers').collect())
+    expect(voucher.attachments.map((a: any) => a.storageId)).toEqual([newer])
+    expect((await t.query(api.bills.get, {}))?.bills[0].attachments.map((a: any) => a.storageId)).toEqual([newer])
+    expect(await t.run(ctx => ctx.db.system.get(older))).toBeNull()
+    expect(await t.query(api.voucherInbox.list, {})).toHaveLength(0)
+  })
+
+  it('posts a second bill of the same amount when told why', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    await t.mutation(internal.voucherInbox.postQueued, { ...args, confirm: true })
+    await t.run(async ctx => {
+      const photo = await ctx.storage.store(new Blob(['other bill'], { type: 'image/jpeg' }))
+      await ctx.db.insert('voucherInbox', { storageId: photo, groupId: 'g2', queueNo: 2, at: Date.now() })
+    })
+    const out = await t.mutation(internal.voucherInbox.postQueued, { ...args, groupId: 'g2', refNo: '772', notDuplicate: 'slip 772, other goods', confirm: true })
+    expect(out).toMatchObject({ posted: true })
+    expect(await t.run(ctx => ctx.db.query('vouchers').collect())).toHaveLength(2)
+  })
+
   it('posts the round-off as a Roundup line, and the total after it', async () => {
     const t = convexTest(schema, modules)
     await books(t)
