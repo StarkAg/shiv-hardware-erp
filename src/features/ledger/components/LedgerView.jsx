@@ -607,7 +607,9 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
                   <td className="hide-sm" />
                   <td data-label="">
                     <button type="button" className="btn small" onClick={() => setOlderOpenFor(showOlder ? null : ledgerId)}>
-                      {showOlder ? 'Show only the latest lines' : `Show ${folded.older.length} older lines`}
+                      {showOlder
+                        ? (folded.settled ? 'Hide the settled lines' : 'Show only the latest lines')
+                        : `Show ${folded.older.length} ${folded.settled ? 'settled' : 'older'} lines`}
                     </button>
                   </td>
                   <td className="num hide-sm" />

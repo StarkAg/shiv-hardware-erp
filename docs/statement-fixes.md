@@ -45,3 +45,9 @@ day, and "Rcvd" with a date at the foot is the payment, the only entry on that
 day's register (owner, 5 Dec 2026: Haryana Sales slip 82, goods 16/11, 19/11,
 30/11, 2/12, total 9081, paid 9080 on 5/12, was first posted as a 5/12
 purchase; "9080 sale is not today").
+
+A big order gets an account of its own (owner, 11 Dec 2026): Laxmi Kumar Ji,
+Dubhakhet's door order 757/761 of 18 Sep (BILL-978 sale 1,60,000; receipts 979
+50,000, 980 80,000, 981 30,000) was moved with `cliBooks:setParty` to the new
+account "M/s Laxmi Kumar Ji, Dubhakhet (Order)", which stands at 0. The running
+account keeps its 33,712 Dr.
