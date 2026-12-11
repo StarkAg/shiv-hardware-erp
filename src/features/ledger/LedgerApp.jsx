@@ -284,6 +284,7 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
             cacheKey="payables"
             totalLabel="Total payable"
             nameLabel="Suppliers"
+            ownSort={{ key: 'closing', dir: 'asc' }}
             movement={[
               { label: 'Purchases', key: 'credits' },
               { label: 'Paid', key: 'debits' },
@@ -304,6 +305,7 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
             askable
             totalLabel="Total due from customers"
             nameLabel="Customers"
+            ownSort={{ key: 'closing', dir: 'desc' }}
             movement={[
               { label: 'Sold', key: 'debits' },
               { label: 'Received', key: 'credits' },

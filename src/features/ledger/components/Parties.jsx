@@ -101,6 +101,9 @@ export function PartiesView({
   cards,
   // Customers only: an Ask / Asked mark on every account that owes the shop.
   askable = false,
+  // The column the list already comes sorted by, marked on its heading until
+  // another sort is picked.
+  ownSort = null,
 }) {
   // Which colours the list is narrowed to. Nothing picked shows everyone.
   const [onlyTags, setOnlyTags] = React.useState([]);
@@ -110,7 +113,7 @@ export function PartiesView({
   const [q, setQ] = React.useState('');
   const [sort, setSortState] = React.useState(() => sortHeld.get(nameLabel) ?? null);
   const onSort = (col) => {
-    const next = nextSort(sort, col);
+    const next = nextSort(sort, col, ownSort);
     sortHeld.set(nameLabel, next);
     setSortState(next);
   };
@@ -134,6 +137,7 @@ export function PartiesView({
     return [l.name, l.place, l.phone, l.gstin, r.kind]
       .some((field) => String(field ?? '').toLowerCase().includes(needle));
   }), sort);
+  const marked = sort ?? ownSort;
   // Only offer colours that are actually in use, so the row is never a
   // palette of seven where six find nothing.
   const inUse = TAGS.filter((t) => all.some((r) => (r.ledger.tags ?? []).includes(t.id)));
@@ -225,12 +229,12 @@ export function PartiesView({
             <table className="ledger">
               <thead>
                 <tr>
-                  <SortTh label={nameLabel} col="name" sort={sort} onSort={onSort} />
-                  <SortTh label="Opening" col="opening" sort={sort} onSort={onSort} num />
+                  <SortTh label={nameLabel} col="name" sort={marked} onSort={onSort} />
+                  <SortTh label="Opening" col="opening" sort={marked} onSort={onSort} num />
                   {movement.map((col) => (
-                    <SortTh key={col.label} label={col.label} col={col.key} sort={sort} onSort={onSort} num />
+                    <SortTh key={col.label} label={col.label} col={col.key} sort={marked} onSort={onSort} num />
                   ))}
-                  <SortTh label="Closing" col="closing" sort={sort} onSort={onSort} num />
+                  <SortTh label="Closing" col="closing" sort={marked} onSort={onSort} num />
                 </tr>
               </thead>
               <tbody>

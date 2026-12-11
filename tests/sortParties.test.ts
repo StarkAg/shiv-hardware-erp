@@ -12,14 +12,20 @@ const rows = [
 const names = (r: any[]) => r.map((x) => x.ledger.name)
 
 describe('sorting the party lists by a heading', () => {
-  it('taps: names A-Z then Z-A then the list as it came', () => {
+  it('taps: names A-Z, then Z-A, then A-Z again', () => {
     let s = nextSort(null, 'name')
     expect(names(sortParties(rows, s))).toEqual(['Anil', 'Mohan', 'Ramesh'])
     s = nextSort(s, 'name')
     expect(names(sortParties(rows, s))).toEqual(['Ramesh', 'Mohan', 'Anil'])
-    s = nextSort(s, 'name')
-    expect(s).toBeNull()
-    expect(sortParties(rows, s)).toBe(rows)
+    expect(nextSort(s, 'name')).toEqual({ key: 'name', dir: 'asc' })
+    expect(sortParties(rows, null)).toBe(rows)
+  })
+
+  it('a first tap on the column the list already comes sorted by turns it round', () => {
+    const own = { key: 'closing', dir: 'desc' } as const
+    expect(nextSort(null, 'closing', own)).toEqual({ key: 'closing', dir: 'asc' })
+    expect(names(sortParties(rows, nextSort(null, 'closing', own)))).toEqual(['Ramesh', 'Mohan', 'Anil'])
+    expect(nextSort(null, 'debits', own)).toEqual({ key: 'debits', dir: 'desc' })
   })
 
   it('figures biggest first on the first tap', () => {

@@ -2,9 +2,8 @@
  * The party lists sorted by a column heading (owner, 11 Dec 2026: "Customers
  * Opening Sold Received Closing give sort icons").
  *
- * A first tap sorts names A to Z and figures biggest first, a second tap turns
- * it round, a third goes back to the list's own order (what still needs doing
- * first). Opening and Closing sort by their signed figure, Dr above 0, so the
+ * A first tap sorts names A to Z and figures biggest first; a tap on the
+ * column already sorted turns it round. Opening and Closing sort by their signed figure, Dr above 0, so the
  * customers who owe most come first and an advance (Cr) sits at the bottom.
  */
 const signed = (amount, side) => (side === 'Dr' ? 1 : -1) * (Number(amount) || 0);
@@ -16,12 +15,16 @@ export function sortValue(row, key) {
   return Number(row[key]) || 0;
 }
 
-/** The next sort after tapping `key`: { key, dir } or null for the list's own order. */
-export function nextSort(sort, key) {
-  const first = key === 'name' ? 'asc' : 'desc';
-  if (!sort || sort.key !== key) return { key, dir: first };
-  if (sort.dir === first) return { key, dir: first === 'asc' ? 'desc' : 'asc' };
-  return null;
+/**
+ * The next sort after tapping `key`. `shown` is the list's own order, when it
+ * is already sorted by a column (Customers come biggest Closing first): it is
+ * marked on that heading, so a first tap there turns it round rather than
+ * sorting it the way it already is, which looked like nothing happening.
+ */
+export function nextSort(sort, key, shown = null) {
+  const now = sort ?? shown;
+  if (now && now.key === key) return { key, dir: now.dir === 'asc' ? 'desc' : 'asc' };
+  return { key, dir: key === 'name' ? 'asc' : 'desc' };
 }
 
 export function sortParties(rows, sort) {
