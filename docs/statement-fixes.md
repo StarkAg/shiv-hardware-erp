@@ -15,6 +15,7 @@ reaches. Each says what it would do first; add `"confirm":true` to do it.
 | "Less 165" when an account was settled | `cliBooks:setDiscount` on the payment's bill: the party is cleared for money plus discount, the discount goes to Discount Received |
 | A bill posted on the paper's date that the register enters a day later | `cliBooks:setDate` with the bill number, the register's date and `why`: moved as Save does, the paper date kept in the notes |
 | A running slip (goods on several days, paid on one) posted as one purchase on the paid day | `cliBooks:toPayment` on that bill (`paid`, `discount` for a rupee short, `mode`, `why`): it becomes the day's payment, keeping its number and photo; then `cliBooks:post` each purchase on its own day |
+| A bill on the wrong one of two people with the same name (slip says "Rmg", books say Chhatar) | `cliBooks:setParty` with the bill number, the right account's exact name and `why`: moved as Save does, lines, money, date and photos kept. It goes by the account the voucher is on, not the bill card's name: on 11 Dec 2026 BILL-882 and 883 already said "Pramod Singh Ji, RMG" on the card while the vouchers sat on Pramod Singh Jee, Chhatar |
 | A delivery filed twice (same day, same goods as a priced bill) | `cliBooks:removeDelivery` with `why`: to the Trash, with its bill, restorable |
 
 Photos kept on the shop PC (statement pages, priced slips) are attached by
