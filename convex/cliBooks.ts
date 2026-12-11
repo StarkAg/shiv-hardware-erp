@@ -10,6 +10,7 @@
  *   npx convex run --prod cliBooks:setItems '{"bill":"1135","items":[{"description":"…","qty":700,"unit":"Rft","amount":3675}]}'
  *   npx convex run --prod cliBooks:setDiscount '{"bill":"1106","discount":166}'
  *   npx convex run --prod cliBooks:setNote '{"bill":"1166","notes":"…"}'
+ *   npx convex run --prod cliBooks:setParty '{"bill":"882","party":"…","why":"…"}'
  *   npx convex run --prod cliBooks:setSale '{"bill":"1131","items":[{"description":"…","qty":4,"unit":"Pc","amount":5248}],"paid":0,"why":"…"}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
  *   npx convex run --prod cliBooks:fileUrls '{"ids":["kg2…"]}'   (links to the photos a voucher holds)
@@ -204,6 +205,31 @@ export const setDate = internalMutation({
     if (!confirm) return { dryRun: true, plan }
     const notes = [String(bill.notes ?? '').trim(), `Dated ${from} on paper; entered ${date}: ${why.trim()}`].filter(Boolean).join(' ')
     const res = await postBillWith(ctx, { bill: { ...bill, date, notes }, attachments: bill.attachments ?? [], keepAsBill: true })
+    return { saved: true, plan, voucherId: res.voucherId }
+  },
+})
+
+/**
+ * A posted bill moved to another account already in the books, as Save does
+ * when the counter picks another customer: two people of one name kept apart
+ * (owner, 11 Dec 2026: slips 62 and 66 say "Pramod Singh jee, Rmg" and were on
+ * Pramod Singh Jee, Chhatar). Lines, money, date and photos stay as they are.
+ */
+export const setParty = internalMutation({
+  args: { bill: v.string(), party: v.string(), why: v.string(), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, party: name, why, confirm }) => {
+    if (!why.trim()) throw new Error('Say why the bill moves.')
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    const to = await partyOf(ctx, name)
+    if (String(bill.ledgerId ?? '') === String(to._id) || bill.customerName === to.name) throw new Error(`Bill ${number} is already on ${to.name}.`)
+    const plan = { bill: `BILL-${bill.number}`, kind: bill.kind, total: bill.total, from: bill.customerName, to: to.name, why }
+    if (!confirm) return { dryRun: true, plan }
+    const notes = [String(bill.notes ?? '').trim(), `Moved from ${bill.customerName} ${new Date().toISOString().slice(0, 10)}: ${why.trim()}`].filter(Boolean).join(' ')
+    const res = await postBillWith(ctx, {
+      bill: { ...bill, customerName: to.name, ledgerId: to._id, customerPhone: to.phone ?? '', notes },
+      attachments: bill.attachments ?? [], keepAsBill: true, partyLedgerId: to._id,
+    })
     return { saved: true, plan, voucherId: res.voucherId }
   },
 })

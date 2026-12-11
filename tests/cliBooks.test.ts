@@ -102,6 +102,26 @@ describe('supplier account fixes from the command line', () => {
     expect(new Date(moved[0].date).toISOString().slice(0, 10)).toBe('2026-12-05')
   })
 
+  it('moves a posted bill to another account, and only that bill', async () => {
+    const t = convexTest(schema, modules)
+    const { party } = await books(t)
+    const other = await t.run(async ctx => {
+      const groupId = (await ctx.db.get(party))!.groupId
+      return ctx.db.insert('ledgers', { name: 'M/s Other Sales', groupId, openingBalance: 0, openingSide: 'Cr', openingAsOf: 1, active: true, createdAt: 1, updatedAt: 1 })
+    })
+    await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-03', amount: 300, confirm: true })
+    const out = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-04', amount: 800, confirm: true })
+    const number = String((out as any).number)
+    expect(await t.mutation(internal.cliBooks.setParty, { bill: number, party: 'M/s Other Sales', why: 'slip names Other' })).toMatchObject({ dryRun: true, plan: { from: 'M/s Example Sales', to: 'M/s Other Sales' } })
+    expect(await balance(t, party)).toBe(1100)
+    await t.mutation(internal.cliBooks.setParty, { bill: number, party: 'M/s Other Sales', why: 'slip names Other', confirm: true })
+    expect(await balance(t, party)).toBe(300)
+    expect(await balance(t, other)).toBe(800)
+    const moved = (await t.run(ctx => ctx.db.query('vouchers').collect())).filter(x => x.amount === 800)
+    expect(moved).toHaveLength(1)
+    expect(moved[0].partyLedgerId).toBe(other)
+  })
+
   it("changes a posted bill's note and nothing else", async () => {
     const t = convexTest(schema, modules)
     const { party } = await books(t)
