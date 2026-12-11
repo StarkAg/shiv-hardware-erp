@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextSort, sortParties } from '../src/features/ledger/lib/sortParties'
+import { nextSort, signedFigure, sortParties } from '../src/features/ledger/lib/sortParties'
 
 const row = (name: string, o: number, os: 'Dr' | 'Cr', sold: number, c: number, cs: 'Dr' | 'Cr') =>
   ({ ledger: { name }, opening: o, openingSide: os, debits: sold, credits: 0, closing: c, closingSide: cs, signedClosing: cs === 'Dr' ? c : -c })
@@ -24,7 +24,7 @@ describe('sorting the party lists by a heading', () => {
   it('a first tap on the column the list already comes sorted by turns it round', () => {
     const own = { key: 'closing', dir: 'desc' } as const
     expect(nextSort(null, 'closing', own)).toEqual({ key: 'closing', dir: 'asc' })
-    expect(names(sortParties(rows, nextSort(null, 'closing', own)))).toEqual(['Mohan', 'Ramesh', 'Anil'])
+    expect(names(sortParties(rows, nextSort(null, 'closing', own)))).toEqual(['Ramesh', 'Mohan', 'Anil'])
     expect(nextSort(null, 'debits', own)).toEqual({ key: 'debits', dir: 'desc' })
   })
 
@@ -32,10 +32,17 @@ describe('sorting the party lists by a heading', () => {
     expect(names(sortParties(rows, nextSort(null, 'debits')))).toEqual(['Anil', 'Ramesh', 'Mohan'])
   })
 
-  it('closing and opening by the figure printed, Dr or Cr alike: smallest first starts at 0', () => {
+  it('closing and opening as the signed figure shown: a Cr is minus on a customer', () => {
     const withZero = [...rows, row('Zero', 0, 'Dr', 10, 10, 0, 'Dr')]
-    expect(names(sortParties(withZero, { key: 'closing', dir: 'asc' }))).toEqual(['Zero', 'Mohan', 'Ramesh', 'Anil'])
-    expect(names(sortParties(withZero, { key: 'closing', dir: 'desc' }))).toEqual(['Anil', 'Ramesh', 'Mohan', 'Zero'])
-    expect(names(sortParties(rows, { key: 'opening', dir: 'desc' }))).toEqual(['Anil', 'Mohan', 'Ramesh'])
+    expect(names(sortParties(withZero, { key: 'closing', dir: 'asc' }))).toEqual(['Ramesh', 'Zero', 'Mohan', 'Anil'])
+    expect(names(sortParties(withZero, { key: 'closing', dir: 'desc' }))).toEqual(['Anil', 'Mohan', 'Zero', 'Ramesh'])
+    expect(names(sortParties(rows, { key: 'opening', dir: 'desc' }))).toEqual(['Anil', 'Ramesh', 'Mohan'])
+  })
+
+  it('a supplier counts Cr up, and 0 never shows as -0', () => {
+    expect(signedFigure(802, 'Cr')).toBe(-802)
+    expect(signedFigure(802, 'Cr', 'Cr')).toBe(802)
+    expect(signedFigure(500, 'Dr', 'Cr')).toBe(-500)
+    expect(Object.is(signedFigure(0, 'Cr'), 0)).toBe(true)
   })
 })

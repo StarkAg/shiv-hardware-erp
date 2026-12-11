@@ -5,15 +5,26 @@
  * A first tap sorts names A to Z and figures biggest first; a tap on the
  * column already sorted turns it round.
  *
- * Opening and Closing sort by the figure as it is printed, Dr or Cr alike, so
- * smallest first starts at 0.00 (owner, 11 Dec 2026: "why not showing 0", when
- * Closing up put the biggest Cr first because a credit counted below zero).
+ * Opening and Closing are shown and sorted as one signed figure, a minus in
+ * place of Dr and Cr (owner, 11 Dec 2026: "use - now not cr/dr"): what the
+ * party normally owes counts up (a customer's Dr, a supplier's Cr), the other
+ * way is shown with a minus. A row of All Parties says which it is by `kind`.
  */
 
-export function sortValue(row, key) {
+/** The side that counts up for this row: a supplier's Cr, anyone else's `plus`. */
+export const plusOf = (row, plus = 'Dr') => (row?.kind === 'Supplier' ? 'Cr' : row?.kind === 'Customer' ? 'Dr' : plus);
+
+/** An amount on `side` as one signed figure, plus on the `plus` side. Never -0. */
+export function signedFigure(amount, side, plus = 'Dr') {
+  const n = Number(amount) || 0;
+  if (Math.abs(n) < 0.005) return 0;
+  return side === plus ? n : -n;
+}
+
+export function sortValue(row, key, plus = 'Dr') {
   if (key === 'name') return String(row.ledger?.name ?? '').toLowerCase();
-  if (key === 'opening') return Math.abs(Number(row.opening) || 0);
-  if (key === 'closing') return Math.abs(Number(row.closing) || 0);
+  if (key === 'opening') return signedFigure(row.opening, row.openingSide, plusOf(row, plus));
+  if (key === 'closing') return signedFigure(row.closing, row.closingSide, plusOf(row, plus));
   return Number(row[key]) || 0;
 }
 
@@ -29,12 +40,12 @@ export function nextSort(sort, key, shown = null) {
   return { key, dir: key === 'name' ? 'asc' : 'desc' };
 }
 
-export function sortParties(rows, sort) {
+export function sortParties(rows, sort, plus = 'Dr') {
   if (!sort) return rows;
   const way = sort.dir === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const x = sortValue(a, sort.key);
-    const y = sortValue(b, sort.key);
+    const x = sortValue(a, sort.key, plus);
+    const y = sortValue(b, sort.key, plus);
     const by = typeof x === 'string' ? x.localeCompare(y) : x - y;
     return way * by || String(a.ledger?.name ?? '').localeCompare(String(b.ledger?.name ?? ''));
   });

@@ -284,7 +284,8 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
             cacheKey="payables"
             totalLabel="Total payable"
             nameLabel="Suppliers"
-            ownSort={{ key: 'closing', dir: 'asc' }}
+            ownSort={{ key: 'closing', dir: 'desc' }}
+            plusSide="Cr"
             movement={[
               { label: 'Purchases', key: 'credits' },
               { label: 'Paid', key: 'debits' },

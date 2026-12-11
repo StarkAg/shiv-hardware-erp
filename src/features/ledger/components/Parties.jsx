@@ -21,7 +21,7 @@ const Unsettled = () => (
 );
 import { CardsSkeleton, TableSkeleton } from './Skeleton';
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Check } from 'lucide-react'
-import { nextSort, sortParties } from '../lib/sortParties';
+import { nextSort, plusOf, signedFigure, sortParties } from '../lib/sortParties';
 
 /**
  * Which column each list is sorted by, kept while an account is open so Back
@@ -104,6 +104,9 @@ export function PartiesView({
   // The column the list already comes sorted by, marked on its heading until
   // another sort is picked.
   ownSort = null,
+  // The side that counts up, shown without a sign: a customer's Dr, a
+  // supplier's Cr. The other side is shown with a minus, in place of Dr / Cr.
+  plusSide = 'Dr',
 }) {
   // Which colours the list is narrowed to. Nothing picked shows everyone.
   const [onlyTags, setOnlyTags] = React.useState([]);
@@ -136,7 +139,7 @@ export function PartiesView({
     const l = r.ledger;
     return [l.name, l.place, l.phone, l.gstin, r.kind]
       .some((field) => String(field ?? '').toLowerCase().includes(needle));
-  }), sort);
+  }), sort, plusSide);
   const marked = sort ?? ownSort;
   // Only offer colours that are actually in use, so the row is never a
   // palette of seven where six find nothing.
@@ -282,7 +285,7 @@ export function PartiesView({
                       </div>
                     </td>
                     <td className="num" data-label="Opening">
-                      {rupees(r.opening)} <span className="side">{r.openingSide}</span>
+                      {rupees(signedFigure(r.opening, r.openingSide, plusOf(r, plusSide)))}
                     </td>
                     {movement.map((col) => (
                       <td className="num" data-label={col.label} key={col.label}>
@@ -294,7 +297,7 @@ export function PartiesView({
                         (r.closing > 0.005 || r.pendingCount > 0) && (
                         <Unsettled />
                       )}
-                      {rupees(r.closing)} <span className="side">{r.closingSide}</span>
+                      {rupees(signedFigure(r.closing, r.closingSide, plusOf(r, plusSide)))}
                     </td>
                   </tr>
                 ))}
@@ -307,7 +310,7 @@ export function PartiesView({
                     </td>
                   ))}
                   <td className="num bal" data-label="Closing">
-                    {rupees(totals.closing)} <span className="side">{totals.closingSide}</span>
+                    {rupees(signedFigure(totals.closing, totals.closingSide, plusSide))}
                   </td>
                 </tr>
               </tbody>
