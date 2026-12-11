@@ -123,6 +123,29 @@ describe('supplier account fixes from the command line', () => {
     await expect(t.mutation(internal.cliBooks.setParty, { bill: number, party: 'M/s Other Sales', why: 'again' })).rejects.toThrow(/already on/)
   })
 
+  it('takes a second photo of the same paper off a bill, without queueing it again', async () => {
+    const t = convexTest(schema, modules)
+    await books(t)
+    const [older, newer] = await t.run(async ctx => [
+      await ctx.storage.store(new Blob(['old shot'], { type: 'image/jpeg' })),
+      await ctx.storage.store(new Blob(['new shot'], { type: 'image/jpeg' })),
+    ])
+    const one = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-03', amount: 300, photos: [older, newer], confirm: true })
+    const two = await t.mutation(internal.cliBooks.post, { kind: 'purchase', party: 'M/s Example Sales', date: '2026-12-04', amount: 800, photos: [older], confirm: true })
+    const bill = String((one as any).number)
+    expect(await t.mutation(internal.cliBooks.dropPhoto, { bill, storageId: older })).toMatchObject({ dryRun: true, plan: { card: { before: 2, after: 1 } } })
+    // The other bill still holds the old shot, so its file stays.
+    expect(await t.mutation(internal.cliBooks.dropPhoto, { bill, storageId: older, confirm: true })).toMatchObject({ removed: true, fileDeleted: false })
+    const ids = (docs: any[]) => docs.map((a: any) => typeof a === 'string' ? a : a.storageId)
+    const vouchers = await t.run(ctx => ctx.db.query('vouchers').collect())
+    expect(ids(vouchers.find(x => x.amount === 300)!.attachments)).toEqual([newer])
+    expect(ids(vouchers.find(x => x.amount === 800)!.attachments)).toEqual([older])
+    expect(await t.run(ctx => ctx.db.query('voucherInbox').collect())).toHaveLength(0)
+    await expect(t.mutation(internal.cliBooks.dropPhoto, { bill, storageId: older })).rejects.toThrow(/does not hold/)
+    // Held by nothing else: the file goes.
+    expect(await t.mutation(internal.cliBooks.dropPhoto, { bill: String((two as any).number), storageId: older, confirm: true })).toMatchObject({ fileDeleted: true })
+  })
+
   it("changes a posted bill's note and nothing else", async () => {
     const t = convexTest(schema, modules)
     const { party } = await books(t)

@@ -13,6 +13,7 @@
  *   npx convex run --prod cliBooks:setParty '{"bill":"882","party":"…","why":"…"}'
  *   npx convex run --prod cliBooks:setSale '{"bill":"1131","items":[{"description":"…","qty":4,"unit":"Pc","amount":5248}],"paid":0,"why":"…"}'
  *   npx convex run --prod cliBooks:uploadUrls '{"count":2}'   (then POST each photo to a URL)
+ *   npx convex run --prod cliBooks:dropPhoto '{"bill":"428","storageId":"kg2…"}'   (a second photo of the same paper)
  *   npx convex run --prod cliBooks:fileUrls '{"ids":["kg2…"]}'   (links to the photos a voucher holds)
  *
  * How it is used: docs/statement-fixes.md.
@@ -24,7 +25,8 @@ import { v } from 'convex/values'
 import { postBillWith } from './billLedger'
 import { findParty } from './lib/parties'
 import { GRN_TYPE } from './lib/receipts'
-import { readBills } from './lib/billRows'
+import { readBills, writeBills } from './lib/billRows'
+import { deleteUnreferencedFiles } from './lib/attachmentFiles'
 import { trashVoucher, binBillOf } from './vouchers'
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
@@ -471,5 +473,43 @@ export const uploadUrls = internalMutation({
     const urls: string[] = []
     for (let i = 0; i < Math.min(Math.max(count, 0), 20); i++) urls.push(await ctx.storage.generateUploadUrl())
     return urls
+  },
+})
+
+/**
+ * Takes a second photo of the same paper off a bill (owner, 11 Dec 2026: "both
+ * attached bills are same i wanna remove old one" ... "in all ledgers").
+ * Off the bill card, its bill flows and its voucher. Unlike bills:removeImage,
+ * the photo does not go back to the voucher queue: it is a copy, not a paper
+ * waiting to be filed. Its file is deleted only when no other bill holds it.
+ * Keep a copy of the photo before running it: docs/duplicate-photos.md.
+ */
+export const dropPhoto = internalMutation({
+  args: { bill: v.string(), storageId: v.id('_storage'), confirm: v.optional(v.boolean()) },
+  handler: async (ctx, { bill: number, storageId, confirm }) => {
+    const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
+    if (!bill) throw new Error(`There is no bill ${number}.`)
+    const idOf = (a: any) => String(typeof a === 'string' ? a : a.storageId)
+    const has = (docs: any[] = []) => docs.some((a) => idOf(a) === storageId)
+    const without = (docs: any[] = []) => docs.filter((a) => idOf(a) !== storageId)
+    const voucherId = bill.voucherId ? ctx.db.normalizeId('vouchers', String(bill.voucherId)) : null
+    const voucher = voucherId ? await ctx.db.get(voucherId) : null
+    const flows = (await ctx.db.query('billFlows').withIndex('by_bill', (q) => q.eq('billId', String(bill.id))).collect())
+      .filter((f) => f.photos.includes(storageId))
+    const plan = {
+      bill: `BILL-${bill.number}`, party: bill.customerName,
+      card: { before: (bill.attachments ?? []).length, after: without(bill.attachments).length },
+      voucher: voucher ? { before: voucher.attachments.length, after: without(voucher.attachments).length } : null,
+      flows: flows.length,
+    }
+    if (!has(bill.attachments) && !(voucher && has(voucher.attachments)) && !flows.length) throw new Error(`BILL-${bill.number} does not hold that photo.`)
+    if (!confirm) return { dryRun: true, plan }
+    const now = Date.now()
+    if (has(bill.attachments)) await writeBills(ctx, [{ ...bill, attachments: without(bill.attachments), updatedAt: now }])
+    if (voucher && has(voucher.attachments)) await ctx.db.patch(voucher._id, { attachments: without(voucher.attachments), updatedAt: now })
+    for (const flow of flows) await ctx.db.patch(flow._id, { photos: flow.photos.filter((id) => id !== storageId), updatedAt: now,
+      history: [...flow.history, { at: now, action: 'Second photo of the same paper taken off' }] })
+    await deleteUnreferencedFiles(ctx, [storageId])
+    return { removed: true, plan, fileDeleted: !(await ctx.db.system.get(storageId)) }
   },
 })
