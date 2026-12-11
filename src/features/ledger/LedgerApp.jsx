@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../../convex/_generated/api';
 import { useLive } from './lib/cache';
 import { useShortcuts } from '../../lib/useShortcuts';
@@ -115,6 +115,37 @@ export default function App({ route, onRoute, newVoucher, onConsumeNew, onOpenVo
     onRoute?.(tab, partyId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, partyId]);
+
+  /**
+   * Where each list was scrolled to, so Back from an account lands on the same
+   * row (owner, 11 Dec 2026: "keep the scroll if i like open a ledger"). The
+   * place is noted while the list is on screen, since by the time the account
+   * shows the page has already changed under it. An account opens at its top.
+   */
+  const listScroll = useRef(new Map());
+  const shownParty = useRef(partyId);
+  useEffect(() => {
+    if (partyId) return undefined;
+    // Only while the list itself is showing: opening an account scrolls to its top.
+    const note = () => { if (!shownParty.current) listScroll.current.set(tab, window.scrollY); };
+    window.addEventListener('scroll', note, { passive: true });
+    return () => window.removeEventListener('scroll', note);
+  }, [tab, partyId]);
+  useLayoutEffect(() => {
+    const was = shownParty.current;
+    shownParty.current = partyId;
+    if (partyId && !was) window.scrollTo(0, 0);
+    if (!partyId && was) {
+      const y = listScroll.current.get(tab) ?? 0;
+      // The list may still be drawing its rows; try again on the next frames.
+      let tries = 0;
+      const go = () => {
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) > 2 && ++tries < 20) requestAnimationFrame(go);
+      };
+      go();
+    }
+  }, [partyId, tab]);
   const [form, setForm] = useState(() =>
     KINDS.includes(intent.form) ? { kind: intent.form } : null
   );
