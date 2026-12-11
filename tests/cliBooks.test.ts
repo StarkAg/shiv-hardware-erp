@@ -120,6 +120,7 @@ describe('supplier account fixes from the command line', () => {
     const moved = (await t.run(ctx => ctx.db.query('vouchers').collect())).filter(x => x.amount === 800)
     expect(moved).toHaveLength(1)
     expect(moved[0].partyLedgerId).toBe(other)
+    await expect(t.mutation(internal.cliBooks.setParty, { bill: number, party: 'M/s Other Sales', why: 'again' })).rejects.toThrow(/already on/)
   })
 
   it("changes a posted bill's note and nothing else", async () => {

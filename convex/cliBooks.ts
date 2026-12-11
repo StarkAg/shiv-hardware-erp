@@ -222,10 +222,16 @@ export const setParty = internalMutation({
     const bill = (await readBills(ctx)).find((b: any) => String(b?.number) === number.replace(/^BILL-/, ''))
     if (!bill) throw new Error(`There is no bill ${number}.`)
     const to = await partyOf(ctx, name)
-    if (String(bill.ledgerId ?? '') === String(to._id) || bill.customerName === to.name) throw new Error(`Bill ${number} is already on ${to.name}.`)
-    const plan = { bill: `BILL-${bill.number}`, kind: bill.kind, total: bill.total, from: bill.customerName, to: to.name, why }
+    // The account the voucher is on, not the name on the bill card: 882 and 883
+    // said "Pramod Singh Ji, RMG" while their vouchers sat on Chhatar.
+    const vid = bill.voucherId ? ctx.db.normalizeId('vouchers', String(bill.voucherId)) : null
+    const voucher = vid ? await ctx.db.get(vid) : null
+    const onId = voucher?.partyLedgerId ?? (bill.ledgerId ? ctx.db.normalizeId('ledgers', String(bill.ledgerId)) : null)
+    const on = onId ? await ctx.db.get(onId) : null
+    if (onId && String(onId) === String(to._id)) throw new Error(`Bill ${number} is already on ${to.name}.`)
+    const plan = { bill: `BILL-${bill.number}`, kind: bill.kind, total: bill.total, from: on?.name ?? bill.customerName, to: to.name, why }
     if (!confirm) return { dryRun: true, plan }
-    const notes = [String(bill.notes ?? '').trim(), `Moved from ${bill.customerName} ${new Date().toISOString().slice(0, 10)}: ${why.trim()}`].filter(Boolean).join(' ')
+    const notes = [String(bill.notes ?? '').trim(), `Moved from ${plan.from} ${new Date().toISOString().slice(0, 10)}: ${why.trim()}`].filter(Boolean).join(' ')
     const res = await postBillWith(ctx, {
       bill: { ...bill, customerName: to.name, ledgerId: to._id, customerPhone: to.phone ?? '', notes },
       attachments: bill.attachments ?? [], keepAsBill: true, partyLedgerId: to._id,
