@@ -25,11 +25,12 @@ import { Toaster } from './Toast'
  */
 
 // The phone's bottom bar shows four rows before a swipe: Quote, its history,
-// Card, and the card history moved up beside it. Slip follows them.
+// Card, and the card history moved up beside it. Slip and the Pad bill follow them.
 const CARD = '/guarantee/card'
 const CARD_HISTORY = '/guarantee/history'
 const SLIP = '/slip'
-const PHONE_FIRST = ['/quote-options', '/history', CARD, CARD_HISTORY, SLIP]
+const PAD = '/pad'
+const PHONE_FIRST = ['/quote-options', '/history', CARD, CARD_HISTORY, SLIP, PAD]
 const PHONE_ROWS = [
   ...PHONE_FIRST.flatMap((to) => ALL_ROWS.filter((item) => item.to === to)),
   ...ALL_ROWS.filter((item) => !PHONE_FIRST.includes(item.to)),

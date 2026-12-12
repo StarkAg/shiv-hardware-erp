@@ -12,7 +12,7 @@ import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
  * (CounterLayout) comes back here.
  *
  * In the Signs look (DESIGN.md): the three jobs done for a waiting customer —
- * a quotation, a guarantee card, a slip — are blue, because blue is "do this".
+ * a quotation, a guarantee card, a slip, a pad bill — are blue, because blue is "do this".
  * The rest are quiet white keys in their groups, ruled in black.
  *
  * Turned on by the POS toggle (lib/posApp) rather than the Android app, the
@@ -25,7 +25,7 @@ import { ALL_ROWS, NAV, type NavItem } from '../../components/counterNav'
  * not a phone's two-across stretched over 8 inches.
  */
 
-const MAKE = ['/quote-options', '/guarantee/card', '/slip']
+const MAKE = ['/quote-options', '/guarantee/card', '/slip', '/pad']
 const makeTiles = MAKE.map((to) => ALL_ROWS.find((item) => item.to === to)!).filter(Boolean)
 
 // Claims (and their badge) read the cloud, so the badge only mounts when it is configured.
@@ -104,13 +104,14 @@ export function PosHome() {
       )}
 
       <div className="mx-auto w-full max-w-6xl">
-      <div className={`grid grid-cols-3 gap-2 md:gap-3 ${tablet ? 'gap-3 p-4' : 'p-3'}`}>
+      {/* Four keys under the Bill: two across on a phone, one row of four from a small tablet up. */}
+      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 ${tablet ? 'gap-3 p-4' : 'p-3'}`}>
         {/* The sale bill: the PC's own bill form, saving to the same books (counter.tsx). */}
         <Link
           to="/bills?new=sale"
           style={{ touchAction: 'manipulation' }}
           data-haptic="confirm"
-          className={`col-span-3 flex items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[9.5rem]' : 'min-h-[7rem] md:min-h-[9rem]'}`}
+          className={`col-span-full flex items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[9.5rem]' : 'min-h-[7rem] md:min-h-[9rem]'}`}
         >
           <ReceiptIndianRupee size={tablet ? 64 : 48} strokeWidth={2.4} />
           <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-6xl' : 'text-4xl'}`}>Bill</span>
@@ -120,7 +121,7 @@ export function PosHome() {
             key={item.to}
             to={item.to}
             style={{ touchAction: 'manipulation' }}
-            className={`flex flex-col items-center justify-center bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[11rem] gap-3' : 'aspect-square gap-2 md:aspect-auto md:min-h-[11rem]'}`}
+            className={`flex flex-col items-center justify-center bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[11rem] gap-3' : 'min-h-[7.5rem] gap-2 md:min-h-[11rem]'}`}
           >
             <item.icon size={tablet ? 56 : 40} strokeWidth={2.4} />
             <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-2xl' : 'text-xl'}`}>{item.label}</span>
