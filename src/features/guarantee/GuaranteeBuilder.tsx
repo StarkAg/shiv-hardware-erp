@@ -44,6 +44,7 @@ import {
   type Rates,
   type SizeRow,
 } from '../../lib/guaranteeRate'
+import { cardFill, type CopyGuaranteeState } from '../../lib/guaranteeCopy'
 import { BillDock, readDockSize, type DockSize } from '../../components/BillDock'
 import BillViewerUntyped from '../ledger/components/BillViewer'
 
@@ -452,8 +453,19 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   }
 
   // On entry: reopen a saved guarantee (from History) or import a selected bill.
+  const copiedFor = useRef<string | null>(null)
   useEffect(() => {
-    const state = location.state as { selectedBillId?: string; reopenGuarantee?: GuaranteeDocument; editGuarantee?: GuaranteeDocument } | null
+    const state = location.state as ({ selectedBillId?: string; reopenGuarantee?: GuaranteeDocument; editGuarantee?: GuaranteeDocument } & Partial<CopyGuaranteeState>) | null
+    if (state?.copyGuarantee) {
+      // Once per tap: a second run of this effect (React's StrictMode check)
+      // would mint and toast again.
+      if (copiedFor.current !== location.key) {
+        copiedFor.current = location.key
+        copyGuarantee(state.copyGuarantee)
+      }
+      window.history.replaceState({}, '')
+      return
+    }
     if (state?.editGuarantee) {
       importGuarantee(state.editGuarantee)
       setEditing(state.editGuarantee)
@@ -476,35 +488,35 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A saved card's customer, item lines, period and termite line into slot 1.
+  function fillFromCard(g: GuaranteeDocument) {
+    const fill = cardFill(g, uid)
+    setCustomer(fill.customer)
+    setRows(fill.rows.length ? [...fill.rows, blankRow()] : [blankRow()])
+    // Its Type is not new to it: the period below is the card's own.
+    typeSeen1.current = firstTypeKey(fill.rows)
+    setPeriod1(fill.period)
+    setTermite1(fill.termite)
+  }
+
   // Load a saved card back into the form so it can be viewed, edited or reprinted.
   function importGuarantee(g: GuaranteeDocument) {
     // Its own secret, not a new one: the card in the customer's hand is
     // printed with this and a reprint has to match it.
     setRef({ number: g.number, id: g.id, token: g.token ?? mintCardToken() })
-    setCustomer({
-      id: g.customer.id || uid(),
-      name: g.customer.name || '',
-      mobile: g.customer.mobile || '',
-      uid: g.customer.uid || '',
-      address: g.customer.address || '',
-    })
-    const imported: SizeRow[] = g.items.map((it) => ({
-      id: uid(),
-      thickness: it.thickness || '',
-      type: it.brandName || '',
-      length: it.height?.inches ?? '',
-      lengthSoot: it.height?.soot ?? '',
-      height: it.width?.inches ?? '',
-      heightSoot: it.width?.soot ?? '',
-      qty: it.qty ?? '',
-      sqftRate: it.sqftRate ?? '',
-      amount: it.amount ?? '',
-    }))
-    setRows(imported.length ? [...imported, blankRow()] : [blankRow()])
-    // Its Type is not new to it: the period below is the card's own.
-    typeSeen1.current = firstTypeKey(imported)
-    setPeriod1(g.items[0]?.guaranteeYears ?? '')
-    setTermite1(g.termiteNote !== false)
+    fillFromCard(g)
+  }
+
+  /**
+   * History -> Copy: a new card with a saved card's details filled in. It
+   * starts as New does (fresh number and secret, today's date, no bill, one
+   * card) and nothing is saved until Save, Generate or Print, which mint it
+   * its own GC number. The card it was copied from is not touched.
+   */
+  function copyGuarantee(g: GuaranteeDocument) {
+    newCard()
+    fillFromCard(g)
+    toast(`Copied ${g.number}. Save to give it a new number.`, 'info')
   }
 
   function importBill(bill: Bill) {

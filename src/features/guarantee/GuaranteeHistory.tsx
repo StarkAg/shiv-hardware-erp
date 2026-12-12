@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAction, useConvex, useQuery } from 'convex/react'
-import { CloudDownload, ExternalLink, Eye, MessageCircle, Pencil, Printer, ScanLine, Trash2, X } from 'lucide-react'
+import { CloudDownload, Copy, ExternalLink, Eye, MessageCircle, Pencil, Printer, ScanLine, Trash2, X } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../lib/store'
 import { Button, Card, Input, Page, PageHeader } from '../../components/ui'
@@ -13,6 +13,7 @@ import { guaranteeOnlineUrl } from '../../lib/printServer'
 import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
 import { useLive } from '../ledger/lib/cache'
+import { copyState } from '../../lib/guaranteeCopy'
 
 const shortDate = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
@@ -294,6 +295,15 @@ export function GuaranteeHistory() {
         onClick={() => navigate('/guarantee/card', { state: { editGuarantee: x } })}
       >
         <Pencil size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        className={big ? 'h-11 min-w-11 flex-1 justify-center' : 'px-2 py-1'}
+        title="Copy as a new card (gets a new number when saved)"
+        aria-label={`Copy ${x.number} as a new card`}
+        onClick={() => navigate('/guarantee/card', { state: copyState(x) })}
+      >
+        <Copy size={16} />
       </Button>
       {convexReady && <SendWhatsAppButton doc={x} />}
       <Button
