@@ -81,20 +81,6 @@ export function advanceFigure(text: string) {
 export const customerLine = (bill: Pick<PadBill, 'customer' | 'place'>) =>
   [bill.customer.trim(), bill.place.trim()].filter(Boolean).join(', ')
 
-/** Bills pasted in as data (one bill, a list, or { bills: [...] }), ready to add. */
-export function parsePadData(text: string): PadBill[] {
-  const found = /[[{][\s\S]*[\]}]/.exec(text.trim())
-  const data: unknown = JSON.parse(found ? found[0] : text)
-  const list = Array.isArray(data)
-    ? data
-    : data && typeof data === 'object' && Array.isArray((data as { bills?: unknown }).bills)
-      ? (data as { bills: unknown[] }).bills
-      : [data]
-  return list
-    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-    .map((item) => normalisePad({ ...item, id: undefined }))
-}
-
 /** A short fingerprint of a text (FNV-1a), so a sheet can be known without keeping what is on it. */
 export function fingerprint(text: string) {
   let hash = 0x811c9dc5

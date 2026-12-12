@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { ChevronLeft, ChevronRight, ClipboardPaste, ImageDown, Plus, Printer, Share2, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImageDown, Plus, Printer, Share2, Trash2 } from 'lucide-react'
 import { Button, Input, Page, PageHeader, Select } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
 import PadPaper from './PadPaper'
-import { dropFirstSheets, newPadBill, normalisePad, padDate, parsePadData, type PadBill } from './pad'
+import { dropFirstSheets, newPadBill, normalisePad, padDate, type PadBill } from './pad'
 
 const STORE_KEY = 'shiv.pad.bills'
 
@@ -85,19 +85,6 @@ export function PadMaker() {
     })
   }
 
-  const pasteSheets = () => {
-    const text = window.prompt('Paste the bill data Claude gave you:')
-    if (!text?.trim()) return
-    try {
-      const added = parsePadData(text)
-      if (!added.length) throw new Error('empty')
-      setBook((current) => ({ cur: current.bills.length, bills: [...current.bills, ...added] }))
-      toast(`${added.length} sheet${added.length === 1 ? '' : 's'} added`)
-    } catch {
-      toast('That is not bill data. Copy the whole block.', 'error')
-    }
-  }
-
   const print = (sheets: PadBill[]) => {
     flushSync(() => setPrinting(sheets))
     document.body.classList.add('printing-pad')
@@ -134,9 +121,7 @@ export function PadMaker() {
           // On a phone these are the buttons at the foot instead (below).
           <div className="hidden flex-wrap items-center gap-2 md:flex">
             <Button variant="outline" onClick={addSheet}><Plus />New sheet</Button>
-            <Button variant="outline" onClick={pasteSheets}><ClipboardPaste />Paste</Button>
             <Button variant="outline" onClick={() => print(Array(COPIES).fill(bill))}><Printer />Print</Button>
-            <Button variant="outline" onClick={() => print(book.bills)}><Printer />Print all ({book.bills.length})</Button>
             <Button onClick={saveImage} disabled={busy}><ImageDown />{busy ? 'Making...' : 'Save image'}</Button>
           </div>
         }
@@ -147,8 +132,8 @@ export function PadMaker() {
             <div className="flex items-end gap-2">
               <Button variant="outline" aria-label="Previous sheet" onClick={() => go(book.cur - 1)} disabled={book.cur === 0}><ChevronLeft /></Button>
               <div className="min-w-0 flex-1">
-                {/* The history: every sheet made here, the newest at the top. */}
-                <Select label={`History (${book.bills.length})`} value={book.cur} onChange={(e) => go(Number(e.target.value))}>
+                {/* Advance history: every sheet made here, the newest at the top. */}
+                <Select label={`Advance history (${book.bills.length})`} value={book.cur} onChange={(e) => go(Number(e.target.value))}>
                   {book.bills.map((item, index) => <option key={item.id} value={index}>{label(item, index)}</option>).reverse()}
                 </Select>
               </div>
@@ -193,10 +178,9 @@ export function PadMaker() {
         </div>
 
         {/* A phone's buttons, at the foot where the thumb is, as on the Card screen. */}
-        <div className="no-print sticky -bottom-3 z-10 -mx-3 -mb-3 mt-3 grid grid-cols-[1fr_1fr_1fr_1.3fr] gap-2 border-t border-stone-200/90 bg-stone-100/95 px-3 py-2 backdrop-blur md:hidden">
+        <div className="no-print sticky -bottom-3 z-10 -mx-3 -mb-3 mt-3 grid grid-cols-[1fr_1fr_1.4fr] gap-2 border-t border-stone-200/90 bg-stone-100/95 px-3 py-2 backdrop-blur md:hidden">
           <Button variant="outline" onClick={addSheet} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Plus size={18} />New</Button>
           <Button variant="outline" onClick={saveImage} disabled={busy} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Share2 size={18} />{busy ? 'Making' : 'Share'}</Button>
-          <Button variant="outline" onClick={() => print(book.bills)} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Printer size={18} />All ({book.bills.length})</Button>
           <Button onClick={() => print(Array(COPIES).fill(bill))} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Printer size={18} />Print</Button>
         </div>
       </Page>

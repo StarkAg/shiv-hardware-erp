@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceFigure, customerLine, dropFirstSheets, fingerprint, normalisePad, numberedLines, padDate, parsePadData } from '../src/features/pad/pad'
+import { advanceFigure, customerLine, dropFirstSheets, fingerprint, normalisePad, numberedLines, padDate } from '../src/features/pad/pad'
 
 describe('the letterhead pad sheet', () => {
   it('dates a sheet the way the shop writes it', () => {
@@ -30,16 +30,6 @@ describe('the letterhead pad sheet', () => {
     expect(bill.lines).toBe('a\nb')
     expect(bill.phone).toBe('')
     expect(bill.id).not.toBe('')
-  })
-
-  it('takes pasted data as one sheet, a list, or { bills }, with new ids', () => {
-    const one = parsePadData('Here: {"customer":"A","advance":500,"id":"x"} done')
-    expect(one).toHaveLength(1)
-    expect(one[0].advance).toBe('500')
-    expect(one[0].id).not.toBe('x')
-    expect(parsePadData('[{"customer":"A"},{"customer":"B"}]')).toHaveLength(2)
-    expect(parsePadData('{"bills":[{"customer":"A"}]}')).toHaveLength(1)
-    expect(() => parsePadData('no data')).toThrow()
   })
 
   // The ready-made sheets are known only by fingerprint, so no customer's mobile is
