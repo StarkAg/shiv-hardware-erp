@@ -22,7 +22,14 @@ export type PadBill = {
   lines: string
   /** Typed; the PAID stamp, its date and how it came are put on by hand. */
   advance: string
+  /** When this copy was last changed (ms). The newer copy wins on every device. */
+  updatedAt: number
+  /** The updatedAt the shared history (Convex) last took from here; 0 if never sent. */
+  syncedAt: number
 }
+
+/** The fields typed on the sheet, all strings; what is sent to the shared history. */
+export const TYPED_FIELDS = ['date', 'refNo', 'billNo', 'customer', 'place', 'phone', 'extra', 'lines', 'advance'] as const
 
 const newId = () => Math.random().toString(36).slice(2, 10)
 
@@ -42,18 +49,68 @@ export const newPadBill = (date = todayIso()): PadBill => ({
   extra: '',
   lines: '',
   advance: '',
+  updatedAt: Date.now(),
+  syncedAt: 0,
 })
 
-/** Fills in whatever a saved or pasted bill left out, so every field is a string. */
+/** Fills in whatever a saved bill left out, so every typed field is a string. */
 export function normalisePad(raw: Partial<Record<keyof PadBill, unknown>> | null | undefined): PadBill {
   const blank = newPadBill(typeof raw?.date === 'string' && raw.date ? raw.date : undefined)
   const out = { ...blank }
-  for (const key of Object.keys(blank) as (keyof PadBill)[]) {
+  for (const key of ['id', ...TYPED_FIELDS] as const) {
     const value = raw?.[key]
     if (value === undefined || value === null) continue
     out[key] = Array.isArray(value) ? value.map(String).join('\n') : String(value)
   }
   if (!out.id) out.id = newId()
+  // A sheet saved before these were kept counts as changed and never sent, so it
+  // goes up to the shared history; any copy already shared is newer than 1.
+  out.updatedAt = Number(raw?.updatedAt) || 1
+  out.syncedAt = Number(raw?.syncedAt) || 0
+  return out
+}
+
+/** Nothing typed on it yet but the date: kept on this device, not sent to the history. */
+export const isBlank = (bill: PadBill) =>
+  TYPED_FIELDS.every((key) => key === 'date' || !bill[key].trim())
+
+/** Changed here since the shared history last took it. */
+export const needsSending = (bill: PadBill) => !isBlank(bill) && bill.updatedAt > bill.syncedAt
+
+/** A row of the shared history, as Convex sends it. */
+export type SharedSheet = { sheetId: string; updatedAt: number } & Record<(typeof TYPED_FIELDS)[number], string>
+
+/** This device's sheet as a row for the shared history. */
+export const toShared = (bill: PadBill): SharedSheet => ({
+  sheetId: bill.id,
+  ...Object.fromEntries(TYPED_FIELDS.map((key) => [key, bill[key]])) as Record<(typeof TYPED_FIELDS)[number], string>,
+  updatedAt: bill.updatedAt,
+})
+
+/**
+ * This device's list brought up to the shared history.
+ *
+ * The shared order comes first. Where both have a sheet, the newer copy wins
+ * (a change made here and not yet sent is kept). A sheet only here stays if it
+ * was never sent (typed offline, or still blank); one that was sent and is no
+ * longer shared was deleted on another device, so it goes. A sheet this device
+ * deleted and has not yet told the history about stays out.
+ */
+export function mergeSheets(local: PadBill[], shared: SharedSheet[], deleting: ReadonlySet<string> = new Set()): PadBill[] {
+  const mine = new Map(local.map((bill) => [bill.id, bill]))
+  const out: PadBill[] = []
+  const seen = new Set<string>()
+  for (const row of shared) {
+    if (deleting.has(row.sheetId) || seen.has(row.sheetId)) continue
+    seen.add(row.sheetId)
+    const here = mine.get(row.sheetId)
+    if (here && here.updatedAt > row.updatedAt) out.push(here)
+    else out.push({ ...normalisePad({ ...row, id: row.sheetId }), updatedAt: row.updatedAt, syncedAt: row.updatedAt })
+  }
+  for (const bill of local) {
+    if (seen.has(bill.id) || deleting.has(bill.id)) continue
+    if (bill.syncedAt === 0) out.push(bill)
+  }
   return out
 }
 

@@ -148,6 +148,26 @@ export default defineSchema({
     at: v.number(),
   }).index('by_key', ['key']),
 
+  // ── The letterhead pad (Counter > Pad bill) ───────────────────────────────
+  // One row per sheet typed: an order and the advance taken for it. The
+  // Advance history every device shares (src/features/pad/PadMaker.tsx).
+  // `sheetId` is the id the device gave it, so an offline edit finds its row.
+  padBills: defineTable({
+    sheetId: v.string(),
+    date: v.string(),
+    refNo: v.string(),
+    billNo: v.string(),
+    customer: v.string(),
+    place: v.string(),
+    phone: v.string(),
+    extra: v.string(),
+    lines: v.string(),
+    advance: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_sheet', ['sheetId'])
+    .index('by_created', ['createdAt']),
+
   // ── Toto driver contacts (single-row snapshot) ────────────────────────────
   totoStore: defineTable({
     drivers: v.array(v.any()),

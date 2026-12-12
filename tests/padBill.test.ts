@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { advanceFigure, customerLine, dropFirstSheets, fingerprint, normalisePad, numberedLines, padDate } from '../src/features/pad/pad'
+import {
+  advanceFigure, customerLine, dropFirstSheets, fingerprint, mergeSheets, needsSending, normalisePad, numberedLines, padDate,
+  toShared, type PadBill, type SharedSheet,
+} from '../src/features/pad/pad'
 
 describe('the letterhead pad sheet', () => {
   it('dates a sheet the way the shop writes it', () => {
@@ -47,5 +50,56 @@ describe('the letterhead pad sheet', () => {
     expect(fingerprint('abc')).toBe('7aigaz')
     expect(fingerprint('2026-12-12|9000000000')).toBe('1ess5io')
     expect(fingerprint('a')).not.toBe(fingerprint('b'))
+  })
+})
+
+describe('the shared Advance history', () => {
+  const local = (id: string, customer: string, updatedAt: number, syncedAt: number): PadBill =>
+    ({ ...normalisePad({ id, customer, date: '2026-12-12' }), updatedAt, syncedAt })
+  const shared = (sheetId: string, customer: string, updatedAt: number): SharedSheet =>
+    ({ ...toShared(normalisePad({ id: sheetId, customer, date: '2026-12-12' })), updatedAt })
+  const names = (bills: PadBill[]) => bills.map((b) => b.customer)
+
+  it('takes in sheets saved on other devices, in the shared order', () => {
+    const merged = mergeSheets([local('a', 'Mine', 5, 5)], [shared('b', 'From the phone', 3), shared('a', 'Mine', 5)])
+    expect(names(merged)).toEqual(['From the phone', 'Mine'])
+    expect(merged.every((b) => !needsSending(b))).toBe(true)
+  })
+
+  it('keeps a change made here that is newer than the shared copy', () => {
+    const merged = mergeSheets([local('a', 'Typed just now', 9, 5)], [shared('a', 'Old name', 5)])
+    expect(names(merged)).toEqual(['Typed just now'])
+    expect(needsSending(merged[0])).toBe(true)
+  })
+
+  it('takes the shared copy when another device changed it later', () => {
+    const merged = mergeSheets([local('a', 'Old name', 5, 5)], [shared('a', 'Fixed on the PC', 8)])
+    expect(names(merged)).toEqual(['Fixed on the PC'])
+    expect(merged[0].syncedAt).toBe(8)
+  })
+
+  it('keeps a sheet typed offline, and drops one deleted on another device', () => {
+    const merged = mergeSheets(
+      [local('offline', 'Typed offline', 4, 0), local('gone', 'Deleted on the phone', 3, 3)],
+      [shared('kept', 'Still shared', 2)],
+    )
+    expect(names(merged)).toEqual(['Still shared', 'Typed offline'])
+  })
+
+  it('leaves out a sheet deleted here until the history has been told', () => {
+    const merged = mergeSheets([], [shared('a', 'Deleting', 2), shared('b', 'Kept', 3)], new Set(['a']))
+    expect(names(merged)).toEqual(['Kept'])
+  })
+
+  it('sends a sheet once something is typed on it, never a blank one', () => {
+    expect(needsSending(local('x', '', 9, 0))).toBe(false)
+    expect(needsSending(local('x', 'Harsh', 9, 0))).toBe(true)
+    expect(needsSending(local('x', 'Harsh', 9, 9))).toBe(false)
+  })
+
+  it('counts a sheet saved before the shared history as never sent', () => {
+    const old = normalisePad({ id: 'h', customer: 'Saved before', date: '2026-12-12' })
+    expect(old.syncedAt).toBe(0)
+    expect(needsSending(old)).toBe(true)
   })
 })

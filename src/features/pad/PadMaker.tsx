@@ -1,38 +1,116 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal, flushSync } from 'react-dom'
+import { useMutation, useQuery } from 'convex/react'
 import { ChevronLeft, ChevronRight, ImageDown, Plus, Printer, Share2, Trash2 } from 'lucide-react'
+import { api } from '../../../convex/_generated/api'
 import { Button, Input, Page, PageHeader, Select } from '../../components/ui'
 import { toast } from '../../components/Toast'
+import { convexEnabled } from '../../lib/convexSync'
 import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
 import PadPaper from './PadPaper'
-import { dropFirstSheets, newPadBill, normalisePad, padDate, type PadBill } from './pad'
+import { dropFirstSheets, mergeSheets, needsSending, newPadBill, normalisePad, padDate, toShared, type PadBill, type SharedSheet } from './pad'
 
 const STORE_KEY = 'shiv.pad.bills'
 
 /**
- * Every sheet made on this device, oldest first: the history. v 2 is a list
- * that no longer has the five ready-made sheets the page first came with.
+ * The Advance history as this device has it, oldest first: the shared one
+ * (Convex, every device) with what was typed here and not yet sent. Kept on the
+ * device too, so the page opens at once and works with no internet.
+ *
+ * curId is the sheet on screen. deleting holds sheets deleted here that the
+ * shared history has not yet been told about. v 2 dropped the five ready-made
+ * sheets the page first came with; v 3 is the shared history.
  */
-type Book = { v?: number; cur: number; bills: PadBill[] }
+type Book = { v: 3; curId: string; bills: PadBill[]; deleting: string[] }
+
+/** The sheet on screen still there, or the newest one. */
+function settle(book: Omit<Book, 'curId'> & { curId?: string }): Book {
+  const bills = book.bills.length ? book.bills : [newPadBill()]
+  const curId = bills.some((bill) => bill.id === book.curId) ? book.curId! : bills[bills.length - 1].id
+  return { ...book, v: 3, bills, curId }
+}
 
 function readBook(): Book {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as Book | null
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as
+      | (Partial<Book> & { v?: number; cur?: number; bills?: unknown[] })
+      | null
     if (saved && Array.isArray(saved.bills)) {
-      let bills = saved.bills.map((bill) => normalisePad(bill))
-      let cur = saved.cur || 0
-      if ((saved.v ?? 1) < 2) {
-        // Once: the ready-made sheets go, the counter's own stay.
-        const kept = dropFirstSheets(bills)
-        if (kept.length !== bills.length) cur = kept.length - 1
-        bills = kept
-      }
-      if (bills.length) return { v: 2, cur: Math.min(Math.max(0, cur), bills.length - 1), bills }
+      let bills = saved.bills.map((bill) => normalisePad(bill as Partial<PadBill>))
+      // Once: the ready-made sheets go, the counter's own stay.
+      if ((saved.v ?? 1) < 2) bills = dropFirstSheets(bills)
+      const curId = saved.curId ?? bills[Math.min(saved.cur ?? bills.length - 1, bills.length - 1)]?.id
+      return settle({ v: 3, bills, curId, deleting: Array.isArray(saved.deleting) ? saved.deleting : [] })
     }
   } catch {
     // A list that will not read starts again with one blank sheet.
   }
-  return { v: 2, cur: 0, bills: [newPadBill()] }
+  return settle({ v: 3, bills: [], deleting: [] })
+}
+
+/** How often a sheet that could not be sent (no internet) is tried again. */
+const RETRY_MS = 20_000
+
+/**
+ * Keeps this device's list and the shared history the same: takes in what the
+ * other devices saved, and sends up what was typed or deleted here. Only where
+ * there is a Convex address (the page itself works without one).
+ */
+function PadSync({ book, setBook }: { book: Book; setBook: Dispatch<SetStateAction<Book>> }) {
+  const shared = useQuery(api.padBills.list, {}) as SharedSheet[] | undefined
+  const save = useMutation(api.padBills.save)
+  const remove = useMutation(api.padBills.remove)
+  const [tick, setTick] = useState(0)
+
+  // In: the shared history, with this device's unsent work kept.
+  useEffect(() => {
+    if (!shared) return
+    setBook((current) => {
+      const bills = mergeSheets(current.bills, shared, new Set(current.deleting))
+      if (JSON.stringify(bills) === JSON.stringify(current.bills)) return current
+      return settle({ ...current, bills })
+    })
+  }, [shared, setBook])
+
+  // Out: a moment after typing stops, every changed sheet and every deletion.
+  const pending = book.bills.filter(needsSending)
+  const deleting = book.deleting
+  const waiting = pending.length + deleting.length
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(async () => {
+      for (const bill of pending) {
+        try {
+          await save(toShared(bill))
+          setBook((current) => ({
+            ...current,
+            bills: current.bills.map((item) =>
+              item.id === bill.id && item.updatedAt === bill.updatedAt ? { ...item, syncedAt: bill.updatedAt } : item),
+          }))
+        } catch {
+          // No internet: kept here and tried again.
+        }
+      }
+      for (const sheetId of deleting) {
+        try {
+          await remove({ sheetId })
+          setBook((current) => ({ ...current, deleting: current.deleting.filter((id) => id !== sheetId) }))
+        } catch {
+          // Tried again.
+        }
+      }
+    }, 800)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book, tick])
+
+  useEffect(() => {
+    if (!waiting) return
+    const every = setInterval(() => setTick((n) => n + 1), RETRY_MS)
+    return () => clearInterval(every)
+  }, [waiting])
+
+  return null
 }
 
 const label = (bill: PadBill, index: number) =>
@@ -53,11 +131,12 @@ export function PadMaker() {
   const [book, setBook] = useState<Book>(readBook)
   const [printing, setPrinting] = useState<PadBill[] | null>(null)
   const [busy, setBusy] = useState(false)
-  const bill = book.bills[book.cur]
+  const cur = Math.max(0, book.bills.findIndex((item) => item.id === book.curId))
+  const bill = book.bills[cur]
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ ...book, v: 2 }))
+      localStorage.setItem(STORE_KEY, JSON.stringify(book))
     } catch {
       // Private window or full storage: the sheet on screen still works.
     }
@@ -66,22 +145,31 @@ export function PadMaker() {
   const set = (field: keyof PadBill, value: string) =>
     setBook((current) => ({
       ...current,
-      bills: current.bills.map((item, index) => {
-        if (index !== current.cur) return item
-        return { ...item, [field]: value }
-      }),
+      bills: current.bills.map((item) =>
+        item.id === current.curId ? { ...item, [field]: value, updatedAt: Date.now() } : item),
     }))
 
   const go = (index: number) =>
-    setBook((current) => ({ ...current, cur: Math.min(Math.max(0, index), current.bills.length - 1) }))
+    setBook((current) => {
+      const to = current.bills[Math.min(Math.max(0, index), current.bills.length - 1)]
+      return to ? { ...current, curId: to.id } : current
+    })
 
-  const addSheet = () => setBook((current) => ({ cur: current.bills.length, bills: [...current.bills, newPadBill()] }))
+  const addSheet = () =>
+    setBook((current) => {
+      const sheet = newPadBill()
+      return { ...current, curId: sheet.id, bills: [...current.bills, sheet] }
+    })
 
   const removeSheet = () => {
-    if (!window.confirm(`Delete the sheet for ${bill.customer.trim() || 'this customer'}? This cannot be undone.`)) return
+    if (!window.confirm(`Delete the sheet for ${bill.customer.trim() || 'this customer'}? It goes from every device. This cannot be undone.`)) return
     setBook((current) => {
-      const bills = current.bills.filter((_, index) => index !== current.cur)
-      return bills.length ? { cur: Math.min(current.cur, bills.length - 1), bills } : { cur: 0, bills: [newPadBill()] }
+      const gone = current.bills.find((item) => item.id === current.curId)
+      const bills = current.bills.filter((item) => item.id !== current.curId)
+      const before = Math.max(0, current.bills.findIndex((item) => item.id === current.curId) - 1)
+      // A sheet the shared history has is deleted there too, on every device.
+      const deleting = gone && gone.syncedAt > 0 ? [...current.deleting, gone.id] : current.deleting
+      return settle({ ...current, bills, deleting, curId: bills[Math.min(before, bills.length - 1)]?.id })
     })
   }
 
@@ -126,18 +214,19 @@ export function PadMaker() {
           </div>
         }
       />
+      {convexEnabled() && <PadSync book={book} setBook={setBook} />}
       <Page>
         <div className="flex flex-wrap items-start gap-6">
           <div className="w-full min-w-0 flex-1 space-y-3 md:w-auto md:min-w-[420px] md:max-w-[560px]">
             <div className="flex items-end gap-2">
-              <Button variant="outline" aria-label="Previous sheet" onClick={() => go(book.cur - 1)} disabled={book.cur === 0}><ChevronLeft /></Button>
+              <Button variant="outline" aria-label="Previous sheet" onClick={() => go(cur - 1)} disabled={cur === 0}><ChevronLeft /></Button>
               <div className="min-w-0 flex-1">
-                {/* Advance history: every sheet made here, the newest at the top. */}
-                <Select label={`Advance history (${book.bills.length})`} value={book.cur} onChange={(e) => go(Number(e.target.value))}>
+                {/* Advance history: every sheet made on any device, the newest at the top. */}
+                <Select label={`Advance history (${book.bills.length})`} value={cur} onChange={(e) => go(Number(e.target.value))}>
                   {book.bills.map((item, index) => <option key={item.id} value={index}>{label(item, index)}</option>).reverse()}
                 </Select>
               </div>
-              <Button variant="outline" aria-label="Next sheet" onClick={() => go(book.cur + 1)} disabled={book.cur === book.bills.length - 1}><ChevronRight /></Button>
+              <Button variant="outline" aria-label="Next sheet" onClick={() => go(cur + 1)} disabled={cur === book.bills.length - 1}><ChevronRight /></Button>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

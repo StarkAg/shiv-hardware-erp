@@ -82,6 +82,7 @@ import type * as migrateLedger from "../migrateLedger.js";
 import type * as money from "../money.js";
 import type * as monthly from "../monthly.js";
 import type * as oldBills from "../oldBills.js";
+import type * as padBills from "../padBills.js";
 import type * as photoSwap from "../photoSwap.js";
 import type * as photos from "../photos.js";
 import type * as prices from "../prices.js";
@@ -185,6 +186,7 @@ declare const fullApi: ApiFromModules<{
   money: typeof money;
   monthly: typeof monthly;
   oldBills: typeof oldBills;
+  padBills: typeof padBills;
   photoSwap: typeof photoSwap;
   photos: typeof photos;
   prices: typeof prices;
