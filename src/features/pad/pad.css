@@ -1,0 +1,43 @@
+/* The typed writing: Barlow Semi Condensed, already shipped with the app for
+   the ledger, so the sheet looks the same offline and on every computer. */
+@font-face {
+  font-family: 'Pad Type';
+  src: url('../ledger/fonts/barlow-semi-condensed-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pad Type';
+  src: url('../ledger/fonts/barlow-semi-condensed-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Pad Type';
+  src: url('../ledger/fonts/barlow-semi-condensed-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+/* The pad sheet on screen: a white A4 page with a hairline, shrunk to fit beside the form. */
+.pad-preview .pad-sheet {
+  outline: 1px solid #c9cfd5;
+}
+.pad-preview { zoom: 0.62; }
+@media screen and (max-width: 900px) { .pad-preview { zoom: 0.5; } }
+@media screen and (max-width: 560px) { .pad-preview { zoom: 0.42; } }
+
+/* The sheets to print are drawn straight into <body>, outside the Counter's
+   one-screen-high shell, so every page of a "Print all" comes out. */
+.pad-print { display: none; }
+
+@media print {
+  body.printing-pad > *:not(.pad-print) { display: none !important; }
+  body.printing-pad .pad-print { display: block; }
+  body.printing-pad .pad-print .pad-sheet {
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-pad .pad-print .pad-sheet:last-child { break-after: auto; }
+}

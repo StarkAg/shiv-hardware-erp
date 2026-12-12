@@ -27,6 +27,7 @@ import { Inventory } from './features/inventory/Inventory'
 import { RateManager } from './features/rates/RateManager'
 import { AluminiumCosting } from './features/rates/AluminiumCosting'
 import { SlipMaker } from './features/slip/SlipMaker'
+import { PadMaker } from './features/pad/PadMaker'
 import { Transport } from './features/transport/Transport'
 import { Customers } from './features/customers/Customers'
 import { Printers } from './features/print/Printers'
@@ -152,6 +153,7 @@ const router = createHashRouter([
       { path: 'aluminium-rates', element: <AluminiumCosting /> },
       { path: 'aluminium-rates/:product', element: <AluminiumCosting /> },
       { path: 'slip', element: <SlipMaker /> },
+      { path: 'pad', element: <PadMaker /> },
       { path: 'transport', element: <Transport /> },
       { path: 'transport/:view', element: <Transport /> },
       { path: 'customers', element: <Customers /> },

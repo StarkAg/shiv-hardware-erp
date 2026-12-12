@@ -1,5 +1,5 @@
 import {
-  Calculator, CarTaxiFront, ClipboardList, CreditCard, FileText, History, IndianRupee, Inbox, Package, Printer, ScrollText, ShieldCheck,
+  Calculator, CarTaxiFront, ClipboardList, CreditCard, FileText, History, IndianRupee, Inbox, NotebookPen, Package, Printer, ScrollText, ShieldCheck,
 } from 'lucide-react'
 
 /**
@@ -15,6 +15,8 @@ export const NAV = [
       { to: '/history', label: 'Quote history', icon: History },
       // The handwritten slip, for the customer: nothing goes in the books.
       { to: '/slip', label: 'Slip', icon: ScrollText },
+      // The letterhead pad: an order and its advance, typed on the shop's heading.
+      { to: '/pad', label: 'Pad bill', icon: NotebookPen },
     ],
   },
   {
