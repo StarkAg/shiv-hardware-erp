@@ -107,8 +107,10 @@ export default function PadPaper({ bill, width = 794 }: { bill: PadBill; width?:
         <text x={700} y={RULE_Y} fontFamily={SERIF} fontSize={20} fontWeight={700} fontStyle="italic" fill={PRINT}>Date</text>
         <line x1={748} y1={RULE_Y + 3} x2={RIGHT} y2={RULE_Y + 3} stroke={PRINT} strokeWidth={1.3} />
 
-        <Typed x={138} y={RULE_Y - 4} text={bill.refNo.trim()} room={188} size={26} />
-        <Typed x={847} y={RULE_Y - 5} text={padDate(bill.date)} room={190} size={30} anchor="middle" weight={600} />
+        {/* Ref. No. and Date typed alike: one size and weight, each centred on its own
+            line and sitting just above it, as a pen would write them. */}
+        <Typed x={229} y={RULE_Y - 2} text={bill.refNo.trim()} room={190} size={30} anchor="middle" weight={600} />
+        <Typed x={847} y={RULE_Y - 2} text={padDate(bill.date)} room={190} size={30} anchor="middle" weight={600} />
 
         {custRows.map((row, index) => (
           <g key={index}>
@@ -118,7 +120,7 @@ export default function PadPaper({ bill, width = 794 }: { bill: PadBill; width?:
         ))}
 
         {lines.map((line, index) => (
-          <Typed key={index} x={LEFT + 6} y={orderTop + index * LINE} text={line} room={RIGHT - LEFT - 6} />
+          <Typed key={index} x={LEFT} y={orderTop + index * LINE} text={line} room={RIGHT - LEFT} />
         ))}
 
         {advance && (
