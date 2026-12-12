@@ -5,23 +5,34 @@ import { Button, Input, Page, PageHeader, Select } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
 import PadPaper from './PadPaper'
-import { FIRST_PADS, newPadBill, normalisePad, padDate, parsePadData, type PadBill } from './pad'
+import { dropFirstSheets, newPadBill, normalisePad, padDate, parsePadData, type PadBill } from './pad'
 
 const STORE_KEY = 'shiv.pad.bills'
 
-type Book = { cur: number; bills: PadBill[] }
+/**
+ * Every sheet made on this device, oldest first: the history. v 2 is a list
+ * that no longer has the five ready-made sheets the page first came with.
+ */
+type Book = { v?: number; cur: number; bills: PadBill[] }
 
 function readBook(): Book {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as Book | null
-    if (saved && Array.isArray(saved.bills) && saved.bills.length) {
-      const bills = saved.bills.map((bill) => normalisePad(bill))
-      return { cur: Math.min(Math.max(0, saved.cur || 0), bills.length - 1), bills }
+    if (saved && Array.isArray(saved.bills)) {
+      let bills = saved.bills.map((bill) => normalisePad(bill))
+      let cur = saved.cur || 0
+      if ((saved.v ?? 1) < 2) {
+        // Once: the ready-made sheets go, the counter's own stay.
+        const kept = dropFirstSheets(bills)
+        if (kept.length !== bills.length) cur = kept.length - 1
+        bills = kept
+      }
+      if (bills.length) return { v: 2, cur: Math.min(Math.max(0, cur), bills.length - 1), bills }
     }
   } catch {
-    // A list that will not read starts again from the first sheets.
+    // A list that will not read starts again with one blank sheet.
   }
-  return { cur: 0, bills: FIRST_PADS.map((bill) => ({ ...bill })) }
+  return { v: 2, cur: 0, bills: [newPadBill()] }
 }
 
 const label = (bill: PadBill, index: number) =>
@@ -29,6 +40,9 @@ const label = (bill: PadBill, index: number) =>
 
 /** A width that prints as A4 (210mm at 96 per inch), a hair under so no page spills. */
 const PRINT_WIDTH = 793
+
+/** Print gives two of the sheet: one for the customer, one for the shop (owner, 12 Dec 2026). */
+const COPIES = 2
 
 /**
  * The letterhead pad, typed: an order and the advance taken for it, on the
@@ -43,7 +57,7 @@ export function PadMaker() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(book))
+      localStorage.setItem(STORE_KEY, JSON.stringify({ ...book, v: 2 }))
     } catch {
       // Private window or full storage: the sheet on screen still works.
     }
@@ -121,7 +135,7 @@ export function PadMaker() {
           <div className="hidden flex-wrap items-center gap-2 md:flex">
             <Button variant="outline" onClick={addSheet}><Plus />New sheet</Button>
             <Button variant="outline" onClick={pasteSheets}><ClipboardPaste />Paste</Button>
-            <Button variant="outline" onClick={() => print([bill])}><Printer />Print</Button>
+            <Button variant="outline" onClick={() => print(Array(COPIES).fill(bill))}><Printer />Print</Button>
             <Button variant="outline" onClick={() => print(book.bills)}><Printer />Print all ({book.bills.length})</Button>
             <Button onClick={saveImage} disabled={busy}><ImageDown />{busy ? 'Making...' : 'Save image'}</Button>
           </div>
@@ -133,8 +147,9 @@ export function PadMaker() {
             <div className="flex items-end gap-2">
               <Button variant="outline" aria-label="Previous sheet" onClick={() => go(book.cur - 1)} disabled={book.cur === 0}><ChevronLeft /></Button>
               <div className="min-w-0 flex-1">
-                <Select label="Sheet" value={book.cur} onChange={(e) => go(Number(e.target.value))}>
-                  {book.bills.map((item, index) => <option key={item.id} value={index}>{label(item, index)}</option>)}
+                {/* The history: every sheet made here, the newest at the top. */}
+                <Select label={`History (${book.bills.length})`} value={book.cur} onChange={(e) => go(Number(e.target.value))}>
+                  {book.bills.map((item, index) => <option key={item.id} value={index}>{label(item, index)}</option>).reverse()}
                 </Select>
               </div>
               <Button variant="outline" aria-label="Next sheet" onClick={() => go(book.cur + 1)} disabled={book.cur === book.bills.length - 1}><ChevronRight /></Button>
@@ -182,13 +197,13 @@ export function PadMaker() {
           <Button variant="outline" onClick={addSheet} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Plus size={18} />New</Button>
           <Button variant="outline" onClick={saveImage} disabled={busy} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Share2 size={18} />{busy ? 'Making' : 'Share'}</Button>
           <Button variant="outline" onClick={() => print(book.bills)} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Printer size={18} />All ({book.bills.length})</Button>
-          <Button onClick={() => print([bill])} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Printer size={18} />Print</Button>
+          <Button onClick={() => print(Array(COPIES).fill(bill))} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold"><Printer size={18} />Print</Button>
         </div>
       </Page>
 
       {printing && createPortal(
         <div className="pad-print">
-          {printing.map((sheet) => <PadPaper key={sheet.id} bill={sheet} width={PRINT_WIDTH} />)}
+          {printing.map((sheet, index) => <PadPaper key={`${sheet.id}-${index}`} bill={sheet} width={PRINT_WIDTH} />)}
         </div>,
         document.body,
       )}

@@ -95,28 +95,25 @@ export function parsePadData(text: string): PadBill[] {
     .map((item) => normalisePad({ ...item, id: undefined }))
 }
 
+/** A short fingerprint of a text (FNV-1a), so a sheet can be known without keeping what is on it. */
+export function fingerprint(text: string) {
+  let hash = 0x811c9dc5
+  for (const char of text) {
+    hash ^= char.charCodeAt(0)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return hash.toString(36)
+}
+
 /**
- * The pad sheets written by hand between 28 Nov and 10 Dec 2026, typed in from
- * their photos so the first prints are the real ones.
+ * The five sheets the Pad bill first came with (12 Dec 2026), by date and mobile.
+ * The owner wanted no ready-made sheets, only the ones made at the counter, so a
+ * device that still has them drops them once (see dropFirstSheets).
  */
-export const FIRST_PADS: PadBill[] = [
-  {
-    date: '2026-11-28', customer: 'Pankaj Thakur Jee', place: 'Ramgarh College', phone: '8271040009',
-    lines: 'DDSM PM UVHD19   1 pc | without hinges / fitting, new cutting', advance: '1000',
-  },
-  {
-    date: '2026-12-06', customer: 'Md. Afzal Jee', place: 'Chitarpur', phone: '9199993298',
-    lines: '3T Slider   2 pc   H/4m Blk Karatachi / Brown PC', advance: '2000',
-  },
-  {
-    date: '2026-12-07', customer: 'Sandeep Bediya Ji', place: 'Sidhwar', phone: '7907945698', refNo: 'RCT-0360', billNo: '1170',
-    lines: 'DDSM 9161WA   1 pc | without hinges / fitting, new cutting', advance: '2000',
-  },
-  {
-    date: '2026-12-09', customer: 'Gannu Raj Ji', place: 'Naisarai', phone: '7903730186',
-    lines: 'DDSM 9156 CU   1 pc\nAlum. Door   1 pc', advance: '500',
-  },
-  {
-    date: '2026-12-10', customer: 'Pinku Kumar Jee', place: 'Lari', phone: '9955656968', advance: '500',
-  },
-].map((bill) => normalisePad(bill))
+const FIRST_SHEETS = new Set(['1h68yaa', 'kia5d4', '18c458p', 'tbmddv', '1ows1d5'])
+
+export const isFirstSheet = (bill: Pick<PadBill, 'date' | 'phone'>) =>
+  FIRST_SHEETS.has(fingerprint(`${bill.date}|${bill.phone.trim()}`))
+
+/** The sheets kept, the five ready-made ones left out. */
+export const dropFirstSheets = (bills: PadBill[]) => bills.filter((bill) => !isFirstSheet(bill))

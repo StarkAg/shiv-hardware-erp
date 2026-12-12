@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceFigure, customerLine, FIRST_PADS, normalisePad, numberedLines, padDate, parsePadData } from '../src/features/pad/pad'
+import { advanceFigure, customerLine, dropFirstSheets, fingerprint, normalisePad, numberedLines, padDate, parsePadData } from '../src/features/pad/pad'
 
 describe('the letterhead pad sheet', () => {
   it('dates a sheet the way the shop writes it', () => {
@@ -42,13 +42,20 @@ describe('the letterhead pad sheet', () => {
     expect(() => parsePadData('no data')).toThrow()
   })
 
-  it('starts with the five sheets written by hand, oldest first', () => {
-    expect(FIRST_PADS.map((b) => [padDate(b.date), b.customer, b.advance])).toEqual([
-      ['28/11/26', 'Pankaj Thakur Jee', '1000'],
-      ['6/12/26', 'Md. Afzal Jee', '2000'],
-      ['7/12/26', 'Sandeep Bediya Ji', '2000'],
-      ['9/12/26', 'Gannu Raj Ji', '500'],
-      ['10/12/26', 'Pinku Kumar Jee', '500'],
+  // The ready-made sheets are known only by fingerprint, so no customer's mobile is
+  // written here; the match against the real five was checked once by hand.
+  it('keeps every sheet made at the counter', () => {
+    const sheet = (date: string, phone: string, customer: string) => normalisePad({ date, phone, customer })
+    const kept = dropFirstSheets([
+      sheet('2026-12-12', '9000000000', 'made at the counter'),
+      sheet('2026-12-13', '', 'no mobile yet'),
     ])
+    expect(kept.map((b) => b.customer)).toEqual(['made at the counter', 'no mobile yet'])
+  })
+
+  it('fingerprints text the same way every time', () => {
+    expect(fingerprint('abc')).toBe('7aigaz')
+    expect(fingerprint('2026-12-12|9000000000')).toBe('1ess5io')
+    expect(fingerprint('a')).not.toBe(fingerprint('b'))
   })
 })
