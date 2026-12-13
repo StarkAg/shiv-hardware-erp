@@ -413,6 +413,44 @@ export const chargeRent = internalMutation({
   },
 });
 
+/**
+ * The month's rent posted by itself at the end of the month (owner, 13 Dec
+ * 2026: "auto post bill at end of each month"). Runs every night at 11:30 pm
+ * in the shop (convex/crons.ts) and does something only on the month's last
+ * day: every premises with a monthly figure is charged that month, dated the
+ * 1st like every other month, unless it is already charged. A month missed
+ * (the job down that night) is charged by Charge on the rent screen or
+ * `monthly:chargeRent`.
+ */
+export const rentMonthEnd = internalMutation({
+  args: { now: v.optional(v.number()) },
+  handler: async (ctx, { now }) => {
+    const ist = (ms: number) => new Date(ms + 5.5 * 3_600_000);
+    const today = ist(now ?? Date.now());
+    const tomorrow = ist((now ?? Date.now()) + 86_400_000);
+    if (today.getUTCMonth() === tomorrow.getUTCMonth()) return { lastDay: false };
+    const month = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}`;
+    const setup = await ensure(ctx);
+    const posted: string[] = [];
+    let total = 0;
+    for (const account of await accountsOf(ctx, "rent")) {
+      if ((await charge(ctx, setup, "rent", account, month)) === "posted") {
+        posted.push(account.name);
+        total += account.monthly!;
+      }
+    }
+    if (posted.length) {
+      await record(
+        ctx,
+        "monthly.charge",
+        `Rent for ${monthLabel(month)} posted at the month's end — ${posted.join(", ")}, ${money(total)}`,
+        { entity: "monthly", detail: { kind: "rent", month, posted, by: "month-end" } }
+      );
+    }
+    return { lastDay: true, month: monthLabel(month), posted, total: round2(total) };
+  },
+});
+
 /** A new rent on one premises. Months already charged stay at what they were. */
 export const setRent = internalMutation({
   args: { name: v.string(), monthly: v.number(), dryRun: v.boolean() },

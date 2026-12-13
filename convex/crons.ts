@@ -41,4 +41,9 @@ crons.interval('bring the books fingerprint into bitcoin', { hours: 3 }, interna
 // at 1:45 am in the shop, after the history check and before the backup.
 crons.daily('verify the books', { hourUTC: 20, minuteUTC: 15 }, internal.integrity.run, { by: 'night' })
 
+// Each premises' rent for the month goes on the books by itself on the month's
+// last day, at 11:30 pm in the shop (convex/monthly.ts rentMonthEnd; it does
+// nothing on any other night).
+crons.daily('post the month\'s rent', { hourUTC: 18, minuteUTC: 0 }, internal.monthly.rentMonthEnd, {})
+
 export default crons

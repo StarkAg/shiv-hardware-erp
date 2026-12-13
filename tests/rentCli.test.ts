@@ -56,6 +56,23 @@ describe('rent from the command line', () => {
       .rejects.toThrow('not a rent account')
   })
 
+  it('posts the month by itself on its last night only, and only once', async () => {
+    const t = await premises()
+    // 11:30 pm in the shop is 18:00 UTC.
+    const night = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 18, 0)
+    expect(await t.mutation(internal.monthly.rentMonthEnd, { now: night(2026, 12, 30) })).toEqual({ lastDay: false })
+    expect(await owed(t)).toEqual({})
+    expect(await t.mutation(internal.monthly.rentMonthEnd, { now: night(2026, 12, 31) }))
+      .toMatchObject({ lastDay: true, month: 'Dec 2026', posted: ['Advo Pramod Singh', 'Front Godown'], total: 66200 })
+    expect((await t.mutation(internal.monthly.rentMonthEnd, { now: night(2026, 12, 31) })).posted).toEqual([])
+    expect(await owed(t)).toEqual({ 'Advo Pramod Singh': 40000, 'Front Godown': 26200 })
+    const dates = await t.run(async (ctx) => (await ctx.db.query('vouchers').collect()).map((v) => [v.refNo, v.date]))
+    expect(dates).toEqual([['Dec 2026', Date.UTC(2026, 11, 1)], ['Dec 2026', Date.UTC(2026, 11, 1)]])
+    expect(await t.mutation(internal.monthly.rentMonthEnd, { now: night(2026, 2, 27) })).toEqual({ lastDay: false })
+    expect(await t.mutation(internal.monthly.rentMonthEnd, { now: night(2026, 2, 28) }))
+      .toMatchObject({ lastDay: true, month: 'Feb 2026' })
+  })
+
   it('changes the rent for months charged after it, not before', async () => {
     const t = await premises()
     await t.mutation(internal.monthly.chargeRent, { month: '2026-11', only: ['Advo Pramod Singh'], dryRun: false })
