@@ -262,6 +262,16 @@ have yet, posted as a receipt.
   account is moved with
   `npx convex run --prod merge:accounts '{"pairs":[{"keep":"…","absorb":"…"}],"dryRun":true}'`
   (then without `dryRun`), as BILL-1320 was.
+- **"Return Slip" or "GR" on a customer's slip is a GOODS RETURN, not a sale**
+  (owner, 13 Dec 2026: "its a gr u posted wrong"). M/s Pappu Jee, Naisarai's
+  return slip 04 of 17/8/26 (six lines, 10,965, "GR" at the foot) had gone in
+  as sale SAL-0040, so the account showed 10,965 owed instead of 10,965 off,
+  21,930 out. Post it as a return, which credits the party against Sales Return:
+  `cliBooks:post '{"kind":"return","party":"…","date":"YYYY-MM-DD","amount":…,"refNo":"…","photos":["kg2…"]}'`
+  (dry run first; its `possibleDuplicate` names the wrong sale). Done as GR-0039
+  (bill 1412). `vouchers:retype` cannot make a sale a goods return, and
+  `vouchers:remove`/`createGoodsReturn` need the shop PIN, so the wrong sale is
+  deleted on the panel by the owner (it goes to Trash).
 - `voucherInbox:postQueued` refuses a date after today and a bill no longer in the
   queue (posted from the panel meanwhile).
 - Tests: `tests/postQueued.test.ts`.
