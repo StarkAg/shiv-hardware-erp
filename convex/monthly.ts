@@ -355,6 +355,82 @@ export const chargeMonth = mutation({
   },
 });
 
+/**
+ * The rent screen's "Charge <month>" and "Change the monthly figure", from the
+ * command line, where the shop PIN cannot be typed (owner, 13 Dec 2026: "use
+ * code and do all"). Look first with `dryRun`, then run without it:
+ *
+ *   npx convex run --prod monthly:chargeRent '{"month":"2026-11","dryRun":true}'
+ *   npx convex run --prod monthly:setRent '{"name":"Advo Pramod Singh","monthly":44500,"dryRun":true}'
+ *
+ * `only` charges the named premises alone; without it every premises with a
+ * monthly figure is charged, as the button does. A month already charged is
+ * left as it is.
+ */
+export const chargeRent = internalMutation({
+  args: { month: v.string(), only: v.optional(v.array(v.string())), dryRun: v.boolean() },
+  handler: async (ctx, { month, only, dryRun }) => {
+    if (!MONTH_KEY.test(month)) throw new Error(`Not a month: ${month}`);
+    const label = monthLabel(month);
+    const accounts = await accountsOf(ctx, "rent");
+    for (const name of only ?? []) {
+      if (!accounts.some((a) => a.name === name)) throw new Error(`${name} is not a rent account`);
+    }
+    const chosen = accounts.filter((a) => !only || only.includes(a.name));
+    const journal = await ctx.db
+      .query("voucherTypes")
+      .withIndex("by_name", (q) => q.eq("name", "Journal"))
+      .unique();
+    const plan = [];
+    for (const account of chosen) {
+      const vouchers = await ctx.db
+        .query("vouchers")
+        .withIndex("by_party", (q) => q.eq("partyLedgerId", account._id))
+        .collect();
+      const already = vouchers.some((vch) => journal && vch.typeId === journal._id && vch.refNo === label);
+      plan.push({ name: account.name, amount: account.monthly ?? 0, already });
+    }
+    if (dryRun) return { dryRun: true, month: label, plan };
+
+    const setup = await ensure(ctx);
+    const posted: string[] = [];
+    let total = 0;
+    for (const account of chosen) {
+      if ((await charge(ctx, setup, "rent", account, month)) === "posted") {
+        posted.push(account.name);
+        total += account.monthly!;
+      }
+    }
+    if (posted.length) {
+      await record(
+        ctx,
+        "monthly.charge",
+        `Rent for ${label} fell due — ${posted.join(", ")}, ${money(total)}`,
+        { entity: "monthly", detail: { kind: "rent", month, posted } }
+      );
+    }
+    return { month: label, posted, total: round2(total) };
+  },
+});
+
+/** A new rent on one premises. Months already charged stay at what they were. */
+export const setRent = internalMutation({
+  args: { name: v.string(), monthly: v.number(), dryRun: v.boolean() },
+  handler: async (ctx, { name, monthly, dryRun }) => {
+    if (!(monthly > 0)) throw new Error("The monthly rent must be more than 0");
+    const account = (await accountsOf(ctx, "rent")).find((a) => a.name === name);
+    if (!account) throw new Error(`${name} is not a rent account`);
+    const plan = { name, from: account.monthly ?? 0, to: round2(monthly) };
+    if (dryRun || plan.from === plan.to) return { dryRun, changed: false, plan };
+    await ctx.db.patch(account._id, { monthly: plan.to, updatedAt: Date.now() });
+    await record(ctx, "monthly.rent", `Rent of ${name}: ${money(plan.from)} → ${money(plan.to)} a month`, {
+      entity: "monthly",
+      detail: plan,
+    });
+    return { changed: true, plan };
+  },
+});
+
 /** A new member of staff, or a newly rented premises. */
 export const addAccount = mutation({
   args: {
