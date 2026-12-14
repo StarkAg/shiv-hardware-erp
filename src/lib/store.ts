@@ -11,7 +11,11 @@ import { toast } from '../components/Toast'
 import { indiaYear } from './businessDate'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
-const codeSets = (sets: BrandSet[]): BrandSet[] => sets.map((s, i) => ({ ...s, name: `C${i + 1}` }))
+/** The most price sets the shop keeps: C1, C2, C3 (owner, 14 Dec 2026). */
+export const MAX_SETS = 3
+const nameSets = (sets: BrandSet[]): BrandSet[] => sets.map((s, i) => ({ ...s, name: `C${i + 1}` }))
+// Named C1, C2, C3 by place, and any set past the third dropped.
+const codeSets = (sets: BrandSet[]): BrandSet[] => nameSets(sets.slice(0, MAX_SETS))
 
 /*
  * The bills, the catalogue and the guarantee cards used to be pushed to a print
@@ -360,6 +364,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   addSet: (cloneFromId, keepIds) => {
+    if (get().sets.length >= MAX_SETS) return ''
     const id = uid()
     set((st) => {
       const src = st.sets.find((s) => s.id === cloneFromId) ?? st.sets[0]
@@ -645,10 +650,14 @@ export const useStore = create<AppState>((set, get) => ({
       customCatalog: snap.customCatalog ?? [],
       sets: snap.sets?.length ? codeSets(snap.sets) : get().sets,
     }
-    catalogBase = { ...applied, version: snap.version ?? 0 }
+    // The base keeps every set the server has, so sets past the third, dropped
+    // here, go to the server as deleted rather than staying there unseen.
+    const serverSets = snap.sets?.length ? nameSets(snap.sets) : applied.sets
+    catalogBase = { ...applied, sets: serverSets, version: snap.version ?? 0 }
     const next = pending && !isEmptyDiff(pending) ? applyCatalogDiff(applied, pending) : applied
     set({ hardwareCatalog: next.hardwareCatalog, customCatalog: next.customCatalog, sets: codeSets(next.sets) })
-    if (pending && !isEmptyDiff(pending) && !opts?.quiet) scheduleConvexCatalogPush(get)
+    const extra = serverSets.length > MAX_SETS
+    if (((pending && !isEmptyDiff(pending)) || extra) && !opts?.quiet) scheduleConvexCatalogPush(get)
     // Kept on this device only
     keepLocal(get)
   },

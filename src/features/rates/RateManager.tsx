@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Copy, Minus, Plus, Save, Trash2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useStore } from '../../lib/store'
+import { MAX_SETS, useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -68,21 +68,15 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
   useEffect(() => lockDefaultRates, [])
   const onLockedDefault = activeIdx === 0 && !defaultRatesUnlocked()
 
-  // Rate edits are saved as they are made. The default set (C1) is protected:
-  // an edit copies it into a new set (C2, C3 …) and changes the copy; C1 itself
-  // needs the shop code (lib/defaultRates).
+  // Rate edits stay in the draft until Save is pressed: no autosave (owner,
+  // 14 Dec 2026). The default set (C1) is protected: editing it needs the shop
+  // code first (lib/defaultRates).
   function patchActive(mut: (s: BrandSet) => BrandSet) {
-    let next: BrandSet[]
     if (onLockedDefault) {
-      const copy = mut({ ...draft[0], id: uid(), name: `C${draft.length + 1}` })
-      next = [...draft, copy]
-      setActiveIdx(draft.length)
-      toast('C1 is the default — saved your change as a new set')
-    } else {
-      next = draft.map((s, i) => (i === activeIdx ? mut(s) : s))
+      setUnlocking(true)
+      return
     }
-    setDraft(next)
-    setSets(codeSets(structuredClone(next)))
+    setDraft(draft.map((s, i) => (i === activeIdx ? mut(s) : s)))
   }
   const updateBrand = (id: string, patch: Partial<Brand>) =>
     patchActive((s) => ({ ...s, brands: s.brands.map((b) => (b.id === id ? { ...b, ...patch } : b)) }))
@@ -95,6 +89,7 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
     }))
 
   function addSet() {
+    if (draft.length >= MAX_SETS) return
     const name = `C${draft.length + 1}`
     setDraft((d) => [...d, clone(d[activeIdx] ?? d[0], name)])
     setActiveIdx(draft.length)
@@ -180,6 +175,7 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
               {s.name}
             </button>
           ))}
+          {draft.length < MAX_SETS && (
           <button
             onClick={addSet}
             title="Add a set (copy of current)"
@@ -187,6 +183,7 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
           >
             <Plus size={16} /> Add Set
           </button>
+          )}
         </div>
 
         {/* Active set toolbar */}
@@ -201,7 +198,7 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
                 Unlock {active?.name} (code)
               </Button>
             )}
-            <Button variant="outline" onClick={addSet} className="flex items-center justify-center gap-1.5">
+            <Button variant="outline" onClick={addSet} disabled={draft.length >= MAX_SETS} className="flex items-center justify-center gap-1.5">
               <Copy size={15} /> Duplicate
             </Button>
             <Button

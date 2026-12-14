@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
-import { useStore } from '../../lib/store'
+import { ArrowRight, Calculator, Maximize2, Minus, Plus, Printer, Save, Share2, Trash2, X } from 'lucide-react'
+import { MAX_SETS, useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -23,7 +23,7 @@ import {
 } from '../../lib/aluminium'
 import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstSheet, withSetSheet } from '../../lib/aluCosting'
 import { saveAluCosting, useAluCosting } from '../../lib/aluCostingStore'
-import { sheetSize } from '../../lib/aluSheet'
+import { sheetSize, type AluSheet } from '../../lib/aluSheet'
 import { AluSheetCostTable } from './AluSheetCostTable'
 import { calcAllUpvcBrands, isUpvc } from '../../lib/upvc'
 import { FIXED_CARDS, FIXED_CARD_META, isFixedCard } from '../../lib/data/fixedCards'
@@ -236,9 +236,12 @@ export function QuotationBuilder() {
   return <RateCardBuilder />
 }
 
+/** The rates being edited under "Edit set": a copy of one set, saved only by Save. */
+interface RateDraft { fromId: string; brands: Brand[]; sheet: AluSheet }
+
 function RateCardBuilder() {
   const { id, category } = useParams()
-  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, updateBrand, removeBrand, addBrand } = useStore()
+  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, setSets } = useStore()
   const existing = quotations.find((q) => q.id === id)
 
   const [number] = useState(() => existing?.number ?? nextQuoteNumber())
@@ -267,21 +270,63 @@ function RateCardBuilder() {
   const [setId, setSetId] = useState(sets[0]?.id)
   const activeSet = sets.find((s) => s.id === setId) ?? sets[0]
   const [editMode, setEditModeRaw] = useState(false)
-  const [asking, setAsking] = useState<null | 'unlock' | 'delete'>(null)
+  const [asking, setAsking] = useState<null | 'delete'>(null)
   const [, bump] = useState(0)
-  const setEditMode = (on: boolean) => {
-    if (!on) { lockDefaultRates(); bump((n) => n + 1) }
-    setEditModeRaw(on)
+  // Edit set works on a copy: nothing is saved until Save is pressed, and Save
+  // asks which set (C1, C2 or C3) the rates go into (owner, 14 Dec 2026).
+  // C1 is the protected default, so saving into it asks for the shop code.
+  const [draft, setDraft] = useState<RateDraft | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [codeFor, setCodeFor] = useState<string | null>(null)
+  const [discarding, setDiscarding] = useState<null | (() => void)>(null)
+  const sheetFor = (id: string) => sheetOfSet(aluCosting, id, sets[0]?.id)
+  const draftOf = (id: string): RateDraft => ({
+    fromId: id,
+    brands: structuredClone(sets.find((s) => s.id === id)?.brands ?? []),
+    sheet: structuredClone(sheetFor(id)),
+  })
+  const changedCats = (d: RateDraft) => {
+    const from = sets.find((s) => s.id === d.fromId)?.brands ?? []
+    const cats = new Set([...from, ...d.brands].map((b) => b.category))
+    return [...cats].filter((c) =>
+      JSON.stringify(from.filter((b) => b.category === c)) !== JSON.stringify(d.brands.filter((b) => b.category === c)))
   }
-  // The default set (C1) is protected: an edit copies it into a new set and
-  // changes that copy; C1 itself needs the shop code (lib/defaultRates).
-  const onLockedDefault = !!activeSet && activeSet.id === sets[0]?.id && !defaultRatesUnlocked()
-  function editRates(apply: (targetSetId: string) => void) {
-    if (!onLockedDefault) return apply(setId)
-    const copyId = addSet(setId, true)
-    setSetId(copyId)
-    apply(copyId)
-    toast('C1 is the default — saved your change as a new set')
+  const sheetChanged = (d: RateDraft) => JSON.stringify(d.sheet) !== JSON.stringify(sheetFor(d.fromId))
+  const dirty = !!draft && (changedCats(draft).length > 0 || sheetChanged(draft))
+  // Leaving unsaved rates asks first.
+  const leaveDraft = (then: () => void) => (dirty ? setDiscarding(() => then) : then())
+  const setEditMode = (on: boolean) => {
+    if (on) { setDraft(draftOf(setId)); setEditModeRaw(true); return }
+    leaveDraft(() => { setDraft(null); setEditModeRaw(false); lockDefaultRates(); bump((n) => n + 1) })
+  }
+  const pickSet = (id: string) => {
+    if (!editMode) return setSetId(id)
+    leaveDraft(() => { setSetId(id); setDraft(draftOf(id)) })
+  }
+  const editBrands = (change: (brands: Brand[]) => Brand[]) =>
+    setDraft((d) => (d ? { ...d, brands: change(d.brands) } : d))
+  // Into the target set go only the products whose rates were changed; its
+  // other products keep their own rates.
+  function saveTo(targetId: string) {
+    if (!draft) return
+    const cats = new Set<string>(changedCats(draft))
+    const name = sets.find((s) => s.id === targetId)?.name ?? ''
+    if (cats.size) {
+      setSets(sets.map((s) => (s.id !== targetId ? s : {
+        ...s,
+        brands: [
+          ...s.brands.filter((b) => !cats.has(b.category)),
+          ...draft.brands.filter((b) => cats.has(b.category)).map((b) => ({ ...b })),
+        ],
+      })))
+    }
+    if (sheetChanged(draft)) saveAluCosting(withSetSheet(aluCosting, targetId, sets[0]?.id, draft.sheet))
+    setSetId(targetId)
+    setDraft(null)
+    setEditModeRaw(false)
+    lockDefaultRates()
+    bump((n) => n + 1)
+    toast(`Rates saved to ${name}`)
   }
   // Make the chosen set C1: it swaps places with the old C1, which takes its
   // number (C7 becomes C1, C1 becomes C7). Aluminium sheet rates go with each
@@ -312,7 +357,7 @@ function RateCardBuilder() {
   const fixed = isFixedCard(cat)
   const foot = isFootSized(cat)
   const hasSize = h.inches > 0 || w.inches > 0
-  const brands = (activeSet?.brands ?? []).filter((b) => b.category === cat)
+  const brands = ((editMode && draft ? draft.brands : activeSet?.brands) ?? []).filter((b) => b.category === cat)
   const sqft = areaSqft(h, w, cat)
   // Aluminium is priced from its sections, materials and margin, or straight off
   // the selling sheet: the Aluminium rates screen sets which, per product.
@@ -320,7 +365,7 @@ function RateCardBuilder() {
   // Priced by the sheet, aluminium has price sets like the other products: each
   // set its own sheet rates, shown and edited in the cost table below.
   const bySheet = alu && aluCosting.priceBy[productOf(cat)] === 'sheet'
-  const setSheet = sheetOfSet(aluCosting, activeSet?.id, sets[0]?.id)
+  const setSheet = editMode && draft ? draft.sheet : sheetOfSet(aluCosting, activeSet?.id, sets[0]?.id)
   const aluThicknesses = alu
     ? calcAluminiumQuote(cat, h, w, addons, { ...aluCosting, sheet: setSheet })
     : upvc
@@ -687,9 +732,9 @@ function RateCardBuilder() {
               <PrintLikeBrandEditor
                 brands={brands}
                 costOf={(name) => (hasSize ? rows.find((r) => r.brandName === name)?.cost : undefined)}
-                onChange={(id, patch) => editRates((t) => updateBrand(t, id, patch))}
-                onRemove={(id) => editRates((t) => removeBrand(t, id))}
-                onAdd={() => editRates((t) => addBrand(t, cat))}
+                onChange={(id, patch) => editBrands((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)))}
+                onRemove={(id) => editBrands((bs) => bs.filter((b) => b.id !== id))}
+                onAdd={() => editBrands((bs) => [...bs, { id: uid(), category: cat, name: 'New Brand', rate: 0, guaranteeYears: 0 }])}
               />
             ) : (
               <PrintLikeBrandTable rows={rows} hasSize={hasSize} />
@@ -705,7 +750,7 @@ function RateCardBuilder() {
                 area={sheetSize(chargedHeight(cat, h, aluCosting.doorMinHeight), w).area}
                 hasSize={hasSize}
                 editMode={editMode}
-                onChange={(next) => editRates((t) => saveAluCosting(withSetSheet(aluCosting, t, sets[0]?.id, next)))}
+                onChange={(next) => setDraft((d) => (d ? { ...d, sheet: next } : d))}
               />
             ) : (
             // Aluminium — all 3 thicknesses side by side
@@ -812,39 +857,90 @@ function RateCardBuilder() {
           </div>
         </div>
 
-        {/* Edit-set toolbar (rename / delete the active set) */}
+        {/* Edit-set toolbar: save the rates into a set, or delete the active set */}
         {(!alu || bySheet) && editMode && (
           <div className="flex shrink-0 flex-wrap gap-2 md:order-1 items-center justify-between rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100">
             <div className="text-sm font-semibold text-stone-700 dark:text-stone-200">
-              Active set: <span className="text-shiv-green">{activeSet?.name ?? 'C1'}</span>
+              Editing: <span className="text-shiv-green">{activeSet?.name ?? 'C1'}</span>
+              <span className="ml-2 text-xs font-medium text-muted">{dirty ? 'Not saved' : 'No changes'}</span>
             </div>
-            {onLockedDefault && (
-              <Button variant="ghost" onClick={() => setAsking('unlock')}>
-                Unlock {activeSet?.name} (code)
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                className="flex items-center gap-1.5 text-danger"
+                disabled={sets.length <= 1}
+                onClick={() => (isFirst ? setAsking('delete') : setDeletingSet(true))}
+              >
+                <Trash2 size={15} /> Delete set
               </Button>
-            )}
-            <Button
-              variant="ghost"
-              className="flex items-center gap-1.5 text-danger"
-              disabled={sets.length <= 1}
-              onClick={() => (onLockedDefault ? setAsking('delete') : setDeletingSet(true))}
-            >
-              <Trash2 size={15} /> Delete set
-            </Button>
-            {asking && (
+              <Button variant="ghost" disabled={!dirty} onClick={() => draft && setDraft(draftOf(draft.fromId))}>
+                Discard
+              </Button>
+              <button
+                type="button"
+                disabled={!dirty}
+                onClick={() => setPicking(true)}
+                className="flex min-h-11 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
+              >
+                <Save size={15} /> Save
+              </button>
+            </div>
+            {picking && draft && (
               <Confirm
-                title={asking === 'unlock' ? `Unlock ${activeSet?.name} for editing` : `Delete ${activeSet?.name}?`}
-                body={asking === 'unlock' ? 'C1 is the default rate set. Without the code, edits are saved as a new set instead.' : 'C1 is the default rate set.'}
-                confirmLabel={asking === 'unlock' ? 'Unlock' : 'Delete'}
-                danger={asking === 'delete'}
+                title="Save rates to which set?"
+                body={`These are ${sets.find((s) => s.id === draft.fromId)?.name ?? ''}'s rates with your changes. Only the products you changed are saved; the set's other products keep their rates. Saving to C1 asks for the code.`}
+                choices={{
+                  label: 'Save to',
+                  options: [draft.fromId, ...sets.map((s) => s.id).filter((id) => id !== draft.fromId)]
+                    .map((id) => sets.find((s) => s.id === id)?.name ?? ''),
+                }}
+                confirmLabel="Save"
+                onConfirm={(_typed, _ticked, choice) => {
+                  const target = sets.find((s) => s.name === choice)
+                  if (!target) throw new Error('Pick a set.')
+                  if (target.id === sets[0]?.id && !defaultRatesUnlocked()) setCodeFor(target.id)
+                  else saveTo(target.id)
+                }}
+                onClose={() => setPicking(false)}
+              />
+            )}
+            {codeFor && (
+              <Confirm
+                title="Save rates to C1?"
+                body="C1 is the default rate set. Enter the shop code to save into it."
+                confirmLabel="Save to C1"
                 ask={{ label: 'Code', secret: true }}
                 onConfirm={(typed) => {
                   unlockDefaultRates(typed)
-                  if (asking === 'delete') {
-                    removeSet(setId)
-                    setSetId(sets.find((s) => s.id !== setId)?.id ?? sets[0]?.id)
-                    lockDefaultRates()
-                  }
+                  saveTo(codeFor)
+                }}
+                onClose={() => setCodeFor(null)}
+              />
+            )}
+            {discarding && (
+              <Confirm
+                title="Leave without saving?"
+                body="The rate changes you made are not saved and will be lost."
+                confirmLabel="Discard changes"
+                danger
+                onConfirm={() => discarding()}
+                onClose={() => setDiscarding(null)}
+              />
+            )}
+            {asking && (
+              <Confirm
+                title={`Delete ${activeSet?.name}?`}
+                body="C1 is the default rate set."
+                confirmLabel="Delete"
+                danger
+                ask={{ label: 'Code', secret: true }}
+                onConfirm={(typed) => {
+                  unlockDefaultRates(typed)
+                  removeSet(setId)
+                  setSetId(sets.find((s) => s.id !== setId)?.id ?? sets[0]?.id)
+                  setDraft(null)
+                  setEditModeRaw(false)
+                  lockDefaultRates()
                   bump((n) => n + 1)
                 }}
                 onClose={() => setAsking(null)}
@@ -858,6 +954,8 @@ function RateCardBuilder() {
                 onConfirm={() => {
                   removeSet(setId)
                   setSetId(sets.find((s) => s.id !== setId)?.id ?? sets[0]?.id)
+                  setDraft(null)
+                  setEditModeRaw(false)
                 }}
                 onClose={() => setDeletingSet(false)}
               />
@@ -892,7 +990,7 @@ function RateCardBuilder() {
               {sets.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => setSetId(s.id)}
+                  onClick={() => pickSet(s.id)}
                   className={`min-h-11 rounded-lg border px-3 py-1 text-xs font-medium transition md:min-h-0 ${
                     s.id === setId
                       ? 'border-shiv-green bg-shiv-green text-stone-950 shadow-sm'
@@ -916,12 +1014,14 @@ function RateCardBuilder() {
                   Experiment 1
                 </button>
               )}
+              {sets.length < MAX_SETS && !editMode && (
               <button
                 onClick={() => setSetId(addSet(setId))}
                 className="flex min-h-11 items-center gap-1 rounded-lg border border-dashed border-stone-400 px-3 py-1 text-xs font-medium text-muted hover:border-shiv-green hover:bg-white dark:border-white/20 dark:hover:bg-white/10 md:min-h-0"
               >
                 <Plus size={15} /> Add Set
               </button>
+              )}
               {!isFirst && (
                 <button
                   onClick={() => (defaultRatesUnlocked() ? makeC1() : setAskingFirst(true))}
