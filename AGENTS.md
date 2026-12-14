@@ -12,10 +12,10 @@ copy of the tool there).
   lacks the other computer's files deletes those functions in production. The
   script refuses while anything is uncommitted, unpushed or behind here, or
   while the other computer has uncommitted work.
-- Pushing deploys nothing. The panel website used to redeploy on every push,
-  which spent Vercel's 100 deployments a day; `vercel.json` turns that off.
-  Everything goes live with `npm run deploy` (it sends only the parts that
-  changed; `-- --only panel` for the panel alone).
+- A push to `main` redeploys the panel website again: the owner turned it back
+  on in `vercel.json` (14 Dec 2026). It was off for a while because it spent
+  Vercel's 100 deployments a day. Everything else goes live with `npm run deploy`
+  (it sends only the parts that changed; `-- --only panel` for the panel alone).
 - The guarantee card is rendered by TWO separate apps that share one design: the
   gcvf QR link here (`qr-redirect/`, deployed with `npm run deploy -- --only qr`)
   and the Shiv Hardware shop site (separate repo StarkAg/shivhardware,
