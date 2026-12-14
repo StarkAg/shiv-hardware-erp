@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { ArrowUpToLine, Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
+import { ArrowRight, Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
@@ -928,7 +928,7 @@ function RateCardBuilder() {
                   title={`Swap ${activeSet?.name} with C1: ${activeSet?.name} becomes C1, the old C1 becomes ${activeSet?.name}`}
                   className="flex min-h-11 items-center gap-1 rounded-lg border border-blue-600 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-white/10 md:min-h-0"
                 >
-                  <ArrowUpToLine size={15} /> Make {activeSet?.name} C1
+                  {activeSet?.name} <ArrowRight size={15} /> C1
                 </button>
               )}
               {askingFirst && (
