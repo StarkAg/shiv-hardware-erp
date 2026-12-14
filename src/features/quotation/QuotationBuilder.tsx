@@ -275,6 +275,9 @@ function RateCardBuilder() {
   // Edit set works on a copy: nothing is saved until Save is pressed, and Save
   // asks which set (C1, C2 or C3) the rates go into (owner, 14 Dec 2026).
   // C1 is the protected default, so saving into it asks for the shop code.
+  // Read before anything below uses it during render (the draft's "changed?"
+  // check does); read further down, it crashed the screen on Edit set.
+  const aluCosting = useAluCosting()
   const [draft, setDraft] = useState<RateDraft | null>(null)
   const [picking, setPicking] = useState(false)
   const [codeFor, setCodeFor] = useState<string | null>(null)
@@ -370,7 +373,7 @@ function RateCardBuilder() {
   const sqft = areaSqft(h, w, cat)
   // Aluminium is priced from its sections, materials and margin, or straight off
   // the selling sheet: the Aluminium rates screen sets which, per product.
-  const aluCosting = useAluCosting()
+  // (aluCosting itself is read further up: the Edit set draft needs it.)
   // Priced by the sheet, aluminium has price sets like the other products: each
   // set its own sheet rates, shown and edited in the cost table below.
   const bySheet = alu && aluCosting.priceBy[productOf(cat)] === 'sheet'
