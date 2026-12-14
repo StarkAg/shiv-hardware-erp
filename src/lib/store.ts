@@ -87,39 +87,41 @@ function scheduleConvexCatalogPush(get: () => AppState) {
   _convexCatalogTimer = setTimeout(() => { void pushCatalogChange(get) }, 5000)
 }
 
-let _catalogPushing = false
-async function pushCatalogChange(get: () => AppState) {
-  if (_catalogPushing) return
-  _catalogPushing = true
-  try {
+/**
+ * Sends this device's change to the price list. Resolves to null once the
+ * server has it (or there was nothing to send), or to why it did not get
+ * there. `loud` shows that reason as a toast; the Save button shows its own.
+ * A call made while one is on its way waits for it, then sends what is left.
+ */
+let _catalogPush: Promise<string | null> | null = null
+function pushCatalogChange(get: () => AppState, loud = true): Promise<string | null> {
+  if (_catalogPush) return _catalogPush.then(() => pushCatalogChange(get, loud))
+  const fail = (why: string) => {
+    if (loud) toast(`Price list not saved to the cloud\n${why}`, 'error')
+    return why
+  }
+  _catalogPush = (async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const base = catalogBase
-      if (!base) return
+      if (!base) return fail('Not connected to the cloud yet.')
       const change = catalogDiff(base, catalogOf(get()))
-      if (isEmptyDiff(change)) return
+      if (isEmptyDiff(change)) return null
       const next = applyCatalogDiff(base, change)
       const res = await pushCatalogToConvex(next, base.version)
-      if (!res.ok) {
-        toast(`Price list not saved to the cloud\n${res.error}`, 'error')
-        return
-      }
+      if (!res.ok) return fail(res.error)
       if (!res.conflict) {
         catalogBase = { ...next, version: res.version }
-        return
+        return null
       }
       // Another device saved first. Take its list, put this device's own
       // change back on top, and try again against the new version.
       const fresh = await fetchCatalogFromConvex()
-      if (!fresh) {
-        toast('Price list not saved to the cloud\nIt changed on another device and could not be re-read.', 'error')
-        return
-      }
+      if (!fresh) return fail('It changed on another device and could not be re-read.')
       get().syncCatalogFromRemote(fresh, { quiet: true })
     }
-    toast('Price list not saved to the cloud\nIt kept changing on another device. Try again.', 'error')
-  } finally {
-    _catalogPushing = false
-  }
+    return fail('It kept changing on another device. Try again.')
+  })().finally(() => { _catalogPush = null })
+  return _catalogPush
 }
 
 interface AppState {
@@ -141,6 +143,8 @@ interface AppState {
   removeSet: (setId: string) => void
   /** Swap a set into first place: it becomes C1, and the old C1 takes its number. */
   makeFirstSet: (setId: string) => void
+  /** Sends the price list's changes to the cloud now; null when it is there, else why not. */
+  saveCatalogNow: () => Promise<string | null>
   updateBrand: (setId: string, brandId: string, patch: Partial<Brand>) => void
   removeBrand: (setId: string, brandId: string) => void
   addBrand: (setId: string, category: ProductCategory) => void
@@ -392,6 +396,11 @@ export const useStore = create<AppState>((set, get) => ({
   removeSet: (setId) => {
     set((st) => (st.sets.length <= 1 ? st : { sets: codeSets(st.sets.filter((s) => s.id !== setId)) }))
     persist(get)
+  },
+
+  saveCatalogNow: () => {
+    if (_convexCatalogTimer) { clearTimeout(_convexCatalogTimer); _convexCatalogTimer = null }
+    return pushCatalogChange(get, false)
   },
 
   makeFirstSet: (setId) => {

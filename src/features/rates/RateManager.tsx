@@ -49,7 +49,7 @@ function clone(set: BrandSet, name: string): BrandSet {
  * tab. Without it the open-category link would jump the user out of Inventory.
  */
 export function RateManager({ basePath = '/rates' }: { basePath?: string } = {}) {
-  const { sets, setSets } = useStore()
+  const { sets, setSets, saveCatalogNow } = useStore()
   // Edits are held in a local draft until "Save" is pressed.
   const [draft, setDraft] = useState<BrandSet[]>(() => codeSets(structuredClone(sets)))
   const [activeIdx, setActiveIdx] = useState(0)
@@ -106,7 +106,12 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
 
   function save() {
     setSets(codeSets(structuredClone(draft)))
-    toast('Price sets saved')
+    // Straight to Convex, and Save says whether it got there.
+    toast('Saving price sets to the cloud')
+    void saveCatalogNow().then((why) => {
+      if (why) toast(`Price sets saved on this device only — not in the cloud yet\n${why}`, 'error')
+      else toast('Price sets saved to the cloud')
+    })
   }
   function reset() {
     setDraft(codeSets(structuredClone(sets)))

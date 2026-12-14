@@ -22,7 +22,7 @@ import {
   isAluminium,
 } from '../../lib/aluminium'
 import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstSheet, withSetSheet } from '../../lib/aluCosting'
-import { saveAluCosting, useAluCosting } from '../../lib/aluCostingStore'
+import { saveAluCosting, saveAluCostingNow, useAluCosting } from '../../lib/aluCostingStore'
 import { sheetSize, type AluSheet } from '../../lib/aluSheet'
 import { AluSheetCostTable } from './AluSheetCostTable'
 import { calcAllUpvcBrands, isUpvc } from '../../lib/upvc'
@@ -241,7 +241,7 @@ interface RateDraft { fromId: string; brands: Brand[]; sheet: AluSheet }
 
 function RateCardBuilder() {
   const { id, category } = useParams()
-  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, setSets } = useStore()
+  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, setSets, saveCatalogNow } = useStore()
   const existing = quotations.find((q) => q.id === id)
 
   const [number] = useState(() => existing?.number ?? nextQuoteNumber())
@@ -320,13 +320,22 @@ function RateCardBuilder() {
         ],
       })))
     }
-    if (sheetChanged(draft)) saveAluCosting(withSetSheet(aluCosting, targetId, sets[0]?.id, draft.sheet))
+    const sheet = sheetChanged(draft) ? draft.sheet : null
     setSetId(targetId)
     setDraft(null)
     setEditModeRaw(false)
     lockDefaultRates()
     bump((n) => n + 1)
-    toast(`Rates saved to ${name}`)
+    // Straight to Convex, and the button says whether it got there.
+    toast(`Saving ${name} to the cloud`)
+    void Promise.all([
+      cats.size ? saveCatalogNow() : Promise.resolve(null),
+      sheet ? saveAluCostingNow(withSetSheet(aluCosting, targetId, sets[0]?.id, sheet)).then((ok) => (ok ? null : 'Aluminium rates did not reach the cloud.')) : Promise.resolve(null),
+    ]).then(([a, b]) => {
+      const why = a ?? b
+      if (why) toast(`${name} saved on this device only — not in the cloud yet\n${why}`, 'error')
+      else toast(`${name} saved to the cloud`)
+    })
   }
   // Make the chosen set C1: it swaps places with the old C1, which takes its
   // number (C7 becomes C1, C1 becomes C7). Aluminium sheet rates go with each

@@ -57,6 +57,25 @@ export function saveAluCosting(next: AluCosting) {
   schedulePush()
 }
 
+/**
+ * Saves and sends to the server at once, for the rate screen's Save button.
+ * True when the server has it; false keeps the usual retry going.
+ */
+export async function saveAluCostingNow(next: AluCosting): Promise<boolean> {
+  current = { ...next, savedAt: Date.now() }
+  keepLocal(current)
+  emit()
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null }
+  unsent = true
+  const sending = current
+  if (await pushAluCosting(sending, sending.savedAt)) {
+    if (current === sending) unsent = false
+    return true
+  }
+  setTimeout(() => current === sending && schedulePush(), 15_000)
+  return false
+}
+
 export function resetAluCosting() {
   saveAluCosting(defaultCosting())
 }
