@@ -14,6 +14,16 @@ const uid = () => Math.random().toString(36).slice(2, 10)
 /** The most price sets the shop keeps: C1, C2, C3 (owner, 14 Dec 2026). */
 export const MAX_SETS = 3
 const nameSets = (sets: BrandSet[]): BrandSet[] => sets.map((s, i) => ({ ...s, name: `C${i + 1}` }))
+/**
+ * The sets in the order their names give (C1, C2, C3 ...). The cloud merge
+ * replaces a set by its id where it stood, so after "C7 -> C1" the server
+ * holds the new names in the old places; read by place, every device would
+ * undo the swap. The name is what the device that saved meant.
+ */
+export const byCode = (sets: BrandSet[]): BrandSet[] => {
+  const num = (s: BrandSet) => { const m = /^C(\d+)$/.exec(s.name ?? ''); return m ? Number(m[1]) : Infinity }
+  return sets.map((s, i) => ({ s, i })).sort((a, b) => num(a.s) - num(b.s) || a.i - b.i).map((x) => x.s)
+}
 // Named C1, C2, C3 by place, and any set past the third dropped.
 const codeSets = (sets: BrandSet[]): BrandSet[] => nameSets(sets.slice(0, MAX_SETS))
 
@@ -330,7 +340,7 @@ function persist(get: () => AppState) {
 /** The state a saved copy stands for, filled out with defaults. */
 function fromSaved(saved: Partial<PersistedState> | null) {
   return {
-    sets: codeSets((saved?.sets as BrandSet[]) ?? SEED_SETS),
+    sets: codeSets(byCode((saved?.sets as BrandSet[]) ?? SEED_SETS)),
     customers: (saved?.customers as Customer[]) ?? [],
     quotations: (saved?.quotations as Quotation[]) ?? [],
     quoteSeq: (saved?.quoteSeq as number) ?? 0,
@@ -648,11 +658,11 @@ export const useStore = create<AppState>((set, get) => ({
     const applied: CatalogSnap = {
       hardwareCatalog: snap.hardwareCatalog,
       customCatalog: snap.customCatalog ?? [],
-      sets: snap.sets?.length ? codeSets(snap.sets) : get().sets,
+      sets: snap.sets?.length ? codeSets(byCode(snap.sets)) : get().sets,
     }
     // The base keeps every set the server has, so sets past the third, dropped
     // here, go to the server as deleted rather than staying there unseen.
-    const serverSets = snap.sets?.length ? nameSets(snap.sets) : applied.sets
+    const serverSets = snap.sets?.length ? nameSets(byCode(snap.sets)) : applied.sets
     catalogBase = { ...applied, sets: serverSets, version: snap.version ?? 0 }
     const next = pending && !isEmptyDiff(pending) ? applyCatalogDiff(applied, pending) : applied
     set({ hardwareCatalog: next.hardwareCatalog, customCatalog: next.customCatalog, sets: codeSets(next.sets) })
