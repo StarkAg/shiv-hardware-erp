@@ -434,6 +434,15 @@ export function withSetSheet(c: AluCosting, setId: string | undefined, firstSetI
 }
 
 /**
+ * The sheet rates after set `setId` is swapped into first place (C1): its
+ * rates become the main sheet, and the old C1's rates go with the old C1.
+ */
+export function swapFirstSheet(c: AluCosting, setId: string, firstSetId: string): AluCosting {
+  const { [setId]: incoming, ...rest } = c.sheetBySet
+  return { ...c, sheet: incoming ?? c.sheet, sheetBySet: { ...rest, [firstSetId]: c.sheet } }
+}
+
+/**
  * A saved copy read back. Anything missing or mistyped falls back to the
  * starting value, so an older copy (or a hand-edited one) can never leave a
  * quotation without a number.

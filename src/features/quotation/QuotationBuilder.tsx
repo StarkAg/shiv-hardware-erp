@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
+import { ArrowUpToLine, Calculator, Maximize2, Minus, Plus, Printer, Share2, Trash2, X } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
@@ -21,7 +21,7 @@ import {
   defaultAddons,
   isAluminium,
 } from '../../lib/aluminium'
-import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, withSetSheet } from '../../lib/aluCosting'
+import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstSheet, withSetSheet } from '../../lib/aluCosting'
 import { saveAluCosting, useAluCosting } from '../../lib/aluCostingStore'
 import { sheetSize } from '../../lib/aluSheet'
 import { AluSheetCostTable } from './AluSheetCostTable'
@@ -238,7 +238,7 @@ export function QuotationBuilder() {
 
 function RateCardBuilder() {
   const { id, category } = useParams()
-  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, updateBrand, removeBrand, addBrand } = useStore()
+  const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, updateBrand, removeBrand, addBrand } = useStore()
   const existing = quotations.find((q) => q.id === id)
 
   const [number] = useState(() => existing?.number ?? nextQuoteNumber())
@@ -282,6 +282,19 @@ function RateCardBuilder() {
     setSetId(copyId)
     apply(copyId)
     toast('C1 is the default — saved your change as a new set')
+  }
+  // Make the chosen set C1: it swaps places with the old C1, which takes its
+  // number (C7 becomes C1, C1 becomes C7). Aluminium sheet rates go with each
+  // set. C1 is the protected default, so this asks for the shop code.
+  const [askingFirst, setAskingFirst] = useState(false)
+  const isFirst = !activeSet || activeSet.id === sets[0]?.id
+  function makeC1() {
+    const firstId = sets[0]?.id
+    if (!firstId || !activeSet || activeSet.id === firstId) return
+    const was = activeSet.name
+    saveAluCosting(swapFirstSheet(aluCosting, activeSet.id, firstId))
+    makeFirstSet(activeSet.id)
+    toast(`${was} is now C1 — the old C1 is now ${was}`)
   }
   const sizeCardRef = useRef<HTMLDivElement>(null)
 
@@ -909,6 +922,30 @@ function RateCardBuilder() {
               >
                 <Plus size={15} /> Add Set
               </button>
+              {!isFirst && (
+                <button
+                  onClick={() => (defaultRatesUnlocked() ? makeC1() : setAskingFirst(true))}
+                  title={`Swap ${activeSet?.name} with C1: ${activeSet?.name} becomes C1, the old C1 becomes ${activeSet?.name}`}
+                  className="flex min-h-11 items-center gap-1 rounded-lg border border-blue-600 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-white/10 md:min-h-0"
+                >
+                  <ArrowUpToLine size={15} /> Make {activeSet?.name} C1
+                </button>
+              )}
+              {askingFirst && (
+                <Confirm
+                  title={`Make ${activeSet?.name} the C1 set?`}
+                  body={`${activeSet?.name} becomes C1, the default rate set, and the old C1 becomes ${activeSet?.name}.`}
+                  confirmLabel={`Make ${activeSet?.name} C1`}
+                  ask={{ label: 'Code', secret: true }}
+                  onConfirm={(typed) => {
+                    unlockDefaultRates(typed)
+                    makeC1()
+                    lockDefaultRates()
+                    bump((n) => n + 1)
+                  }}
+                  onClose={() => setAskingFirst(false)}
+                />
+              )}
               <span className="ml-auto">
                 <Toggle checked={editMode} onChange={setEditMode} label="Edit set" />
               </span>

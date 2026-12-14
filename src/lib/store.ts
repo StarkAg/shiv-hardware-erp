@@ -125,6 +125,8 @@ interface AppState {
   /** Append a new set (a copy of `cloneFromId`, or the first set). Returns its id. */
   addSet: (cloneFromId?: string, keepIds?: boolean) => string
   removeSet: (setId: string) => void
+  /** Swap a set into first place: it becomes C1, and the old C1 takes its number. */
+  makeFirstSet: (setId: string) => void
   updateBrand: (setId: string, brandId: string, patch: Partial<Brand>) => void
   removeBrand: (setId: string, brandId: string) => void
   addBrand: (setId: string, category: ProductCategory) => void
@@ -374,6 +376,17 @@ export const useStore = create<AppState>((set, get) => ({
 
   removeSet: (setId) => {
     set((st) => (st.sets.length <= 1 ? st : { sets: codeSets(st.sets.filter((s) => s.id !== setId)) }))
+    persist(get)
+  },
+
+  makeFirstSet: (setId) => {
+    set((st) => {
+      const i = st.sets.findIndex((s) => s.id === setId)
+      if (i <= 0) return st
+      const next = [...st.sets]
+      ;[next[0], next[i]] = [next[i], next[0]]
+      return { sets: codeSets(next) }
+    })
     persist(get)
   },
 
