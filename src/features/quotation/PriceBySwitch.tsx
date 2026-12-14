@@ -2,8 +2,10 @@ import { productOf, type PriceMode } from '../../lib/aluCosting'
 import { saveAluCosting, useAluCosting } from '../../lib/aluCostingStore'
 import type { ProductCategory } from '../../lib/types'
 
+// Only Sheet price shows on the quotation's bar: the owner asked for the
+// Costing button to be hidden there (14 Dec 2026). Costing itself is kept and
+// can still be chosen on the Aluminium rates screen.
 const MODES: { id: PriceMode; label: string }[] = [
-  { id: 'costing', label: 'Costing' },
   { id: 'sheet', label: 'Sheet price' },
 ]
 
