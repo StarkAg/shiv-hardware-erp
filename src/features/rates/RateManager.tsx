@@ -10,7 +10,9 @@ import {
   type CoverageType,
   type GuaranteeYears,
   type ProductCategory,
+  type SizeSteps,
 } from '../../lib/types'
+import { cleanSteps, SIZE_STEP_CATEGORIES, sizeStepsOf } from '../../lib/pricing'
 import { Button, Card, Page, PageHeader } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
@@ -88,6 +90,10 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
       brands: [...s.brands, { id: uid(), category, name: 'New Brand', rate: 0, guaranteeYears: 0 }],
     }))
 
+  // Standard sizes live on C1 only (the Rates screen edits them there).
+  const updateSizeSteps = (cat: ProductCategory, steps: SizeSteps) =>
+    patchActive((s) => ({ ...s, sizeSteps: { ...s.sizeSteps, [cat]: steps } }))
+
   function addSet() {
     if (draft.length >= MAX_SETS) return
     const name = `C${draft.length + 1}`
@@ -105,7 +111,19 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
   }
 
   function save() {
-    setSets(codeSets(structuredClone(draft)))
+    // Size lists are kept smallest first, without repeats, as pricing reads them.
+    const clean = draft.map((s) =>
+      s.sizeSteps
+        ? {
+            ...s,
+            sizeSteps: Object.fromEntries(
+              Object.entries(s.sizeSteps).map(([cat, t]) => [cat, { heights: cleanSteps(t?.heights), widths: cleanSteps(t?.widths) }]),
+            ),
+          }
+        : s,
+    )
+    setDraft(clean)
+    setSets(codeSets(structuredClone(clean)))
     // Straight to Convex, and Save says whether it got there.
     toast('Saving price sets to the cloud')
     void saveCatalogNow().then((why) => {
@@ -331,12 +349,77 @@ export function RateManager({ basePath = '/rates' }: { basePath?: string } = {})
                   <Button variant="outline" className="mt-3 flex items-center gap-1.5 px-3 py-1.5 text-xs md:px-4 md:py-2 md:text-sm" onClick={() => addBrand(cat)}>
                     <Plus size={16} /> Add brand
                   </Button>
+                  {SIZE_STEP_CATEGORIES.includes(cat) && (
+                    <SizeStepsEditor
+                      steps={sizeStepsOf(draft, cat)}
+                      editable={activeIdx === 0}
+                      onChange={(steps) => updateSizeSteps(cat, steps)}
+                    />
+                  )}
                 </div>
               )}
             </Card>
           )
         })}
       </Page>
+    </div>
+  )
+}
+
+const parseSteps = (text: string) =>
+  text
+    .split(/[^0-9.]+/)
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n > 0)
+
+const sameSteps = (a: number[], b: number[]) => a.join(',') === b.join(',')
+
+/** One side's list of standard sizes, typed as "72, 75, 78". The typed text is
+ *  kept while editing so a half-typed number is not reordered under the cursor. */
+function StepsInput({ label, steps, disabled, onChange }: { label: string; steps: number[]; disabled: boolean; onChange: (steps: number[]) => void }) {
+  const [text, setText] = useState(() => steps.join(', '))
+  // Discard, Save or a cloud update changed the list: show it.
+  useEffect(() => {
+    if (!sameSteps(cleanSteps(parseSteps(text)), steps)) setText(steps.join(', '))
+  }, [steps, text])
+  return (
+    <label className="block">
+      <span className="text-[11px] font-semibold uppercase text-muted md:text-xs">{label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        disabled={disabled}
+        className="mt-1 h-11 w-full rounded border border-line px-2 text-sm tabular-nums disabled:bg-stone-50 disabled:text-muted dark:border-white/15 dark:bg-stone-950 dark:text-stone-100"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          onChange(parseSteps(e.target.value))
+        }}
+      />
+    </label>
+  )
+}
+
+/**
+ * The standard sizes a door rounds UP to before it is priced (owner, 16 Dec 2026).
+ * A size over the biggest is billed at the biggest; an empty list bills that side
+ * at the exact size. Kept on C1; the other sets show C1's sizes.
+ */
+function SizeStepsEditor({ steps, editable, onChange }: { steps: SizeSteps | undefined; editable: boolean; onChange: (steps: SizeSteps) => void }) {
+  const heights = steps?.heights ?? []
+  const widths = steps?.widths ?? []
+  return (
+    <div className="mt-4 border-t border-line pt-3 dark:border-white/10">
+      <div className="text-sm font-semibold">Standard sizes (inches)</div>
+      <p className="mt-0.5 text-xs text-muted">
+        {editable
+          ? 'A size is billed at the next standard size at or above it; over the biggest, at the biggest. Separate sizes with commas.'
+          : 'Standard sizes are set on C1 and used by every set.'}
+      </p>
+      <div className="mt-2 grid gap-3 md:grid-cols-2">
+        <StepsInput label="Height" steps={heights} disabled={!editable} onChange={(h) => onChange({ heights: h, widths })} />
+        <StepsInput label="Width" steps={widths} disabled={!editable} onChange={(w) => onChange({ heights, widths: w })} />
+      </div>
     </div>
   )
 }
