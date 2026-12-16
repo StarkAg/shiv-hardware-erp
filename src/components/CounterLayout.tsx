@@ -5,6 +5,7 @@ import { ClaimsBadge } from '../features/guarantee/GuaranteeClaims'
 import { inPosApp, setPosMode } from '../lib/posApp'
 import { ALL_ROWS, NAV, owns } from './counterNav'
 import { Toaster } from './Toast'
+import AppVersion from './AppVersion'
 
 /**
  * The counter's own shell.
@@ -87,7 +88,10 @@ export function CounterLayout() {
           <p className="font-[family-name:var(--sign)] text-2xl font-extrabold uppercase leading-none tracking-wide text-stone-900">
             Shiv Hardware
           </p>
-          <p className="mt-1 font-[family-name:var(--sign)] text-base font-bold uppercase leading-none tracking-[0.18em] text-muted">Counter</p>
+          <p className="mt-1 flex items-baseline justify-between font-[family-name:var(--sign)] text-base font-bold uppercase leading-none tracking-[0.18em] text-muted">
+            Counter
+            <AppVersion className="text-sm normal-case tracking-normal text-stone-900" />
+          </p>
         </div>
 
         <nav className="flex-1 overflow-y-auto pb-3">

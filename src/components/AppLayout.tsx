@@ -26,7 +26,8 @@ import {
 import { ClaimsBadge } from '../features/guarantee/GuaranteeClaims'
 import { UpdateBanner } from './UpdateBanner'
 import { Toaster } from './Toast'
-import { BUILD_ID, CURRENT_VERSION } from '../lib/appUpdate'
+import { BUILD_ID } from '../lib/appUpdate'
+import { useAppVersion } from './AppVersion'
 
 // Guarantee claims (and their menu badge) read the cloud, so they only mount when it is configured.
 const CONVEX_READY = Boolean(import.meta.env.VITE_CONVEX_URL)
@@ -293,6 +294,8 @@ function BackBar() {
 
 export function AppLayout() {
   const location = useLocation()
+  // The installed desktop app's version, not the website's (AppVersion.tsx).
+  const appVersion = useAppVersion()
   const navigate = useNavigate()
   // Where the panel has been, so Back on an account returns there (lib/trail).
   useEffect(() => { noteVisit(location.pathname + location.search) }, [location.pathname, location.search])
@@ -439,7 +442,7 @@ export function AppLayout() {
             title={BUILD_ID ? `Build ${BUILD_ID}` : undefined}
             className="bg-stone-200/70 px-2 py-0.5 text-[10px] font-semibold text-muted dark:bg-white/10"
           >
-            v{CURRENT_VERSION}{BUILD_ID && <span className="font-normal"> · {BUILD_ID.split(' · ')[0]}</span>}
+            v{appVersion}{BUILD_ID && <span className="font-normal"> · {BUILD_ID.split(' · ')[0]}</span>}
           </span>
         </div>
       </div>
