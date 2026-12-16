@@ -36,13 +36,16 @@ import { createInterface } from 'node:readline/promises'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_FILE = join(ROOT, '.deploy-state.json')
 const WIN = platform() === 'win32'
-const SHOP_PC = hostname().toLowerCase() === 'hp'
+// The shop PC: the Counter app and the print server run there. It was 'hp';
+// since the new shop PC it is 'jarvis' (16 Dec 2026).
+const SHOP_PC = ['hp', 'jarvis'].includes(hostname().toLowerCase())
 
 // ── the parts ──────────────────────────────────────────────────────────────
 // Folders are matched as git pathspecs. A Vercel site is always deployed with
 // its project named outright: four of these folders are not linked to any
 // project, and a plain `vercel --prod` there makes a new, wrong one.
-const PANEL_SOURCES = ['src', 'public', 'index.html', 'counter.html', 'vite.config.ts', 'tailwind.config.js', 'postcss.config.js', 'package.json', 'package-lock.json', 'convex/_generated', 'tsconfig.json']
+// print-server/card-html.mjs: the screens build the printed card from it.
+const PANEL_SOURCES = ['src', 'print-server/card-html.mjs', 'public', 'index.html', 'counter.html', 'vite.config.ts', 'tailwind.config.js', 'postcss.config.js', 'package.json', 'package-lock.json', 'convex/_generated', 'tsconfig.json']
 // The desktop app's shell: what only its installer can change. Everything
 // else it shows is screens, which reach the installed app without one.
 const APP_SHELL = ['electron', 'print-server/template.mjs', 'print-server/tools', 'print-server/data/epson-card.devmode', 'build']
