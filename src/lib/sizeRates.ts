@@ -167,7 +167,12 @@ export const sizesTotal = (costs: number[]) => costs.reduce((sum, cost) => sum +
  * sizeSheet is the same sum; keep the two equal.
  */
 export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
-const COLUMN_HEAD = 30.5
+// Every word on the columns sheet is one size, 15pt, as the sizes are (owner,
+// 16 Dec 2026): the head rows (Thickness, Rate, Guarantee) are a size row's height
+// apart under the name, which gets two lines.
+const NAME_H = 13.5
+const HEAD_FILL = NAME_H + 3 * SHEET.rowH
+const COLUMN_HEAD = HEAD_FILL + 1 + 7.5
 
 export function sizeSheet(brands: number, rows: number) {
   // `columns`: the brand-columns sheet; false only for a long one-brand sheet.
@@ -181,15 +186,16 @@ export function sizeSheet(brands: number, rows: number) {
   return {
     columns,
     rule,
-    head: rule + (compare ? 23 : 6.5),
-    // Compared brands' column heads: name box, then the Rate and Guarantee rows.
-    nameTop: rule + 1.5,
-    nameH: 9,
-    rateTop: rule + 11,
-    yearsTop: rule + 16.5,
-    // Yellow behind the brand columns' name, rate and guarantee, from costLeft;
-    // not behind the Rate / Guarantee labels at the left (owner, 16 Dec 2026).
-    headFill: 21.5,
+    head: rule + (compare ? HEAD_FILL + 1 : 6.5),
+    // Brand columns' heads: name box (two lines), then Thickness, Rate, Guarantee.
+    nameTop: rule + 1,
+    nameH: 12,
+    thickTop: rule + NAME_H,
+    rateTop: rule + NAME_H + SHEET.rowH,
+    yearsTop: rule + NAME_H + 2 * SHEET.rowH,
+    // Yellow behind the brand columns' heads, from costLeft; not behind the
+    // Thickness / Rate / Guarantee labels at the left (owner, 16 Dec 2026).
+    headFill: HEAD_FILL,
     first, end, totalTop, fits, total: rows > 1 && fits,
   }
 }

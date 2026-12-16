@@ -237,7 +237,11 @@ async function buildBedPlyHtml(quote) {
 // One brand gets the same columns sheet, unless it has more sizes than that
 // leaves room for: then the old yellow band, which takes less height.
 const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
-const COLUMN_HEAD = 30.5
+// Every word on the columns sheet is 15pt, as the sizes are (owner, 16 Dec 2026);
+// Thickness, Rate and Guarantee head each brand column under its name.
+const NAME_H = 13.5
+const HEAD_FILL = NAME_H + 3 * SHEET.rowH
+const COLUMN_HEAD = HEAD_FILL + 1 + 7.5
 function sizeSheet(brands, rows) {
   const columns = brands > 1 || SHEET.band + COLUMN_HEAD + rows * SHEET.rowH <= SHEET.bottom
   const compare = columns
@@ -249,12 +253,13 @@ function sizeSheet(brands, rows) {
   return {
     columns,
     rule,
-    head: rule + (compare ? 23 : 6.5),
-    nameTop: rule + 1.5,
-    nameH: 9,
-    rateTop: rule + 11,
-    yearsTop: rule + 16.5,
-    headFill: 21.5,
+    head: rule + (compare ? HEAD_FILL + 1 : 6.5),
+    nameTop: rule + 1,
+    nameH: 12,
+    thickTop: rule + NAME_H,
+    rateTop: rule + NAME_H + SHEET.rowH,
+    yearsTop: rule + NAME_H + 2 * SHEET.rowH,
+    headFill: HEAD_FILL,
     first, end, totalTop, fits, total: rows > 1 && fits,
   }
 }
@@ -290,15 +295,18 @@ async function buildSizeRatesHtml(quote) {
   }).join('')
   const coverageWord = coverage === 'warranty' ? 'Warranty' : 'Guarantee'
   const yearsColor = (years) => (years === 7 ? '#000000' : 'red')
-  const thicknesses = rows.length ? [...new Set(rowThickness)] : [...new Set(brands.map((b) => (b.category ? legacyThickness(b.category) : '')))]
-  const sharedThickness = !perRow && thicknesses.length === 1 ? thicknesses[0] : ''
+  // The Thickness head row: the brand's own, or each thickness its rows take (12mm / 19mm).
+  const rowsThickText = [...new Set(rowThickness.filter(Boolean))].join(' / ')
+  const thickOf = (c) => (c ? legacyThickness(c) : '')
+  const thickText = (i) => (i === 0 ? rowsThickText || thickOf(category) : compare[i - 1]?.rates ? rowsThickText : thickOf(compare[i - 1]?.category))
   const costHeads = comparing
-    ? at(29, L.rateTop, 'Rate', 'font-size:12pt;') + at(29, L.yearsTop, coverageWord, 'font-size:12pt;') +
+    ? at(29, L.thickTop, 'Thickness') + at(29, L.rateTop, 'Rate') + at(29, L.yearsTop, coverageWord) +
       brands.map((b, i) => {
         const years = Number(b.guaranteeYears) || 0
-        return `<div style="position:absolute;left:${colLeft(i)}mm;top:${L.nameTop}mm;width:${colW}mm;height:${L.nameH}mm;padding:0 1.5mm;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;text-align:center;font-size:11pt;font-weight:700;line-height:1.05">${esc(b.name)}</div>` +
-          center(colLeft(i), colW, L.rateTop, rateText(b), 'font-size:12pt;') +
-          center(colLeft(i), colW, L.yearsTop, years ? `${years} Years` : '-', `font-size:12pt;color:${years ? yearsColor(years) : '#000000'};`)
+        return `<div style="position:absolute;left:${colLeft(i)}mm;top:${L.nameTop}mm;width:${colW}mm;height:${L.nameH}mm;padding:0 1.5mm;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;text-align:center;font-weight:700;line-height:1.05">${esc(b.name)}</div>` +
+          center(colLeft(i), colW, L.thickTop, thickText(i)) +
+          center(colLeft(i), colW, L.rateTop, rateText(b)) +
+          center(colLeft(i), colW, L.yearsTop, years ? `${years} Years` : '-', `color:${years ? yearsColor(years) : '#000000'};`)
       }).join('')
     : at(127, L.head, 'Cost')
   const sizeRows = rows.map((row, i) => {
@@ -308,7 +316,7 @@ async function buildSizeRatesHtml(quote) {
       : at(127, top, Math.round(Number(row.cost) || 0), line)
     return at(29, top, row.height ? legacyDimension(row.height) : row.size, `width:22mm;text-align:right;${line}`) +
       (row.width ? center(53, 5, top, 'X', line) + at(60, top, legacyDimension(row.width), line) : '') +
-      (perRow ? at(69, top, rowThickness[i], `font-size:12pt;${line}`) : '') + costs
+      (perRow ? at(68, top, rowThickness[i], line) : '') + costs
   }).join('')
   const ruleBottom = L.total ? L.totalTop + SHEET.rowH : L.end
   const uprights = comparing
@@ -323,10 +331,9 @@ async function buildSizeRatesHtml(quote) {
   return page(`
     <div style="position:absolute;inset:0;font-family:Arial,Helvetica,sans-serif;font-size:15pt;line-height:1.1;color:#000">
     <img src="${header}" style="position:absolute;left:27.94mm;top:22.47mm;width:88.06mm;height:53.53mm;display:block" />
-    ${at(29, 81.3, category ? legacyCategoryLabel(category) : (name ?? brand), 'color:#00b050;')}
+    ${at(29, 81.3, 'Quotation', 'color:#00b050;')}
     ${comparing
-      ? (sharedThickness ? at(29, 92.6, `Thickness ${sharedThickness}`) : '') +
-        `<div style="position:absolute;left:${SHEET.costLeft}mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>` +
+      ? `<div style="position:absolute;left:${SHEET.costLeft}mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>` +
         `<div style="position:absolute;left:29mm;width:${SHEET.costLeft - 29}mm;top:${L.first - 0.6}mm;height:${L.end - L.first + 0.6}mm;background:#FFFF00"></div>`
       : `${at(29, 94.6, 'Thickness')}${at(60, 94.6, 'Brand')}${at(127, 94.6, 'Rate')}${center(148, 30, 94.6, coverageWord)}
     <div style="position:absolute;left:29mm;right:34mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
