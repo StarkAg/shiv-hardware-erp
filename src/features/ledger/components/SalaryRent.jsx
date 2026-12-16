@@ -95,6 +95,10 @@ export default function SalaryRent({ onOpen, onPay }) {
   }
 
   const label = shortOf(month);
+  // A month's rent goes on the books on its last day, by itself; not before.
+  const [my, mm] = month.split('-').map(Number);
+  const lastDay = new Date(my, mm, 0);
+  const notYet = new Date() < lastDay;
   const wagesPaid = data?.totals.staff.paidInMonth ?? 0;
   const rentDue = data?.totals.rent.due ?? 0;
 
@@ -252,17 +256,21 @@ export default function SalaryRent({ onOpen, onPay }) {
                 {section.kind === 'rent' && (
                 <button
                   className={`btn small${done ? ' ghost' : ''}`}
-                  disabled={done || busy === section.kind || rows.length === 0}
+                  disabled={done || notYet || busy === section.kind || rows.length === 0}
                   onClick={() => charge(section, pending)}
                   title={
                     done
                       ? `Everyone has ${label} ${section.what} on their account`
-                      : `Puts ${label} ${section.what} on ${pending.map((r) => r.name).join(', ')}`
+                      : notYet
+                        ? `${label} ${section.what} goes on the books by itself on ${lastDay.getDate()} ${label}`
+                        : `Puts ${label} ${section.what} on ${pending.map((r) => r.name).join(', ')}`
                   }
                 >
                   {done
                     ? <>{label} charged <Check size={14} aria-hidden="true" style={{ verticalAlign: '-2px' }} /></>
-                    : `Charge ${label} · ${rupees(pending.reduce((t, r) => t + r.monthly, 0))}`}
+                    : notYet
+                      ? `${label} posts on ${lastDay.getDate()} ${label.split(' ')[0]}`
+                      : `Charge ${label} · ${rupees(pending.reduce((t, r) => t + r.monthly, 0))}`}
                 </button>
                 )}
                 <button className="btn small ghost" onClick={() => setAdding(section)}>

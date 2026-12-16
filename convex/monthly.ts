@@ -42,11 +42,30 @@ const monthLabel = (key: string) => {
   const [y, m] = key.split("-").map(Number);
   return `${MONTHS[m - 1]} ${y}`;
 };
-/** A month's charge is dated the 1st — rent is owed from the day it starts. */
 const monthStart = (key: string) => {
   const [y, m] = key.split("-").map(Number);
   return Date.UTC(y, m - 1, 1);
 };
+/**
+ * A month's rent is dated its last day and goes on the books only once that
+ * day has come (owner, 16 Dec 2026: "post rent after like month end"). Months
+ * charged before then stay dated the 1st.
+ */
+const monthEnd = (key: string) => {
+  const [y, m] = key.split("-").map(Number);
+  return Date.UTC(y, m, 0);
+};
+/** Refuses a month whose last day has not come yet in the shop. */
+function notBeforeMonthEnd(month: string, now = Date.now()) {
+  const ist = new Date(now + 5.5 * 3_600_000);
+  const today = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
+  const last = monthEnd(month);
+  if (today < last) {
+    throw new Error(
+      `${monthLabel(month)} rent goes on the books on ${new Date(last).getUTCDate()} ${monthLabel(month)}, at the month's end — by itself.`
+    );
+  }
+}
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 async function groupNamed(ctx: QueryCtx, name: string) {
@@ -139,7 +158,7 @@ async function charge(
     return "already" as const;
   }
 
-  const date = monthStart(month);
+  const date = monthEnd(month);
   const fy = fyOf(date);
   const now = Date.now();
   const voucherNo = await nextVoucherNo(ctx, setup.type, fy);
@@ -329,6 +348,7 @@ export const chargeMonth = mutation({
     // Wages are paid daily and recorded as they are paid; a month is never
     // charged to staff as a debt.
     if (kind === "staff") throw new Error("Salaries are paid daily — nothing is charged for a month.");
+    notBeforeMonthEnd(month);
     const setup = await ensure(ctx);
     const posted: string[] = [];
     const already: string[] = [];
@@ -365,12 +385,13 @@ export const chargeMonth = mutation({
  *
  * `only` charges the named premises alone; without it every premises with a
  * monthly figure is charged, as the button does. A month already charged is
- * left as it is.
+ * left as it is, and a month whose last day has not come is refused.
  */
 export const chargeRent = internalMutation({
   args: { month: v.string(), only: v.optional(v.array(v.string())), dryRun: v.boolean() },
   handler: async (ctx, { month, only, dryRun }) => {
     if (!MONTH_KEY.test(month)) throw new Error(`Not a month: ${month}`);
+    notBeforeMonthEnd(month);
     const label = monthLabel(month);
     const accounts = await accountsOf(ctx, "rent");
     for (const name of only ?? []) {
@@ -417,8 +438,8 @@ export const chargeRent = internalMutation({
  * The month's rent posted by itself at the end of the month (owner, 13 Dec
  * 2026: "auto post bill at end of each month"). Runs every night at 11:30 pm
  * in the shop (convex/crons.ts) and does something only on the month's last
- * day: every premises with a monthly figure is charged that month, dated the
- * 1st like every other month, unless it is already charged. A month missed
+ * day: every premises with a monthly figure is charged that month, dated that
+ * last day, unless it is already charged. A month missed
  * (the job down that night) is charged by Charge on the rent screen or
  * `monthly:chargeRent`.
  */
@@ -448,6 +469,67 @@ export const rentMonthEnd = internalMutation({
       );
     }
     return { lastDay: true, month: monthLabel(month), posted, total: round2(total) };
+  },
+});
+
+/**
+ * Takes a month's rent off the books — to the Trash, where it can be put back —
+ * on every rent account, or only the ones named. For a month posted before
+ * its end (Dec 2026 went on as JRN-0014 on the 1st); the month-end job then
+ * posts it again on the last day. Look first, then do it:
+ *
+ *   npx convex run --prod monthly:removeRent '{"month":"2026-12","dryRun":true}'
+ */
+export const removeRent = internalMutation({
+  args: { month: v.string(), only: v.optional(v.array(v.string())), dryRun: v.boolean() },
+  handler: async (ctx, { month, only, dryRun }) => {
+    if (!MONTH_KEY.test(month)) throw new Error(`Not a month: ${month}`);
+    const label = monthLabel(month);
+    const group = await groupNamed(ctx, GROUP.rent);
+    const journal = await ctx.db
+      .query("voucherTypes")
+      .withIndex("by_name", (q) => q.eq("name", "Journal"))
+      .unique();
+    if (!group || !journal) return { month: label, removed: [] };
+    const accounts = (
+      await ctx.db
+        .query("ledgers")
+        .withIndex("by_group", (q) => q.eq("groupId", group._id))
+        .collect()
+    ).filter((a) => !only || only.includes(a.name));
+    for (const name of only ?? []) {
+      if (!accounts.some((a) => a.name === name)) throw new Error(`${name} is not a rent account`);
+    }
+
+    const found: { id: Id<"vouchers">; voucherNo: Doc<"vouchers">["voucherNo"]; name: string; amount: number; date: string }[] = [];
+    for (const account of accounts) {
+      const vouchers = await ctx.db
+        .query("vouchers")
+        .withIndex("by_party", (q) => q.eq("partyLedgerId", account._id))
+        .collect();
+      for (const vch of vouchers) {
+        if (vch.typeId !== journal._id || vch.refNo !== label) continue;
+        found.push({
+          id: vch._id,
+          voucherNo: vch.voucherNo,
+          name: account.name,
+          amount: vch.amount ?? 0,
+          date: new Date(vch.date).toISOString().slice(0, 10),
+        });
+      }
+    }
+    const removed = found.map(({ id: _, ...rest }) => rest);
+    if (dryRun || !found.length) return { dryRun, month: label, removed };
+
+    for (const f of found) await trashVoucher(ctx, f.id);
+    await record(
+      ctx,
+      "monthly.uncharge",
+      `Rent for ${label} taken off the books, to be posted at the month's end — ` +
+        found.map((f) => `${f.voucherNo} ${f.name} ${money(f.amount)}`).join(", "),
+      { entity: "monthly", detail: { kind: "rent", month, removed } }
+    );
+    return { month: label, removed };
   },
 });
 
