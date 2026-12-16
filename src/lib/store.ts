@@ -9,6 +9,7 @@ import { fetchCatalogFromConvex, pushBillsToConvex, pushCatalogToConvex, pushTot
 import { applyCatalogDiff, catalogDiff, isEmptyDiff, type CatalogSnap } from './catalogMerge'
 import { toast } from '../components/Toast'
 import { indiaYear } from './businessDate'
+import { applySizeSteps } from './pricing'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 /** The most price sets the shop keeps: C1, C2, C3 (owner, 14 Dec 2026). */
@@ -832,6 +833,13 @@ export const useStore = create<AppState>((set, get) => ({
     persist(get)
   },
 }))
+
+// Pricing snaps door sizes to the standard sizes saved on the Rates screen
+// (C1's sizeSteps). Keep it pointed at the current sets, cloud updates included.
+applySizeSteps(useStore.getState().sets)
+useStore.subscribe((st, prev) => {
+  if (st.sets !== prev.sets) applySizeSteps(st.sets)
+})
 
 /**
  * Loads this device's copy from IndexedDB before the app draws. Until a device

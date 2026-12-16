@@ -1,6 +1,6 @@
 /** Size Rates: a brand, its rate, its size boxes, and what each size comes to. */
 import { describe, expect, test } from 'vitest'
-import { buildBrandRows } from '../src/lib/pricing'
+import { applySizeSteps, buildBrandRows } from '../src/lib/pricing'
 import { autoCost, buildCompare, buildSizeRates, findInPriceList, lastRatesFor, maxSizes, MAX_SIZES, priceList, sizeLabel, sizeSheet, sizesTotal } from '../src/lib/sizeRates'
 import type { Brand, BrandSet, Dimension, Quotation } from '../src/lib/types'
 
@@ -140,9 +140,23 @@ describe('brands compared on the same sizes', () => {
     row(dim(84, 4), dim(33, 6)), row(dim(84, 4), dim(38, 2)), row(87, dim(37, 6)), row(87, dim(37, 6)), row(dim(85, 6), dim(35, 2)), row(dim(82, 5), dim(27, 2))]
   const sheet = buildSizeRates('DDoor 3D Lamination', sizes, { rate: 220, unit, category, name, guaranteeYears })
 
-  test('the first brand comes to the owner\'s figures and total', () => {
-    expect(sheet.rows.map((r) => r.cost)).toEqual([4877, 3593, 5133, 5133, 4363, 5133, 4877, 4877, 4620, 3593])
-    expect(sizesTotal(sheet.rows.map((r) => r.cost))).toBe(46199)
+  test('the first brand comes to the owner\'s figures and total, on the sizes of the day (heights up to 84)', () => {
+    applySizeSteps([{ id: 'c1', name: 'C1', brands: [], sizeSteps: { 'readymade-door': {
+      heights: [72, 75, 78, 81, 84],
+      widths: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48],
+    } } }])
+    try {
+      const then = buildSizeRates('DDoor 3D Lamination', sizes, { rate: 220, unit, category, name, guaranteeYears })
+      expect(then.rows.map((r) => r.cost)).toEqual([4877, 3593, 5133, 5133, 4363, 5133, 4877, 4877, 4620, 3593])
+      expect(sizesTotal(then.rows.map((r) => r.cost))).toBe(46199)
+    } finally {
+      applySizeSteps([])
+    }
+  })
+
+  test('with 87 and 90 heights (16 Dec 2026), a door over 84 bills at 87', () => {
+    expect(sheet.rows.map((r) => r.cost)).toEqual([5051, 3722, 5133, 5133, 4519, 5317, 5051, 5051, 4785, 3593])
+    expect(sizesTotal(sheet.rows.map((r) => r.cost))).toBe(47355)
   })
 
   test('a brand from the price list is priced on the same sizes by its own product', () => {

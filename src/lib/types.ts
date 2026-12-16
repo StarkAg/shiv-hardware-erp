@@ -56,6 +56,16 @@ export interface BrandSet {
   id: string
   name: string
   brands: Brand[]
+  /** Standard billing sizes per category, edited on the Rates screen (kept on
+   *  C1). A category missing here uses the defaults in lib/pricing. */
+  sizeSteps?: Partial<Record<ProductCategory, SizeSteps>>
+}
+
+/** Standard sizes (inches) a measurement rounds UP to before pricing. An empty
+ *  list bills that side at the exact size. */
+export interface SizeSteps {
+  heights: number[]
+  widths: number[]
 }
 
 /** A measurement in feet + soot (eighths of an inch), as entered on the counter. */

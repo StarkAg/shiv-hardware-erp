@@ -5,7 +5,7 @@
 //   cost  = ROUND( rate * (Height_in * Width_in / 144) * qty , 0 )
 // Sizes are entered as inches + "soot" (eighths of an inch), shown as e.g. 78 4/8".
 
-import type { Brand, BrandQuoteRow, Dimension, ProductCategory, Quotation } from './types'
+import type { Brand, BrandQuoteRow, BrandSet, Dimension, ProductCategory, Quotation, SizeSteps } from './types'
 import { assetPath } from './assets'
 import { SEED_BRANDS } from './data/brands'
 
@@ -47,15 +47,47 @@ export function formatSize(height: Dimension, width: Dimension, category?: Produ
 //   ReadyMade sheet: heights {72,75,78,81,84}, widths {24,26,…,48}.
 // So a 76" x 35" door is billed as 78" x 36". Categories without a table
 // (aluminium, hardware, plywood sized in feet) price on the exact size.
-const SIZE_SNAP: Partial<Record<ProductCategory, { heights: number[]; widths: number[] }>> = {
+// The tables are edited on the Rates screen and kept on C1 (BrandSet.sizeSteps);
+// these are the defaults until they are. 87 and 90 heights, 50 and 52 widths
+// added (owner, 16 Dec 2026): docs/door-billing-sizes.md.
+export const SIZE_STEP_CATEGORIES: ProductCategory[] = ['readymade-door']
+
+export const DEFAULT_SIZE_STEPS: Partial<Record<ProductCategory, SizeSteps>> = {
   'readymade-door': {
-    heights: [72, 75, 78, 81, 84],
-    widths: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48],
+    heights: [72, 75, 78, 81, 84, 87, 90],
+    widths: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52],
   },
 }
 
+/** A size list made usable: positive numbers, smallest first, no repeats. */
+export function cleanSteps(steps: readonly number[] | undefined): number[] {
+  return [...new Set((steps ?? []).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b)
+}
+
+let sizeSnap: Partial<Record<ProductCategory, SizeSteps>> = DEFAULT_SIZE_STEPS
+
+/** The size tables in force for these sets: the first set (C1 first) that has
+ *  a category's table gives it, else the default. */
+export function sizeStepsOf(sets: readonly BrandSet[], category: ProductCategory): SizeSteps | undefined {
+  const own = sets.find((s) => s.sizeSteps?.[category])?.sizeSteps?.[category]
+  const table = own ?? DEFAULT_SIZE_STEPS[category]
+  return table && { heights: cleanSteps(table.heights), widths: cleanSteps(table.widths) }
+}
+
+/** Point pricing at the sets' size tables. The store calls this whenever the
+ *  sets change, so every quotation and bill prices on the saved sizes. */
+export function applySizeSteps(sets: readonly BrandSet[]): void {
+  const next: Partial<Record<ProductCategory, SizeSteps>> = {}
+  for (const cat of SIZE_STEP_CATEGORIES) {
+    const table = sizeStepsOf(sets, cat)
+    if (table) next[cat] = table
+  }
+  sizeSnap = next
+}
+
 /** Round a measurement UP to the next standard size. Clamps to the largest size
- *  when it exceeds the table (Excel errors here; we clamp so oversize still prices). */
+ *  when it exceeds the table (Excel errors here; we clamp so oversize still prices).
+ *  An empty table leaves the size as it is. */
 function snapUp(value: number, steps: number[]): number {
   for (const s of steps) if (value <= s) return s
   return steps[steps.length - 1] ?? value
@@ -68,7 +100,7 @@ function billedInches(category: ProductCategory | undefined, dim: Dimension, axi
 }
 
 function billAxis(category: ProductCategory | undefined, inches: number, axis: 'heights' | 'widths'): number {
-  const table = category ? SIZE_SNAP[category] : undefined
+  const table = category ? sizeSnap[category] : undefined
   if (!table || inches <= 0) return inches
   return snapUp(inches, table[axis])
 }
