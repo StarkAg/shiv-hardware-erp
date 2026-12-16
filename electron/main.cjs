@@ -503,10 +503,17 @@ ipcMain.handle('card:print-direct', async (event, payload = {}) => {
     const url = `${base}/${encodeURIComponent(doc.number)}`
     return doc.token ? `${url}?k=${encodeURIComponent(doc.token)}` : url
   }
+  // The screens send each card's finished HTML (print-server/card-html.mjs in
+  // their own build), so a change to the card needs no installer. It is only
+  // rendered, in a sandboxed offscreen window with no Node. Older screens send
+  // none: then the card is built from this installer's copy.
+  const sent = Array.isArray(payload.html) ? payload.html : []
+  const fromScreens = sent.length === docs.length
+    && sent.every((h) => typeof h === 'string' && h.length < 2_000_000 && /^<!DOCTYPE html>/i.test(h))
   const pngs = []
-  for (const doc of docs) {
-    const qrUrl = cardUrl(doc)
-    const png = await renderCardPng(await buildGuaranteeHtml({ ...doc, qrUrl }, 'card'))
+  for (const [i, doc] of docs.entries()) {
+    const html = fromScreens ? sent[i] : await buildGuaranteeHtml({ ...doc, qrUrl: cardUrl(doc) }, 'card')
+    const png = await renderCardPng(html)
     const file = path.join(os.tmpdir(), `shiv-card-${Date.now()}-${pngs.length + 1}.png`)
     fs.writeFileSync(file, png)
     pngs.push(file)

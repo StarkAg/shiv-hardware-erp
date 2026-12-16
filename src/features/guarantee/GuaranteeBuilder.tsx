@@ -21,7 +21,8 @@ import { enqueueGuaranteeSync } from '../../lib/offlineSync'
 import { fetchLatestGuaranteeSeq } from '../../lib/convexSync'
 import { useLive } from '../ledger/lib/cache'
 import { api } from '../../../convex/_generated/api'
-import { sendGuaranteeWhatsApp, isWhatsAppNotConnectedError, type ServerPrintPayload } from '../../lib/printServer'
+import { sendGuaranteeWhatsApp, isWhatsAppNotConnectedError, guaranteeOnlineUrl, type ServerPrintPayload } from '../../lib/printServer'
+import { buildCardHtml } from '../../../print-server/card-html.mjs'
 import { printViaShop } from '../../lib/printViaShop'
 import { WhatsAppLoginModal } from '../../components/WhatsAppLoginModal'
 import { toast } from '../../components/Toast'
@@ -694,7 +695,12 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
     toast(`Printing ${label}…`, 'info')
     try {
       if (printDirect) {
-        const result = await printDirect({ documents: printDocs, slot: 1 })
+        // The card is built here, from the screens' own copy of card-html.mjs, so a
+        // change to the card reaches the counters with the screens; the app only
+        // renders and prints it. An app older than 0.1.23 ignores html and builds
+        // the card from its own copy.
+        const html = await Promise.all(printDocs.map((d) => buildCardHtml({ ...d, qrUrl: guaranteeOnlineUrl(d.number, d.token) })))
+        const result = await printDirect({ documents: printDocs, slot: 1, html })
         toast(`Sent ${label} to ${result.printer}`)
         return true
       }

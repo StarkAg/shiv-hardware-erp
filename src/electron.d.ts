@@ -34,6 +34,8 @@ declare global {
         documents: import('./lib/types').GuaranteeDocument[]
         slot?: 1 | 2
         copies?: number
+        /** Each card's finished HTML (print-server/card-html.mjs), built by the screens. */
+        html?: string[]
       }) => Promise<{ ok: true; printer: string }>
       /** Card backs into tray slot 1 / slot 2 (file names from cardBacks.json; null = leave empty). */
       printCardBacksDirect?: (payload: { files: (string | null)[] }) => Promise<{ ok: true; printer: string }>
