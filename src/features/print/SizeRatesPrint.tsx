@@ -21,9 +21,11 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
   const rates = quote.sizeRates
   if (!rates) return null
   const brands = [
-    { name: rates.name, rate: rates.rate, category: rates.category, guaranteeYears: rates.guaranteeYears, costs: rates.rows.map((r) => r.cost) },
-    ...(rates.compare ?? []).map((c) => ({ name: c.name ?? c.brand, rate: c.rate, category: c.category, guaranteeYears: c.guaranteeYears, costs: c.costs })),
+    { name: rates.name, rate: rates.rate, category: rates.category, guaranteeYears: rates.guaranteeYears, costs: rates.rows.map((r) => r.cost), rates: rates.rows.map((r) => r.rate ?? rates.rate) },
+    ...(rates.compare ?? []).map((c) => ({ name: c.name ?? c.brand, rate: c.rate, category: c.category, guaranteeYears: c.guaranteeYears, costs: c.costs, rates: c.rates ?? [c.rate] })),
   ]
+  // The rates a brand's rows were priced at: one, or each thickness's (12 mm 88 / 19 mm 118).
+  const rateText = (b: (typeof brands)[number]) => [...new Set(b.rates.filter((r): r is number => !!r))].join(' / ') || (b.rate ? String(b.rate) : '')
   const at = sizeSheet(brands.length, rates.rows.length)
   // Brand columns, each headed by name, rate and guarantee; only a long one-brand
   // sheet keeps the old yellow band (sizeSheet).
@@ -31,8 +33,11 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
   const colW = (SHEET.right - SHEET.costLeft) / brands.length
   const colLeft = (i: number) => SHEET.costLeft + i * colW
   const bandThickness = (category?: Quotation['category']) => (category ? legacyThickness(category) : '')
-  const thicknesses = new Set(brands.map((b) => bandThickness(b.category)))
-  const sharedThickness = thicknesses.size === 1 ? [...thicknesses][0] : ''
+  // Each row's thickness; when the rows differ it prints on each row, else once on top.
+  const rowThickness = rates.rows.map((r) => bandThickness(r.category ?? rates.category))
+  const perRow = new Set(rowThickness.filter(Boolean)).size > 1
+  const thicknesses = rates.rows.length ? new Set(rowThickness) : new Set(brands.map((b) => bandThickness(b.category)))
+  const sharedThickness = !perRow && thicknesses.size === 1 ? [...thicknesses][0] : ''
   const coverageWord = rates.coverage === 'warranty' ? 'Warranty' : 'Guarantee'
   return (
     <A4Page>
@@ -79,8 +84,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
         <div className="absolute left-[29mm] right-[34mm] border-t-[1.5px] border-black" style={{ top: `${at.rule}mm` }} />
 
         <div className="absolute left-[29mm] w-[22mm] text-right" style={{ top: `${at.head}mm` }}>Height</div>
-        <div className="absolute left-[60mm]" style={{ top: `${at.head}mm` }}>Width</div>
-        {compare ? (
+        <div className="absolute left-[60mm]" style={{ top: `${at.head}mm` }}>Width</div>        {compare ? (
           <>
             <div className="absolute left-[29mm] text-[12pt]" style={{ top: `${at.rateTop}mm` }}>Rate</div>
             <div className="absolute left-[29mm] text-[12pt]" style={{ top: `${at.yearsTop}mm` }}>{coverageWord}</div>
@@ -95,7 +99,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
                   >
                     {b.name}
                   </div>
-                  <div className="absolute text-center text-[12pt]" style={{ ...col, top: `${at.rateTop}mm` }}>{b.rate || ''}</div>
+                  <div className="absolute text-center text-[12pt]" style={{ ...col, top: `${at.rateTop}mm` }}>{rateText(b)}</div>
                   <div className="absolute text-center text-[12pt]" style={{ ...col, top: `${at.yearsTop}mm`, color: years ? yearsColor(years) : '#000000' }}>
                     {years ? `${years} Years` : '-'}
                   </div>
@@ -113,6 +117,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
               <span className="absolute left-[29mm] w-[22mm] text-right">{row.height ? legacyDimension(row.height) : row.size}</span>
               {row.width && <span className="absolute left-[53mm] w-[5mm] text-center">X</span>}
               {row.width && <span className="absolute left-[60mm]">{legacyDimension(row.width)}</span>}
+              {perRow && <span className="absolute left-[69mm] text-[12pt]">{rowThickness[i]}</span>}
               {compare ? (
                 brands.map((b, j) => (
                   <span key={j} className="absolute text-center" style={{ left: `${colLeft(j)}mm`, width: `${colW}mm` }}>

@@ -229,7 +229,16 @@ export interface SizeRates {
   guaranteeYears?: GuaranteeYears
   coverage?: CoverageType
   /** `size` in words is for History; the sheet prints `height` and `width`. */
-  rows: { size: string; cost: number; height?: Dimension; width?: Dimension }[]
+  rows: {
+    size: string
+    cost: number
+    height?: Dimension
+    width?: Dimension
+    /** The row's own product, when its thickness was changed from the brand's
+     *  (Signature 19 mm board on a 12 mm sheet); `rate` is that product's. */
+    category?: ProductCategory
+    rate?: number
+  }[]
   /**
    * Up to two more brands priced on the same sizes, side by side on the sheet
    * (owner's ask, 16 Dec 2026). `costs` lines up with `rows`; 0 prints blank.
@@ -246,6 +255,8 @@ export interface SizeRatesBrand {
   guaranteeYears?: GuaranteeYears
   coverage?: CoverageType
   costs: number[]
+  /** The rate each row was priced at, when a row's thickness takes another product. */
+  rates?: number[]
 }
 
 /** One board of a bed, sizes in feet. */

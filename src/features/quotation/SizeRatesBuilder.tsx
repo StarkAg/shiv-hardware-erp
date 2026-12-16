@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom'
 import { Columns3, Loader2, Plus, Printer, Save, Share2, Trash2 } from 'lucide-react'
 import { workingDate } from '../../lib/businessDate'
 import { useStore } from '../../lib/store'
-import { CATEGORY_LABELS, type Dimension, type Quotation, type SizeRates } from '../../lib/types'
-import { autoCost, buildCompare, buildSizeRates, comparePricing, findInPriceList, lastRatesFor, MAX_COMPARE, maxSizes, priceList, sizesTotal, type SizePricing, type SizeUnit } from '../../lib/sizeRates'
+import { CATEGORY_LABELS, type Dimension, type ProductCategory, type Quotation, type SizeRates } from '../../lib/types'
+import { autoCost, buildCompare, buildSizeRates, compareRowPricing, findInPriceList, lastRatesFor, MAX_COMPARE, maxSizes, priceList, rowPricing, sizesTotal, thicknessChoices, thicknessOf, type SizePricing, type SizeUnit } from '../../lib/sizeRates'
 import { Button, Toggle } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { printViaShop } from '../../lib/printViaShop'
@@ -28,7 +28,9 @@ import { DimInput } from './DimInput'
  */
 const uid = () => Math.random().toString(36).slice(2, 10)
 const blankDim = (): Dimension => ({ inches: 0, soot: 0 })
-const blankRow = () => ({ id: uid(), height: blankDim(), width: blankDim(), cost: '' })
+/** `category`: the row's own thickness (product) when it differs from the brand's. */
+const blankRow = (): { id: string; height: Dimension; width: Dimension; cost: string; category?: ProductCategory } =>
+  ({ id: uid(), height: blankDim(), width: blankDim(), cost: '' })
 const isBlank = (r: ReturnType<typeof blankRow>) => !r.height.inches && !r.height.soot && !r.width.inches && !r.width.soot && !r.cost.trim()
 const box = 'h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2 text-base outline-none focus:border-shiv-green focus:ring-2 focus:ring-shiv-green/20 dark:border-white/15 dark:bg-stone-950 dark:text-stone-100'
 const card = 'rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100 md:p-4'
@@ -40,7 +42,8 @@ function rowsFrom(saved: SizeRates) {
   return saved.rows.map((r) => {
     const height = r.height ?? blankDim()
     const width = r.width ?? blankDim()
-    return { id: uid(), height, width, cost: autoCost(height, width, pricing) === r.cost ? '' : String(r.cost) }
+    const own = rowPricing(r, pricing)
+    return { id: uid(), height, width, cost: autoCost(height, width, own) === r.cost ? '' : String(r.cost), category: r.category }
   })
 }
 
@@ -90,7 +93,13 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
     guaranteeYears: listed?.guaranteeYears,
     coverage: listed?.coverage,
   }
-  const single = buildSizeRates(brand, rows, pricing)
+  // A board brand in several thicknesses: each size can take its own, at that rate.
+  const choices = listed ? thicknessChoices(list, listed.name, unit, listed.category) : []
+  const pricedRows = rows.map((r) => {
+    const own = choices.find((c) => c.category === r.category)
+    return own && own.category !== listed?.category ? { ...r, rate: own.rate } : { ...r, category: undefined }
+  })
+  const single = buildSizeRates(brand, pricedRows, pricing)
   const compared = buildCompare(compare, list, single)
   const sizeRates = compared.length ? { ...single, compare: compared } : single
   const ready = sizeRates.rows.length > 0
@@ -103,7 +112,6 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
     const found = findInPriceList(list, name)
     return !found || found.unit === unit
   })
-  const comparePrices = compare.map((c) => comparePricing(c, list, unit).pricing)
   const setCompareAt = (compareId: string, patch: Partial<{ brand: string; rate: string }>) =>
     setCompare((all) => all.map((c) => (c.id === compareId ? { ...c, ...patch } : c)))
 
@@ -364,12 +372,38 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
         <div className={card}>
           <div ref={sizeList}>
             {rows.map((row, index) => {
-              const auto = autoCost(row.height, row.width, pricing)
+              const priced = pricedRows[index]
+              const auto = autoCost(row.height, row.width, rowPricing(priced, pricing))
+              const pickThickness = choices.length > 1
               return (
-                <div key={row.id} data-row={row.id} className="mt-2 grid grid-cols-2 items-end gap-1.5 first:mt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2.25rem] md:gap-2">
+                <div
+                  key={row.id}
+                  data-row={row.id}
+                  className={`mt-2 grid grid-cols-2 items-end gap-1.5 first:mt-0 md:gap-2 ${pickThickness ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem_7rem_2.25rem]' : 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2.25rem]'}`}
+                >
                   <DimInput label="Height" hideLabel={index > 0} dim={row.height} feet={unit === 'ft'} onChange={(height) => setRow(row.id, { height })} />
                   <DimInput label="Width" hideLabel={index > 0} dim={row.width} feet={unit === 'ft'} onChange={(width) => setRow(row.id, { width })} />
-                  <div className="col-span-2 grid grid-cols-[1fr_2.25rem] items-end gap-1.5 md:contents">
+                  <div className={`col-span-2 grid items-end gap-1.5 md:contents ${pickThickness ? 'grid-cols-[6.5rem_1fr_2.25rem]' : 'grid-cols-[1fr_2.25rem]'}`}>
+                    {pickThickness && (
+                      <label className="block">
+                        {index === 0 && <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">Thickness</span>}
+                        <select
+                          aria-label="Thickness"
+                          className={box}
+                          value={priced.category ?? listed?.category ?? ''}
+                          onChange={(e) => {
+                            const picked = e.target.value as ProductCategory
+                            setRow(row.id, { category: picked === listed?.category ? undefined : picked })
+                          }}
+                        >
+                          {choices.map((c) => (
+                            <option key={c.category} value={c.category}>
+                              {thicknessOf(c.category)} mm · {c.rate}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <label className="block">
                       {index === 0 && <span className="mb-1.5 block text-right text-xs font-bold uppercase tracking-wide text-muted">Cost ₹</span>}
                       <input
@@ -398,9 +432,9 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
                     </button>
                   </div>
                   {compare.length > 0 && (
-                    <div className="col-span-2 flex flex-wrap justify-end gap-x-4 text-sm text-muted md:col-span-4 md:pr-11">
+                    <div className={`col-span-2 flex flex-wrap justify-end gap-x-4 text-sm text-muted md:pr-11 ${pickThickness ? 'md:col-span-5' : 'md:col-span-4'}`}>
                       {compare.map((c, i) => {
-                        const cost = autoCost(row.height, row.width, comparePrices[i])
+                        const cost = autoCost(row.height, row.width, compareRowPricing(c, list, unit, priced.category))
                         return (
                           <span key={c.id} className="tabular-nums">
                             {c.brand.trim() || `Brand ${i + 2}`}: <b className="font-semibold text-stone-900 dark:text-stone-100">{cost ? cost.toLocaleString('en-IN') : '–'}</b>

@@ -22,7 +22,40 @@ export interface SizePricing {
   guaranteeYears?: GuaranteeYears
   coverage?: CoverageType
 }
-export interface SizeInput { height: Dimension; width: Dimension; cost: string }
+/** `category` and `rate`: the row's own product, when its thickness differs from the brand's. */
+export interface SizeInput { height: Dimension; width: Dimension; cost: string; category?: ProductCategory; rate?: number }
+
+/**
+ * Thickness per row (owner, 16 Dec 2026): a brand sold in several thicknesses
+ * measured the same way (Signature 6 mm ply, 12 and 19 mm board) can price each
+ * size at its own thickness, at that product's rate. Doors are 30 mm, no choice.
+ */
+const CATEGORY_MM: Partial<Record<ProductCategory, number>> = {
+  'readymade-door': 30, 'flush-door': 30, 'plywood-6': 6, 'block-board-12': 12, 'block-board-19': 19,
+}
+const DOORS: ProductCategory[] = ['readymade-door', 'flush-door']
+export const thicknessOf = (category?: ProductCategory) => (category ? CATEGORY_MM[category] : undefined)
+
+export type PriceItem = ReturnType<typeof priceList>[number]
+
+/** The thicknesses a brand comes in, measured as this sheet is, thinnest first; none for a door. */
+export function thicknessChoices(list: PriceItem[], name: string | undefined, unit: SizeUnit, category?: ProductCategory): PriceItem[] {
+  if (!name || (category && DOORS.includes(category))) return []
+  const seen = new Set<number>()
+  return list
+    .filter((item) => sameBrand(item.name, name) && item.unit === unit && !DOORS.includes(item.category) && thicknessOf(item.category) !== undefined)
+    .sort((a, b) => (thicknessOf(a.category) ?? 0) - (thicknessOf(b.category) ?? 0))
+    .filter((item) => {
+      const mm = thicknessOf(item.category)!
+      if (seen.has(mm)) return false
+      seen.add(mm)
+      return true
+    })
+}
+
+/** How one row is priced: its own product when it has one, else the brand's. */
+export const rowPricing = (row: Pick<SizeInput, 'category' | 'rate'>, pricing: SizePricing): SizePricing =>
+  row.category && row.category !== pricing.category ? { ...pricing, category: row.category, rate: row.rate ?? pricing.rate } : pricing
 
 const figure = (text: string) => Number(text.replace(/,/g, '').trim()) || 0
 const sameBrand = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -62,12 +95,16 @@ export function buildSizeRates(brand: string, rows: SizeInput[], pricing: SizePr
     name: pricing.name ?? brand.trim(),
     rows: rows
       .filter((row) => toInches(row.height) > 0 && toInches(row.width) > 0)
-      .map((row) => ({
-        size: sizeLabel(row.height, row.width, pricing.unit),
-        cost: figure(row.cost) || autoCost(row.height, row.width, pricing),
-        height: row.height,
-        width: row.width,
-      }))
+      .map((row) => {
+        const own = rowPricing(row, pricing)
+        return {
+          size: sizeLabel(row.height, row.width, pricing.unit),
+          cost: figure(row.cost) || autoCost(row.height, row.width, own),
+          height: row.height,
+          width: row.width,
+          ...(own !== pricing ? { category: own.category, rate: own.rate } : {}),
+        }
+      })
       .filter((row) => row.cost > 0),
   }
 }
@@ -86,12 +123,24 @@ export function comparePricing(input: CompareInput, list: ReturnType<typeof pric
   return { listed, pricing: { rate: figure(input.rate), unit, category: listed && listed.unit === unit ? listed.category : undefined } }
 }
 
+/** A compared brand on one row: a row set to another thickness takes this brand's
+ *  product at that thickness, when it has one; else the brand as picked. */
+export function compareRowPricing(input: CompareInput, list: ReturnType<typeof priceList>, unit: SizeUnit, rowCategory?: ProductCategory): SizePricing {
+  const { listed, pricing } = comparePricing(input, list, unit)
+  const mm = thicknessOf(rowCategory)
+  if (!listed || mm === undefined) return pricing
+  const other = thicknessChoices(list, listed.name, unit, listed.category).find((c) => thicknessOf(c.category) === mm)
+  return other && other.category !== pricing.category ? { ...pricing, category: other.category, rate: other.rate } : pricing
+}
+
 export function buildCompare(inputs: CompareInput[], list: ReturnType<typeof priceList>, sheet: SizeRates): SizeRatesBrand[] {
   const unit = sheet.unit ?? 'ft'
   return inputs
     .filter((input) => input.brand.trim())
     .map((input) => {
       const { listed, pricing } = comparePricing(input, list, unit)
+      const priced = sheet.rows.map((row) => compareRowPricing(input, list, unit, row.category))
+      const rates = priced.map((p) => p.rate)
       return {
         brand: input.brand.trim(),
         name: listed?.name ?? input.brand.trim(),
@@ -99,7 +148,8 @@ export function buildCompare(inputs: CompareInput[], list: ReturnType<typeof pri
         category: pricing.category,
         guaranteeYears: listed?.guaranteeYears,
         coverage: listed?.coverage,
-        costs: sheet.rows.map((row) => (row.height && row.width ? autoCost(row.height, row.width, pricing) : 0)),
+        costs: sheet.rows.map((row, i) => (row.height && row.width ? autoCost(row.height, row.width, priced[i]) : 0)),
+        ...(rates.some((r) => r !== pricing.rate) ? { rates } : {}),
       }
     })
 }

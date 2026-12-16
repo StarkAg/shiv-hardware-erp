@@ -1,7 +1,7 @@
 /** Size Rates: a brand, its rate, its size boxes, and what each size comes to. */
 import { describe, expect, test } from 'vitest'
 import { applySizeSteps, buildBrandRows } from '../src/lib/pricing'
-import { autoCost, buildCompare, buildSizeRates, findInPriceList, lastRatesFor, maxSizes, MAX_SIZES, priceList, sizeLabel, sizeSheet, sizesTotal } from '../src/lib/sizeRates'
+import { autoCost, buildCompare, buildSizeRates, findInPriceList, lastRatesFor, maxSizes, MAX_SIZES, priceList, sizeLabel, sizeSheet, sizesTotal, thicknessChoices, thicknessOf } from '../src/lib/sizeRates'
 import type { Brand, BrandSet, Dimension, Quotation } from '../src/lib/types'
 
 const brand = (category: Brand['category'], name: string, rate: number, guaranteeYears: Brand['guaranteeYears'] = 0): Brand => ({ id: `${category}-${name}`, category, name, rate, guaranteeYears })
@@ -201,5 +201,41 @@ describe('the sheet', () => {
       expect(sizeSheet(brands, most).total).toBe(true)
       expect(sizeSheet(brands, most + 1).fits).toBe(false)
     }
+  })
+})
+
+describe('thickness per row', () => {
+  const boards: BrandSet[] = [{
+    id: 'c1',
+    name: 'C1',
+    brands: [
+      brand('plywood-6', 'Signature', 81), brand('block-board-12', 'Signature', 88, 7), brand('block-board-19', 'Signature', 118, 7),
+      brand('flush-door', 'Signature', 172), brand('block-board-12', 'Century', 95), brand('block-board-19', 'Century', 125),
+      brand('readymade-door', 'DDoor Sunmica', 288, 7),
+    ],
+  }]
+  const boardList = priceList(boards)
+  const sig12 = findInPriceList(boardList, 'Signature · Block Board 12mm')!
+
+  test('a board brand offers its thicknesses measured the same way, thinnest first; a door none', () => {
+    expect(thicknessChoices(boardList, 'Signature', 'ft', 'block-board-12').map((c) => thicknessOf(c.category))).toEqual([6, 12, 19])
+    expect(thicknessChoices(boardList, 'DDoor Sunmica', 'in', 'readymade-door')).toEqual([])
+    expect(thicknessChoices(boardList, 'Signature', 'in', 'flush-door')).toEqual([])
+  })
+
+  test('a row at another thickness is priced at that product\'s rate, and says so', () => {
+    const pricing = { rate: 88, unit: 'ft' as const, category: sig12.category, name: 'Signature' }
+    const sheet = buildSizeRates('Signature', [row(8, 4), { ...row(8, 4), category: 'block-board-19', rate: 118 }], pricing)
+    expect(sheet.rows.map((r) => r.cost)).toEqual([88 * 32, 118 * 32])
+    expect(sheet.rows[0].category).toBeUndefined()
+    expect(sheet.rows[1]).toMatchObject({ category: 'block-board-19', rate: 118 })
+  })
+
+  test('a compared brand follows the row to its own product at that thickness', () => {
+    const pricing = { rate: 88, unit: 'ft' as const, category: sig12.category, name: 'Signature' }
+    const sheet = buildSizeRates('Signature', [row(8, 4), { ...row(8, 4), category: 'block-board-19', rate: 118 }], pricing)
+    const [century] = buildCompare([{ brand: 'Century · Block Board 12mm', rate: '95' }], boardList, sheet)
+    expect(century.costs).toEqual([95 * 32, 125 * 32])
+    expect(century.rates).toEqual([95, 125])
   })
 })
