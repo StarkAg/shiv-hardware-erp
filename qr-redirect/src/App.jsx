@@ -294,6 +294,8 @@ function CardView({ doc, number, token, claims, onClaimed }) {
           {doc.termiteNote === false ? 'Covers borer, termites and air bubbles' : 'Covers borer and air bubbles, not termites'}, from the card&apos;s date.
           {' '}Bring the original card and bill; the door is inspected.
         </p>
+        {/* The printed card says only "T&C apply"; this is the term it points to, in Hindi. */}
+        {doc.termiteNote === false ? null : <p className="gc-terms gc-terms-hi">दीमक की कोई गारंटी नहीं है</p>}
       </div>
     </main>
   )

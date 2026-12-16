@@ -289,7 +289,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   // On a phone the card preview is folded away until asked for.
   const [previewOpen, setPreviewOpen] = useState(false)
   const [period1, setPeriod1] = useState<GuaranteeYears | ''>(saved?.period1 ?? '')
-  // The card's red termite line ("दीमक की कोई गारंटी नहीं है"): on unless switched off.
+  // The card's T&C line (QR page: "दीमक की कोई गारंटी नहीं है"): on unless switched off.
   const [termite1, setTermite1] = useState(saved?.termite1 ?? true)
   const [generating, setGenerating] = useState(false)
   const [showWhatsAppLogin, setShowWhatsAppLogin] = useState(false)
@@ -931,7 +931,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                   {layout === 'card' && (
                     <label
                       className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted"
-                      title="The red line at the foot of the card: दीमक की कोई गारंटी नहीं है (no guarantee against termites)"
+                      title="The small T&C apply line at the foot of the card; the QR page then says दीमक की कोई गारंटी नहीं है (no guarantee against termites)"
                     >
                       <input
                         type="checkbox"

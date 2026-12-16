@@ -22,11 +22,13 @@ export const CARD_PRINT_H_MM = CARD_H_MM - CARD_SAFE_MM * 2  // 80mm
 export const CARD_QR_MM = 12
 export const CARD_QR_LABEL_MM = 1.45
 export const CARD_QR_GAP_MM = 0.5
-// The Hindi note gets its own full-width band from under SCAN TO VERIFY to the
-// card's bottom edge, its letters centred in it with the same gap above and
-// below; the QR and the total sit above it. Arial has no Devanagari, so the
-// Windows/Mac Hindi fonts come next.
-export const CARD_NOTE = 'दीमक की कोई गारंटी नहीं है'
+// The note ("T&C apply", small and grey) gets its own full-width band from under
+// SCAN TO VERIFY to the card's bottom edge, its letters centred in it; the QR and
+// the total sit above it. The terms themselves, the Hindi termite line
+// (CARD_TERMS_HI) included, are on the page the QR opens (owner, 16 Dec 2026).
+export const CARD_NOTE = 'T&C apply'
+export const CARD_TERMS_HI = 'दीमक की कोई गारंटी नहीं है'
+export const CARD_QR_LABEL = 'SCAN TO VERIFY · T&C'
 export const CARD_NOTE_MM = 6.5
 // Devanagari ink hangs from its top line, so centring the line box leaves the
 // letters high; this drops them to the middle of the band.
@@ -550,9 +552,9 @@ export async function buildGuaranteeHtml(document, layout = 'a4') {
           ${totalAmount ? `
           <div style="position:absolute;right:${CARD_SAFE_MM}mm;top:${(qrLabelTop - 4.75).toFixed(2)}mm;display:inline-block;border-top:1pt solid #000;border-bottom:1pt solid #000;padding:0.8mm 0;font-size:7pt;font-weight:600;line-height:1">${esc(Math.round(totalAmount))}</div>` : ''}
           ${cardQr ? `<div style="position:absolute;left:${CARD_SAFE_MM}mm;top:${qrTop.toFixed(2)}mm">${cardQr}</div>
-          <div data-fit style="position:absolute;left:${CARD_SAFE_MM}mm;top:${qrLabelTop.toFixed(2)}mm;width:${CARD_QR_MM}mm;white-space:nowrap;overflow:hidden;text-align:center;font-size:4pt;font-weight:700;letter-spacing:0.2pt;line-height:1">${fitInner('SCAN TO VERIFY')}</div>` : ''}
+          <div data-fit style="position:absolute;left:${CARD_SAFE_MM}mm;top:${qrLabelTop.toFixed(2)}mm;width:${CARD_QR_MM}mm;white-space:nowrap;overflow:hidden;text-align:center;font-size:4pt;font-weight:700;letter-spacing:0.2pt;line-height:1">${fitInner(esc(CARD_QR_LABEL))}</div>` : ''}
           ${document.termiteNote === false ? '' : `<div style="position:absolute;left:${CARD_SAFE_MM}mm;right:${CARD_SAFE_MM}mm;bottom:0;height:${CARD_NOTE_MM}mm;display:flex;align-items:center;justify-content:center">
-            <span style="display:inline-block;position:relative;top:${CARD_NOTE_NUDGE_MM}mm;color:${RED};font-family:${CARD_NOTE_FONT};font-size:7pt;font-weight:600;letter-spacing:0.2pt;line-height:1;white-space:nowrap">${CARD_NOTE}</span>
+            <span style="display:inline-block;color:#555;font-size:4.5pt;font-weight:600;letter-spacing:0.2pt;line-height:1;white-space:nowrap">${esc(CARD_NOTE)}</span>
           </div>`}
         </div>
       `)

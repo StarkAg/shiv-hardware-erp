@@ -228,22 +228,16 @@ export function GuaranteeCardFace({ document }: { document: GuaranteeDocument })
         <GuaranteeQr value={guaranteeOnlineUrl(document.number, document.token)} size="12mm" />
       </div>
       <div className="absolute left-[3mm] top-[78.05mm] w-[12mm] text-center text-[4pt] font-bold leading-none tracking-[0.2pt]">
-        <FitText>SCAN TO VERIFY</FitText>
+        <FitText>SCAN TO VERIFY · T&amp;C</FitText>
       </div>
 
-      {/* Same as print-server/template.mjs CARD_NOTE: red text centred in its band, nudged
-          0.23mm (CARD_NOTE_NUDGE_MM) so the letters have the same gap above and below.
+      {/* Same as print-server/template.mjs CARD_NOTE: small grey "T&C apply" centred in its
+          band; the terms (Hindi termite line included) are on the page the QR opens.
           Left off a card made with the line switched off; its band stays, so nothing moves. */}
       {document.termiteNote !== false && (
         <div className="absolute bottom-0 left-[3mm] right-[3mm] flex h-[6.5mm] items-center justify-center">
-          <span
-            className="relative top-[0.23mm] inline-block whitespace-nowrap text-[7pt] font-semibold leading-none tracking-[0.2pt]"
-            style={{
-              color: 'var(--shiv-red)',
-              fontFamily: "'Nirmala UI', Mangal, 'Kohinoor Devanagari', 'Devanagari Sangam MN', Arial, sans-serif",
-            }}
-          >
-            दीमक की कोई गारंटी नहीं है
+          <span className="inline-block whitespace-nowrap text-[4.5pt] font-semibold leading-none tracking-[0.2pt] text-[#555]">
+            T&amp;C apply
           </span>
         </div>
       )}
