@@ -1,0 +1,78 @@
+# Session log, 16 Dec 2026: voucher queue (shop PC)
+
+The owner's messages and Claude's replies in this session, kept up to date after
+each reply (owner: "save all chats in this session, in a .md and git push",
+"do always", "keep it uptodate"). Phone numbers and ID numbers are left out:
+this repo is public.
+
+---
+
+## 1. "start voucher quuee"
+
+**Claude:** Could not tell what "voucher queue" meant from an empty folder; asked
+where it lives.
+
+## 2. "in shiv erp"
+
+**Claude:** Found `Desktop\Code_Play\shiv-hardware-erp`, moved the session there,
+ran `npm run sync` (main up to date; hp has an old `package.json` change, mac an
+uncommitted `qr-only.png`), and listed the queue: 26 slips (34 photos). 4 held
+from before with unanswered questions on the Review screen (1577 and 1591 are the
+11/12 and 12/12 registers, 1578+1579 a no-name goods return, 1580 the Mahesh
+Prasad statement); 22 new from 14 Dec (1604 to 1632). Asked whether to post them.
+
+## 3. "Yes, post them"
+
+**Claude:** Opened the live progress page, read photos 1604 to 1620, then hit the
+usage limit before posting anything. Saved its readings and reported where it
+stopped.
+
+## 4. "do the voucher queue"
+
+**Claude:** Read the rest (1621 to 1632) and the 5 new slips uploaded on 16 Dec
+(1633 to 1641), checked every party and amount in the books, and posted one at a
+time, dry run first.
+
+Posted:
+
+| Bill | Party | Entry |
+|---|---|---|
+| 1415 | Shubham Agency | Purchase 16,554, invoice 4171, 13/12 |
+| 1416 | Anand Hardware & Tools | Payment 14,110 cash, 13/12 |
+| 1417 | Mahadev Sales | Goods received, mica 8221-MW 10 pc, unpriced, 13/12 |
+| 1418, 1429 | Pappu Jee, Naisarai | Receipt 10,000 cash; return slip 85 unpriced, 13/12 |
+| 1419 | Dyanand Sharma, Chatak | Receipt 12,000 online 13/12 (his 12,000 O/A of 12/12) |
+| 1420, 1427 | Vinod Kumar, Patratu | Advance 2,000 (12/12); sale 4,785 after the 10,920 shortage, 2,785 paid (13/12) |
+| 1421, 1422, 1428 | Vinayka Tractors | Sale 3,990 (11/12), paid 2,000 + 1,990 online (13/12) |
+| 1426 | Sandeep Bediya, order 837 | Sale 7,500, 5,500 paid 13/12 + advance 2,000 |
+| 1425 | Muzammil Ji, Rmg (new) | Sale 1,280 paid cash |
+| 1423, 1424 | No Name | 200 online (13/12); 660 cash (12/12) |
+| Q-21 | Yudhisthir Prasad, Chattar (new) | Quotation 5,21,130 (no date, payment or O/A) |
+| Q-22 | Dildar Hussain, Ghutwa (new) | Quotation 22,093 (same) |
+
+Also: 1639 (Vinod's shortage price sheet) attached to BILL-1427; 1641, a second
+photo of slip 49 already on BILL-1409, put in the trash. The 11/12, 12/12 and
+13/12 register photos saved in `Code_Play\register-photos\`.
+
+13/12 register check: Mahadev mica, Anand 14,110, Pappu GR, Pappu 10,000 and
+Dayanand 12,000 are in the books. Mismatch: register Kapil Prasad 10,530, slip
+11,700 paid online. Held: Ratan Mama 7,890. On a slip, not on the register:
+Pramod Singh 16,030, Vinayka 3,990 online.
+
+Held, with questions on the Review screen (https://shivhardware-voucher.vercel.app):
+
+- 1604 Pramod Singh, RMG: 16,030 paid 13/12; the slip says 1,382 where BILL-882 is 4,146.
+- 1605+1606 no name: goods return 15,027, 11,301 paid back 12/12. Whose?
+- 1607 no name: bill 3,726 set against that return. Same customer?
+- 1613+1614 Dayanand Prasad, Ramgarh College: 10,987 online. Dyanand Sharma or new?
+- 1621 Pappu Bhaiya, Rmg: 52,000 paid 12/12. Pappu Jee, RMG or new?
+- 1623+1624 Kapil Prasad: 11,700 on the slip against 10,530 on the register.
+- 1630, 1631 Ratan Mama, Barkakana: Ratan Agarwal Ji? Sale 7,890 (24/5) and receipt (13/12).
+- 1620: the 13/12 register, until Kapil and Ratan are settled.
+
+Queue stage after posting: 13 slips left (17 photos).
+
+## 5. "save all chats in this session, in a .md and git push" / "do always" / "keep it uptodate"
+
+**Claude:** Wrote this file, added the rule to `AGENTS.md` (every session keeps
+its log in `docs/sessions/` and pushes it after each reply), and pushed both.

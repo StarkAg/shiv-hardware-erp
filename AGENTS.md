@@ -60,3 +60,8 @@ copy of the tool there).
   it starts, without being asked. How: `docs/live-progress.md` (`scripts/live-progress.mjs`).
 - When a confusion gets solved, write the answer into a `.md` in `docs/` and commit
   it, without being asked.
+- Every session keeps a log of its chat in `docs/sessions/YYYY-MM-DD-<topic>.md`:
+  each owner message and what Claude did and answered. Update it, commit it and push
+  it after every reply, without being asked (owner, 16 Dec 2026: "save all chats in
+  this session, in a .md and git push", "do always", "keep it uptodate"). The repo is
+  public: leave out phone numbers, ID numbers, bank details and keys.
