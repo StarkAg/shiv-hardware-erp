@@ -236,14 +236,14 @@ async function buildBedPlyHtml(quote) {
 // SizeRatesPrint and sizeSheet (SHEET) in src/lib/sizeRates.ts; keep the two equal.
 // One brand gets the same columns sheet, unless it has more sizes than that
 // leaves room for: then the old yellow band, which takes less height.
-const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 98, right: 176, bottom: 288 }
+const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 100, right: 176, bottom: 288 }
 // Every word on the columns sheet is 15pt, as the sizes are (owner, 16 Dec 2026);
 // Rate and Guarantee head each brand column under its name; Thickness is a
 // column of its own before Height (COLS).
 const NAME_H = 13.5
 const HEAD_FILL = NAME_H + 2 * SHEET.rowH
 const COLUMN_HEAD = HEAD_FILL + 1 + 7.5
-const COLS = { thick: 29, heightRight: 67, x: 68, width: 74 }
+const COLS = { thick: 29, heightRight: 72, x: 73, width: 79 }
 function sizeSheet(brands, rows) {
   const columns = brands > 1 || SHEET.band + COLUMN_HEAD + rows * SHEET.rowH <= SHEET.bottom
   const compare = columns
@@ -298,13 +298,17 @@ async function buildSizeRatesHtml(quote) {
   const coverageWord = coverage === 'warranty' ? 'Warranty' : 'Guarantee'
   const yearsColor = (years) => (years === 7 ? '#000000' : 'red')
   const costHeads = comparing
-    ? at(29, L.rateTop, 'Rate') + at(29, L.yearsTop, coverageWord) +
+    // The heads (name, rate, guarantee) as one block, centred top to bottom in the
+    // yellow (owner, 16 Dec 2026); the grid keeps the labels in line.
+    ? `<div style="position:absolute;left:29mm;top:${L.rule}mm;height:${L.headFill}mm;width:${SHEET.right - 29}mm;display:grid;align-content:center;` +
+      `grid-template-columns:${SHEET.costLeft - 29}mm repeat(${brands.length}, ${colW}mm);grid-template-rows:auto ${SHEET.rowH}mm ${SHEET.rowH}mm">` +
+      `<div style="grid-column:1;grid-row:2">Rate</div><div style="grid-column:1;grid-row:3">${esc(coverageWord)}</div>` +
       brands.map((b, i) => {
         const years = Number(b.guaranteeYears) || 0
-        return `<div style="position:absolute;left:${colLeft(i)}mm;top:${L.nameTop}mm;width:${colW}mm;height:${L.nameH}mm;padding:0 1.5mm;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;text-align:center;font-weight:700;line-height:1.05">${esc(b.name)}</div>` +
-          center(colLeft(i), colW, L.rateTop, rateText(b)) +
-          center(colLeft(i), colW, L.yearsTop, years ? `${years} Years` : '-', `color:${years ? yearsColor(years) : '#000000'};`)
-      }).join('')
+        return `<div style="grid-column:${i + 2};grid-row:1;align-self:end;padding:0 1.5mm 0.8mm;text-align:center;font-weight:700;line-height:1.05">${esc(b.name)}</div>` +
+          `<div style="grid-column:${i + 2};grid-row:2;text-align:center">${esc(rateText(b))}</div>` +
+          `<div style="grid-column:${i + 2};grid-row:3;text-align:center;color:${years ? yearsColor(years) : '#000000'}">${years ? `${years} Years` : '-'}</div>`
+      }).join('') + '</div>'
     : at(127, L.head, 'Cost')
   const sizeRows = rows.map((row, i) => {
     const top = L.first + i * SHEET.rowH
@@ -336,7 +340,7 @@ async function buildSizeRatesHtml(quote) {
     <div style="position:absolute;left:29mm;right:34mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
     ${band}`}
     <div style="position:absolute;left:29mm;right:34mm;top:${L.rule}mm;border-top:1.5px solid #000"></div>
-    ${comparing ? at(left.thick, L.head, 'Thick') : ''}${at(left.heightRight - 22, L.head, 'Height', 'width:22mm;text-align:right;')}${at(left.width, L.head, 'Width')}${costHeads}
+    ${comparing ? at(left.thick, L.head, 'Thickness') : ''}${at(left.heightRight - 22, L.head, 'Height', 'width:22mm;text-align:right;')}${at(left.width, L.head, 'Width')}${costHeads}
     ${sizeRows}
     ${uprights}
     ${total}

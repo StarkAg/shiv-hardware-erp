@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Quotation } from '../../lib/types'
 import { assetPath } from '../../lib/assets'
 import { COLS, SHEET, sizeSheet, sizesTotal } from '../../lib/sizeRates'
@@ -81,31 +82,38 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
         )}
         <div className="absolute left-[29mm] right-[34mm] border-t-[1.5px] border-black" style={{ top: `${at.rule}mm` }} />
 
-        {compare && <div className="absolute" style={{ left: `${left.thick}mm`, top: `${at.head}mm` }}>Thick</div>}
+        {compare && <div className="absolute" style={{ left: `${left.thick}mm`, top: `${at.head}mm` }}>Thickness</div>}
         <div className="absolute w-[22mm] text-right" style={{ left: `${left.heightRight - 22}mm`, top: `${at.head}mm` }}>Height</div>
         <div className="absolute" style={{ left: `${left.width}mm`, top: `${at.head}mm` }}>Width</div>
         {compare ? (
           <>
-            <div className="absolute left-[29mm]" style={{ top: `${at.rateTop}mm` }}>Rate</div>
-            <div className="absolute left-[29mm]" style={{ top: `${at.yearsTop}mm` }}>{coverageWord}</div>
-            {brands.map((b, i) => {
-              const years = b.guaranteeYears ?? 0
-              const col = { left: `${colLeft(i)}mm`, width: `${colW}mm` }
-              return (
-                <div key={i}>
-                  <div
-                    className="absolute flex items-end justify-center px-[1.5mm] text-center font-bold leading-[1.05]"
-                    style={{ ...col, top: `${at.nameTop}mm`, height: `${at.nameH}mm` }}
-                  >
-                    {b.name}
-                  </div>
-                  <div className="absolute text-center" style={{ ...col, top: `${at.rateTop}mm` }}>{rateText(b)}</div>
-                  <div className="absolute text-center" style={{ ...col, top: `${at.yearsTop}mm`, color: years ? yearsColor(years) : '#000000' }}>
-                    {years ? `${years} Years` : '-'}
-                  </div>
-                </div>
-              )
-            })}
+            {/* The heads (name, rate, guarantee) as one block, centred top to bottom in
+                the yellow (owner, 16 Dec 2026); the grid keeps the labels in line. */}
+            <div
+              className="absolute left-[29mm] grid content-center"
+              style={{
+                top: `${at.rule}mm`,
+                height: `${at.headFill}mm`,
+                width: `${SHEET.right - 29}mm`,
+                gridTemplateColumns: `${SHEET.costLeft - 29}mm repeat(${brands.length}, ${colW}mm)`,
+                gridTemplateRows: `auto ${SHEET.rowH}mm ${SHEET.rowH}mm`,
+              }}
+            >
+              <div style={{ gridColumn: 1, gridRow: 2 }}>Rate</div>
+              <div style={{ gridColumn: 1, gridRow: 3 }}>{coverageWord}</div>
+              {brands.map((b, i) => {
+                const years = b.guaranteeYears ?? 0
+                return (
+                  <Fragment key={i}>
+                    <div className="self-end px-[1.5mm] pb-[0.8mm] text-center font-bold leading-[1.05]" style={{ gridColumn: i + 2, gridRow: 1 }}>{b.name}</div>
+                    <div className="text-center" style={{ gridColumn: i + 2, gridRow: 2 }}>{rateText(b)}</div>
+                    <div className="text-center" style={{ gridColumn: i + 2, gridRow: 3, color: years ? yearsColor(years) : '#000000' }}>
+                      {years ? `${years} Years` : '-'}
+                    </div>
+                  </Fragment>
+                )
+              })}
+            </div>
           </>
         ) : (
           <div className="absolute left-[127mm]" style={{ top: `${at.head}mm` }}>Cost</div>

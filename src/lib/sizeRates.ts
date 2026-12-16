@@ -166,8 +166,8 @@ export const sizesTotal = (costs: number[]) => costs.reduce((sum, cost) => sum +
  * the old yellow band, which takes less height. print-server/template.mjs
  * sizeSheet is the same sum; keep the two equal.
  */
-// costLeft: where the brands' cost columns start; 98 since the Thickness column (was 84).
-export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 98, right: 176, bottom: 288 }
+// costLeft: where the brands' cost columns start; 100 since the Thickness column (was 84).
+export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 100, right: 176, bottom: 288 }
 // Every word on the columns sheet is one size, 15pt, as the sizes are (owner,
 // 16 Dec 2026): the head rows (Rate, Guarantee) are a size row's height apart
 // under the name, which gets two lines. Thickness is a column of its own, before
@@ -176,7 +176,7 @@ const NAME_H = 13.5
 const HEAD_FILL = NAME_H + 2 * SHEET.rowH
 const COLUMN_HEAD = HEAD_FILL + 1 + 7.5
 /** The columns sheet's left side, mm: thickness, then height (right-aligned), X, width. */
-export const COLS = { thick: 29, heightRight: 67, x: 68, width: 74 }
+export const COLS = { thick: 29, heightRight: 72, x: 73, width: 79 }
 
 export function sizeSheet(brands: number, rows: number) {
   // `columns`: the brand-columns sheet; false only for a long one-brand sheet.
