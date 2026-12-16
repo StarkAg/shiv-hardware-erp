@@ -49,8 +49,10 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
           // Thickness once, when every brand has the same.
           <>
             {sharedThickness && <div className="absolute left-[29mm] top-[92.6mm]">Thickness {sharedThickness}</div>}
-            {/* Yellow behind the brand names, Rate and Guarantee, as the old band was. */}
-            <div className="absolute left-[29mm] right-[34mm]" style={{ top: `${at.rule}mm`, height: `${at.headFill}mm`, backgroundColor: '#FFFF00' }} />
+            {/* Yellow behind the brand columns' heads only, not the Rate / Guarantee labels. */}
+            <div className="absolute right-[34mm]" style={{ left: `${SHEET.costLeft}mm`, top: `${at.rule}mm`, height: `${at.headFill}mm`, backgroundColor: '#FFFF00' }} />
+            {/* And behind the sizes (Height X Width), left of the cost columns. */}
+            <div className="absolute left-[29mm]" style={{ width: `${SHEET.costLeft - 29}mm`, top: `${at.first - 0.6}mm`, height: `${at.end - at.first + 0.6}mm`, backgroundColor: '#FFFF00' }} />
           </>
         ) : (
           <>

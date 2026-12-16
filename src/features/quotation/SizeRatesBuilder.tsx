@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
-import { Columns3, Loader2, Plus, Printer, Share2, Trash2 } from 'lucide-react'
+import { Columns3, Loader2, Plus, Printer, Save, Share2, Trash2 } from 'lucide-react'
 import { workingDate } from '../../lib/businessDate'
 import { useStore } from '../../lib/store'
 import { CATEGORY_LABELS, type Dimension, type Quotation, type SizeRates } from '../../lib/types'
@@ -182,6 +182,13 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
     return quote
   }
 
+  /** The Save button: into Quote History, under the same number on every save. */
+  function saveNow() {
+    if (!ready) return
+    const quote = save()
+    toast(`${quote.number} saved to Quote History`)
+  }
+
   async function share() {
     if (!ready) return
     setSharing(true)
@@ -207,7 +214,9 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
   async function print() {
     if (!ready) return
     setPrinting(true)
+    // Printing saves it first, so every printed sheet is in Quote History.
     const quote = save()
+    toast(`${quote.number} saved to Quote History`, 'info')
     try {
       if (canLocalPrint()) {
         try {
@@ -243,6 +252,9 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
         <div className="flex gap-2">
           <Button variant="outline" onClick={share} disabled={!ready || sharing} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
             <Share2 size={16} /> {sharing ? 'Sharing' : 'WhatsApp'}
+          </Button>
+          <Button variant="outline" onClick={saveNow} disabled={!ready} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
+            <Save size={16} /> Save
           </Button>
           <CopiesBox copies={copies} onChange={setCopies} />
           <Button onClick={print} disabled={!ready || printing} data-enter-submit className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">

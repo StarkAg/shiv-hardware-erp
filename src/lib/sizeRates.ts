@@ -137,7 +137,8 @@ export function sizeSheet(brands: number, rows: number) {
     nameH: 9,
     rateTop: rule + 11,
     yearsTop: rule + 16.5,
-    // Yellow behind the name, Rate and Guarantee rows (owner, 16 Dec 2026).
+    // Yellow behind the brand columns' name, rate and guarantee, from costLeft;
+    // not behind the Rate / Guarantee labels at the left (owner, 16 Dec 2026).
     headFill: 21.5,
     first, end, totalTop, fits, total: rows > 1 && fits,
   }

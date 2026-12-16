@@ -320,7 +320,8 @@ async function buildSizeRatesHtml(quote) {
     ${at(29, 81.3, category ? legacyCategoryLabel(category) : (name ?? brand), 'color:#00b050;')}
     ${comparing
       ? (sharedThickness ? at(29, 92.6, `Thickness ${sharedThickness}`) : '') +
-        `<div style="position:absolute;left:29mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>`
+        `<div style="position:absolute;left:${SHEET.costLeft}mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>` +
+        `<div style="position:absolute;left:29mm;width:${SHEET.costLeft - 29}mm;top:${L.first - 0.6}mm;height:${L.end - L.first + 0.6}mm;background:#FFFF00"></div>`
       : `${at(29, 94.6, 'Thickness')}${at(60, 94.6, 'Brand')}${at(127, 94.6, 'Rate')}${center(148, 30, 94.6, coverageWord)}
     <div style="position:absolute;left:29mm;right:34mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
     ${band}`}
