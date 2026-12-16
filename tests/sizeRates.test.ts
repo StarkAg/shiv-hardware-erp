@@ -187,8 +187,9 @@ describe('the sheet', () => {
     expect(sizeSheet(1, MAX_SIZES).total).toBe(false)
   })
 
-  test('each brand compared takes a line of the band, and the sizes still fit with their total', () => {
-    expect(sizeSheet(3, 1).rule).toBe(121)
+  test('brands compared have no yellow band: rate and guarantee head each column, and the sizes still fit with their total', () => {
+    expect(sizeSheet(3, 1)).toMatchObject({ rule: 100, rateTop: 111, yearsTop: 116.5, head: 123, first: 130.5 })
+    expect(sizeSheet(2, 1).first).toBe(sizeSheet(3, 1).first)
     for (const brands of [2, 3]) {
       const most = maxSizes(brands)
       expect(sizeSheet(brands, most).total).toBe(true)

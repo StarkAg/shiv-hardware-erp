@@ -109,19 +109,31 @@ export const sizesTotal = (costs: number[]) => costs.reduce((sum, cost) => sum +
 
 /**
  * Where the sheet's parts sit, in mm from the page's top-left. One brand keeps
- * the sheet as it always was; each brand compared adds a line to the yellow band
- * and a cost column, the columns parted by upright rules. print-server/template.mjs
- * sizeSheet is the same sum; keep the two equal.
+ * the sheet as it always was, with its yellow band. Brands compared have no band
+ * (owner, 16 Dec 2026): each brand's column heads with its name, then its rate and
+ * guarantee on rows labelled at the left, then the sizes; the columns are parted
+ * by upright rules. print-server/template.mjs sizeSheet is the same sum; keep the
+ * two equal.
  */
 export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
 
 export function sizeSheet(brands: number, rows: number) {
-  const rule = SHEET.band + SHEET.bandRowH * Math.max(1, brands)
-  const first = rule + (brands > 1 ? 14.4 : 13.36)
+  const compare = brands > 1
+  const rule = compare ? SHEET.band : SHEET.band + SHEET.bandRowH
+  const first = rule + (compare ? 30.5 : 13.36)
   const end = first + rows * SHEET.rowH
   const totalTop = end + 1.3
   const fits = totalTop + SHEET.rowH <= SHEET.bottom
-  return { rule, head: rule + 6.5, first, end, totalTop, fits, total: rows > 1 && fits }
+  return {
+    rule,
+    head: rule + (compare ? 23 : 6.5),
+    // Compared brands' column heads: name box, then the Rate and Guarantee rows.
+    nameTop: rule + 1.5,
+    nameH: 9,
+    rateTop: rule + 11,
+    yearsTop: rule + 16.5,
+    first, end, totalTop, fits, total: rows > 1 && fits,
+  }
 }
 
 /** As many sizes as fit with the total under them; one brand keeps its old 26 (no total on a full sheet). */

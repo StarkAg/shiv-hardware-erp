@@ -8,9 +8,9 @@ import { legacyCategoryLabel, legacyDimension, legacyThickness, yearsColor } fro
  * Size Rates, on the shop's own quotation sheet: the same header, green title,
  * yellow band and rule, at the same places. What is the same for every row is on
  * the band (thickness, brand, rate, guarantee); what changes is in the rows
- * (height, width, cost). Brands compared each take a line of the band and a cost
- * column of their own, the columns parted by upright rules, with each brand's
- * total at the foot. print-server/template.mjs buildSizeRatesHtml draws the same
+ * (height, width, cost). Brands compared have no band: each takes a cost column of
+ * its own, headed by its name, rate and guarantee, the columns parted by upright
+ * rules, with each brand's total at the foot. print-server/template.mjs buildSizeRatesHtml draws the same
  * page; positions are mm and must stay the same there.
  */
 
@@ -30,6 +30,9 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
   const colW = (SHEET.right - SHEET.costLeft) / brands.length
   const colLeft = (i: number) => SHEET.costLeft + i * colW
   const bandThickness = (category?: Quotation['category']) => (category ? legacyThickness(category) : '')
+  const thicknesses = new Set(brands.map((b) => bandThickness(b.category)))
+  const sharedThickness = thicknesses.size === 1 ? [...thicknesses][0] : ''
+  const coverageWord = rates.coverage === 'warranty' ? 'Warranty' : 'Guarantee'
   return (
     <A4Page>
       <div className="relative h-[297mm] w-[210mm] font-[Arial] text-[15pt] leading-[1.1] text-black">
@@ -40,38 +43,59 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
         />
         <div className="absolute left-[29mm] top-[81.3mm] text-[#00b050]">{rates.category ? legacyCategoryLabel(rates.category) : rates.name}</div>
 
-        <div className="absolute left-[29mm] top-[94.6mm]">Thickness</div>
-        <div className="absolute left-[60mm] top-[94.6mm]">Brand</div>
-        <div className="absolute left-[127mm] top-[94.6mm]">Rate</div>
-        <div className="absolute left-[148mm] top-[94.6mm] w-[30mm] text-center">{rates.coverage === 'warranty' ? 'Warranty' : 'Guarantee'}</div>
+        {compare ? (
+          // No yellow band when brands are compared: rate and guarantee sit in each
+          // brand's own column. Thickness once, when every brand has the same.
+          sharedThickness && <div className="absolute left-[29mm] top-[92.6mm]">Thickness {sharedThickness}</div>
+        ) : (
+          <>
+            <div className="absolute left-[29mm] top-[94.6mm]">Thickness</div>
+            <div className="absolute left-[60mm] top-[94.6mm]">Brand</div>
+            <div className="absolute left-[127mm] top-[94.6mm]">Rate</div>
+            <div className="absolute left-[148mm] top-[94.6mm] w-[30mm] text-center">{coverageWord}</div>
 
-        <div className="absolute left-[29mm] right-[34mm]" style={{ top: `${SHEET.band}mm`, height: `${at.rule - SHEET.band}mm`, backgroundColor: '#FFFF00' }} />
-        {brands.map((b, i) => {
-          const top = `${SHEET.band + 1.3 + i * SHEET.bandRowH}mm`
-          const years = b.guaranteeYears ?? 0
-          return (
-            <div key={i}>
-              <div className="absolute left-[29mm]" style={{ top }}>{bandThickness(b.category)}</div>
-              <div className="absolute left-[60mm] whitespace-nowrap" style={{ top, ...bandNameSize(b.name) }}>{b.name}</div>
-              <div className="absolute left-[127mm]" style={{ top }}>{b.rate || ''}</div>
-              <div className="absolute left-[148mm] w-[30mm] text-center" style={{ top, color: yearsColor(years) }}>{years ? `${years} Years` : ''}</div>
-            </div>
-          )
-        })}
+            <div className="absolute left-[29mm] right-[34mm]" style={{ top: `${SHEET.band}mm`, height: `${at.rule - SHEET.band}mm`, backgroundColor: '#FFFF00' }} />
+            {brands.map((b, i) => {
+              const top = `${SHEET.band + 1.3 + i * SHEET.bandRowH}mm`
+              const years = b.guaranteeYears ?? 0
+              return (
+                <div key={i}>
+                  <div className="absolute left-[29mm]" style={{ top }}>{bandThickness(b.category)}</div>
+                  <div className="absolute left-[60mm] whitespace-nowrap" style={{ top, ...bandNameSize(b.name) }}>{b.name}</div>
+                  <div className="absolute left-[127mm]" style={{ top }}>{b.rate || ''}</div>
+                  <div className="absolute left-[148mm] w-[30mm] text-center" style={{ top, color: yearsColor(years) }}>{years ? `${years} Years` : ''}</div>
+                </div>
+              )
+            })}
+          </>
+        )}
         <div className="absolute left-[29mm] right-[34mm] border-t-[1.5px] border-black" style={{ top: `${at.rule}mm` }} />
 
         <div className="absolute left-[29mm] w-[22mm] text-right" style={{ top: `${at.head}mm` }}>Height</div>
         <div className="absolute left-[60mm]" style={{ top: `${at.head}mm` }}>Width</div>
         {compare ? (
-          brands.map((b, i) => (
-            <div
-              key={i}
-              className="absolute flex items-start justify-center px-[1.5mm] text-center text-[11pt] font-bold leading-[1.05]"
-              style={{ left: `${colLeft(i)}mm`, width: `${colW}mm`, top: `${at.rule + 4}mm`, height: `${at.first - at.rule - 5}mm` }}
-            >
-              {b.name}
-            </div>
-          ))
+          <>
+            <div className="absolute left-[29mm] text-[12pt]" style={{ top: `${at.rateTop}mm` }}>Rate</div>
+            <div className="absolute left-[29mm] text-[12pt]" style={{ top: `${at.yearsTop}mm` }}>{coverageWord}</div>
+            {brands.map((b, i) => {
+              const years = b.guaranteeYears ?? 0
+              const col = { left: `${colLeft(i)}mm`, width: `${colW}mm` }
+              return (
+                <div key={i}>
+                  <div
+                    className="absolute flex items-end justify-center px-[1.5mm] text-center text-[11pt] font-bold leading-[1.05]"
+                    style={{ ...col, top: `${at.nameTop}mm`, height: `${at.nameH}mm` }}
+                  >
+                    {b.name}
+                  </div>
+                  <div className="absolute text-center text-[12pt]" style={{ ...col, top: `${at.rateTop}mm` }}>{b.rate || ''}</div>
+                  <div className="absolute text-center text-[12pt]" style={{ ...col, top: `${at.yearsTop}mm`, color: years ? yearsColor(years) : '#000000' }}>
+                    {years ? `${years} Years` : '-'}
+                  </div>
+                </div>
+              )
+            })}
+          </>
         ) : (
           <div className="absolute left-[127mm]" style={{ top: `${at.head}mm` }}>Cost</div>
         )}
