@@ -180,12 +180,12 @@ describe('brands compared on the same sizes', () => {
 describe('the sheet', () => {
   test('one brand gets the same brand-column sheet, with no yellow band', () => {
     expect(sizeSheet(1, 3)).toMatchObject({ columns: true, rule: 100, total: true })
-    expect(sizeSheet(1, 22).columns).toBe(true)
-    expect(sizeSheet(1, 22).end).toBeLessThanOrEqual(288)
+    expect(sizeSheet(1, 23).columns).toBe(true)
+    expect(sizeSheet(1, 23).end).toBeLessThanOrEqual(288)
   })
 
   test('a one-brand sheet longer than that keeps the old band, so its 26 sizes still fit', () => {
-    expect(sizeSheet(1, 23)).toMatchObject({ columns: false, rule: 107, head: 113.5, first: 120.36 })
+    expect(sizeSheet(1, 24)).toMatchObject({ columns: false, rule: 107, head: 113.5, first: 120.36 })
     expect(sizeSheet(1, MAX_SIZES).end).toBeLessThanOrEqual(288)
     expect(maxSizes(1)).toBe(MAX_SIZES)
   })
@@ -196,9 +196,8 @@ describe('the sheet', () => {
 
   test('brands compared have no yellow band: rate and guarantee head each column, and the sizes still fit with their total', () => {
     const three = sizeSheet(3, 1)
-    expect(three).toMatchObject({ rule: 100, thickTop: 113.5 })
-    // Thickness, Rate, Guarantee a size row apart; the sizes start under the heading.
-    expect(three.rateTop - three.thickTop).toBeCloseTo(6.39)
+    expect(three).toMatchObject({ rule: 100, rateTop: 113.5 })
+    // Rate and Guarantee a size row apart; the sizes start under the heading.
     expect(three.yearsTop - three.rateTop).toBeCloseTo(6.39)
     expect(three.first).toBeGreaterThan(three.head)
     expect(sizeSheet(2, 1).first).toBe(sizeSheet(3, 1).first)
