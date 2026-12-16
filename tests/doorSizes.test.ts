@@ -9,13 +9,15 @@ const set = (id: string, sizeSteps?: BrandSet['sizeSteps']): BrandSet => ({ id, 
 afterEach(() => applySizeSteps([]))
 
 describe('door billing sizes', () => {
-  test('defaults: heights to 90 in 3s, widths to 52 in 2s', () => {
+  test('defaults: heights to 90 in 3s, widths to 80 in 2s', () => {
     applySizeSteps([])
     expect(billSizeInches('readymade-door', 84.75, 36.875)).toEqual({ heightIn: 87, widthIn: 38 })
     expect(billSizeInches('readymade-door', 76, 35)).toEqual({ heightIn: 78, widthIn: 36 })
     expect(billSizeInches('readymade-door', 88, 49)).toEqual({ heightIn: 90, widthIn: 50 })
     // Over the biggest: billed at the biggest.
-    expect(billSizeInches('readymade-door', 95, 60)).toEqual({ heightIn: 90, widthIn: 52 })
+    expect(billSizeInches('readymade-door', 89, 59)).toEqual({ heightIn: 90, widthIn: 60 })
+    expect(billSizeInches('readymade-door', 90, 79.5)).toEqual({ heightIn: 90, widthIn: 80 })
+    expect(billSizeInches('readymade-door', 95, 85)).toEqual({ heightIn: 90, widthIn: 80 })
   })
 
   test('cost uses the billed size, rounded to the rupee', () => {

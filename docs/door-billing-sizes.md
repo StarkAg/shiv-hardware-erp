@@ -5,7 +5,7 @@ next standard size, the same as the old Excel ReadyMade sheet
 (`INDEX/MATCH(..., -1)` on the size lists):
 
 - Height: next of 72, 75, 78, 81, 84, 87, 90
-- Width: next of 24, 26, 28 ... 48, 50, 52
+- Width: next of 24, 26, 28 ... 76, 78, 80 (every 2", owner 16 Dec 2026)
 - Over the biggest size: billed at the biggest (Excel showed `#N/A` there)
 - Sqft = billed height x billed width / 144, shown to 2 decimals
 - Cost = rate x sqft (all decimals) x qty, rounded to the rupee

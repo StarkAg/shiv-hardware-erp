@@ -48,14 +48,15 @@ export function formatSize(height: Dimension, width: Dimension, category?: Produ
 // So a 76" x 35" door is billed as 78" x 36". Categories without a table
 // (aluminium, hardware, plywood sized in feet) price on the exact size.
 // The tables are edited on the Rates screen and kept on C1 (BrandSet.sizeSteps);
-// these are the defaults until they are. 87 and 90 heights, 50 and 52 widths
+// these are the defaults until they are. 87 and 90 heights, widths 50 to 80
 // added (owner, 16 Dec 2026): docs/door-billing-sizes.md.
 export const SIZE_STEP_CATEGORIES: ProductCategory[] = ['readymade-door']
 
 export const DEFAULT_SIZE_STEPS: Partial<Record<ProductCategory, SizeSteps>> = {
   'readymade-door': {
     heights: [72, 75, 78, 81, 84, 87, 90],
-    widths: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52],
+    // Widths to 80 in 2s (owner, 16 Dec 2026): a door up to 90 x 80.
+    widths: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80],
   },
 }
 
