@@ -108,23 +108,28 @@ export function buildCompare(inputs: CompareInput[], list: ReturnType<typeof pri
 export const sizesTotal = (costs: number[]) => costs.reduce((sum, cost) => sum + (Math.round(cost) || 0), 0)
 
 /**
- * Where the sheet's parts sit, in mm from the page's top-left. One brand keeps
- * the sheet as it always was, with its yellow band. Brands compared have no band
- * (owner, 16 Dec 2026): each brand's column heads with its name, then its rate and
- * guarantee on rows labelled at the left, then the sizes; the columns are parted
- * by upright rules. print-server/template.mjs sizeSheet is the same sum; keep the
- * two equal.
+ * Where the sheet's parts sit, in mm from the page's top-left. No yellow band
+ * (owner, 16 Dec 2026): each brand's cost column heads with its name, then its
+ * rate and guarantee on rows labelled at the left, then the sizes; the columns are
+ * parted by upright rules. One brand gets the same, one column. Only a one-brand
+ * sheet with more sizes than that leaves room for (an old one, up to 26) keeps
+ * the old yellow band, which takes less height. print-server/template.mjs
+ * sizeSheet is the same sum; keep the two equal.
  */
 export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
+const COLUMN_HEAD = 30.5
 
 export function sizeSheet(brands: number, rows: number) {
-  const compare = brands > 1
+  // `columns`: the brand-columns sheet; false only for a long one-brand sheet.
+  const columns = brands > 1 || SHEET.band + COLUMN_HEAD + rows * SHEET.rowH <= SHEET.bottom
+  const compare = columns
   const rule = compare ? SHEET.band : SHEET.band + SHEET.bandRowH
-  const first = rule + (compare ? 30.5 : 13.36)
+  const first = rule + (compare ? COLUMN_HEAD : 13.36)
   const end = first + rows * SHEET.rowH
   const totalTop = end + 1.3
   const fits = totalTop + SHEET.rowH <= SHEET.bottom
   return {
+    columns,
     rule,
     head: rule + (compare ? 23 : 6.5),
     // Compared brands' column heads: name box, then the Rate and Guarantee rows.

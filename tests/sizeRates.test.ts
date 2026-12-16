@@ -178,8 +178,14 @@ describe('brands compared on the same sizes', () => {
 })
 
 describe('the sheet', () => {
-  test('one brand keeps its old places and its 26 sizes', () => {
-    expect(sizeSheet(1, 3)).toMatchObject({ rule: 107, head: 113.5, first: 120.36, total: true })
+  test('one brand gets the same brand-column sheet, with no yellow band', () => {
+    expect(sizeSheet(1, 3)).toMatchObject({ columns: true, rule: 100, rateTop: 111, first: 130.5, total: true })
+    expect(sizeSheet(1, 24).columns).toBe(true)
+  })
+
+  test('a one-brand sheet longer than that keeps the old band, so its 26 sizes still fit', () => {
+    expect(sizeSheet(1, 25)).toMatchObject({ columns: false, rule: 107, head: 113.5, first: 120.36 })
+    expect(sizeSheet(1, MAX_SIZES).end).toBeLessThanOrEqual(288)
     expect(maxSizes(1)).toBe(MAX_SIZES)
   })
 

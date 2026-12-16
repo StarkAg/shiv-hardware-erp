@@ -24,9 +24,10 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
     { name: rates.name, rate: rates.rate, category: rates.category, guaranteeYears: rates.guaranteeYears, costs: rates.rows.map((r) => r.cost) },
     ...(rates.compare ?? []).map((c) => ({ name: c.name ?? c.brand, rate: c.rate, category: c.category, guaranteeYears: c.guaranteeYears, costs: c.costs })),
   ]
-  const compare = brands.length > 1
   const at = sizeSheet(brands.length, rates.rows.length)
-  // Cost columns: one at Rate's place for a single brand; side by side when compared.
+  // Brand columns, each headed by name, rate and guarantee; only a long one-brand
+  // sheet keeps the old yellow band (sizeSheet).
+  const compare = at.columns
   const colW = (SHEET.right - SHEET.costLeft) / brands.length
   const colLeft = (i: number) => SHEET.costLeft + i * colW
   const bandThickness = (category?: Quotation['category']) => (category ? legacyThickness(category) : '')
@@ -44,8 +45,8 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
         <div className="absolute left-[29mm] top-[81.3mm] text-[#00b050]">{rates.category ? legacyCategoryLabel(rates.category) : rates.name}</div>
 
         {compare ? (
-          // No yellow band when brands are compared: rate and guarantee sit in each
-          // brand's own column. Thickness once, when every brand has the same.
+          // No yellow band: rate and guarantee sit in each brand's own column.
+          // Thickness once, when every brand has the same.
           sharedThickness && <div className="absolute left-[29mm] top-[92.6mm]">Thickness {sharedThickness}</div>
         ) : (
           <>

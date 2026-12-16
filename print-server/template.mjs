@@ -234,15 +234,20 @@ async function buildBedPlyHtml(quote) {
 // yellow band: each takes a cost column headed by its name, rate and guarantee,
 // parted by upright rules, with each brand's total at the foot. Same positions as
 // SizeRatesPrint and sizeSheet (SHEET) in src/lib/sizeRates.ts; keep the two equal.
+// One brand gets the same columns sheet, unless it has more sizes than that
+// leaves room for: then the old yellow band, which takes less height.
 const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
+const COLUMN_HEAD = 30.5
 function sizeSheet(brands, rows) {
-  const compare = brands > 1
+  const columns = brands > 1 || SHEET.band + COLUMN_HEAD + rows * SHEET.rowH <= SHEET.bottom
+  const compare = columns
   const rule = compare ? SHEET.band : SHEET.band + SHEET.bandRowH
-  const first = rule + (compare ? 30.5 : 13.36)
+  const first = rule + (compare ? COLUMN_HEAD : 13.36)
   const end = first + rows * SHEET.rowH
   const totalTop = end + 1.3
   const fits = totalTop + SHEET.rowH <= SHEET.bottom
   return {
+    columns,
     rule,
     head: rule + (compare ? 23 : 6.5),
     nameTop: rule + 1.5,
@@ -265,8 +270,9 @@ async function buildSizeRatesHtml(quote) {
     { name: name ?? brand, rate, category, guaranteeYears, costs: rows.map((r) => r.cost) },
     ...compare.map((c) => ({ name: c.name ?? c.brand, rate: c.rate, category: c.category, guaranteeYears: c.guaranteeYears, costs: c.costs ?? [] })),
   ]
-  const comparing = brands.length > 1
   const L = sizeSheet(brands.length, rows.length)
+  // Brand columns, one brand included; only a long one-brand sheet keeps the band.
+  const comparing = L.columns
   const colW = (SHEET.right - SHEET.costLeft) / brands.length
   const colLeft = (i) => SHEET.costLeft + i * colW
   const line = 'line-height:1.05;'
