@@ -58,7 +58,7 @@ const TARGETS = [
   // Sale bills to the customer's WhatsApp, from the owner's own WhatsApp. It
   // draws a typed bill with the shop PC's template, so that and the
   // letterhead go up beside it (`stage`), and Billshoot's bill cut (bill-stack.mjs).
-  { id: 'whatsapp-bills', kind: 'railway', service: 'whatsapp-bills', upload: 'whatsapp-bills', stage: ['print-server/template.mjs', 'public/assets', 'billshoot-web/src/billcrop.js'], label: 'WhatsApp bills (Railway)', paths: ['whatsapp-bills', 'print-server/template.mjs', 'public/assets', 'billshoot-web/src/billcrop.js'] },
+  { id: 'whatsapp-bills', kind: 'railway', service: 'whatsapp-bills', upload: 'whatsapp-bills', stage: ['print-server/template.mjs', 'print-server/card-html.mjs', 'public/assets', 'billshoot-web/src/billcrop.js'], label: 'WhatsApp bills (Railway)', paths: ['whatsapp-bills', 'print-server/template.mjs', 'print-server/card-html.mjs', 'public/assets', 'billshoot-web/src/billcrop.js'] },
   // Birthday reminders to the owner's chat, from the Shop WhatsApp.
   { id: 'whatsapp-reminders', kind: 'railway', service: 'whatsapp-reminders', upload: 'whatsapp-reminders', label: 'WhatsApp reminders (Railway)', paths: ['whatsapp-reminders'] },
   { id: 'panel', kind: 'vercel', project: 'shiv-panel', domain: 'shiv-panel.vercel.app', label: 'Panel website', paths: PANEL_SOURCES, build: 'panel' },

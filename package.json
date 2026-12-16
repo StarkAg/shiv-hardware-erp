@@ -92,6 +92,7 @@
       "electron/**/*",
       "package.json",
       "print-server/template.mjs",
+      "print-server/card-html.mjs",
       "print-server/tools/print-card-gdi.ps1",
       "print-server/data/epson-card.devmode"
     ],
