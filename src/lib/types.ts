@@ -220,6 +220,22 @@ export interface SizeRates {
   coverage?: CoverageType
   /** `size` in words is for History; the sheet prints `height` and `width`. */
   rows: { size: string; cost: number; height?: Dimension; width?: Dimension }[]
+  /**
+   * Up to two more brands priced on the same sizes, side by side on the sheet
+   * (owner's ask, 16 Dec 2026). `costs` lines up with `rows`; 0 prints blank.
+   */
+  compare?: SizeRatesBrand[]
+}
+
+/** A brand compared on a Size Rates sheet: the same sizes, its own rate. */
+export interface SizeRatesBrand {
+  brand: string
+  name?: string
+  rate?: number
+  category?: ProductCategory
+  guaranteeYears?: GuaranteeYears
+  coverage?: CoverageType
+  costs: number[]
 }
 
 /** One board of a bed, sizes in feet. */

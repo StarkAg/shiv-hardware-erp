@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
-import { Loader2, Plus, Printer, Share2, Trash2 } from 'lucide-react'
+import { Columns3, Loader2, Plus, Printer, Share2, Trash2 } from 'lucide-react'
 import { workingDate } from '../../lib/businessDate'
 import { useStore } from '../../lib/store'
 import { CATEGORY_LABELS, type Dimension, type Quotation, type SizeRates } from '../../lib/types'
-import { autoCost, buildSizeRates, findInPriceList, lastRatesFor, MAX_SIZES, priceList, type SizePricing, type SizeUnit } from '../../lib/sizeRates'
+import { autoCost, buildCompare, buildSizeRates, comparePricing, findInPriceList, lastRatesFor, MAX_COMPARE, maxSizes, priceList, sizesTotal, type SizePricing, type SizeUnit } from '../../lib/sizeRates'
 import { Button, Toggle } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { printViaShop } from '../../lib/printViaShop'
@@ -57,6 +57,10 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
   const [rate, setRate] = useState(existing?.sizeRates?.rate ? String(existing.sizeRates.rate) : '')
   const [unit, setUnit] = useState<SizeUnit>(existing?.sizeRates?.unit ?? 'ft')
   const [rows, setRows] = useState(() => (existing?.sizeRates?.rows.length ? rowsFrom(existing.sizeRates) : [blankRow()]))
+  // Brands compared with the first on the same sizes, each with its own rate.
+  const [compare, setCompare] = useState(() =>
+    (existing?.sizeRates?.compare ?? []).map((c) => ({ id: uid(), brand: c.brand, rate: c.rate ? String(c.rate) : '' })),
+  )
   const [justAdded, setJustAdded] = useState('')
   const sizeList = useRef<HTMLDivElement>(null)
   const [printing, setPrinting] = useState(false)
@@ -86,9 +90,30 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
     guaranteeYears: listed?.guaranteeYears,
     coverage: listed?.coverage,
   }
-  const sizeRates = buildSizeRates(brand, rows, pricing)
+  const single = buildSizeRates(brand, rows, pricing)
+  const compared = buildCompare(compare, list, single)
+  const sizeRates = compared.length ? { ...single, compare: compared } : single
   const ready = sizeRates.rows.length > 0
-  const full = rows.length >= MAX_SIZES
+  const most = maxSizes(1 + compare.length)
+  const full = rows.length >= most
+  // Each brand compared takes room on the sheet, so a long list leaves none for another.
+  const canCompare = compare.length < MAX_COMPARE && rows.length <= maxSizes(2 + compare.length)
+  // A brand on the price list measured the other way (a board beside a door) is not offered to compare.
+  const compareOptions = brands.filter((name) => {
+    const found = findInPriceList(list, name)
+    return !found || found.unit === unit
+  })
+  const comparePrices = compare.map((c) => comparePricing(c, list, unit).pricing)
+  const setCompareAt = (compareId: string, patch: Partial<{ brand: string; rate: string }>) =>
+    setCompare((all) => all.map((c) => (c.id === compareId ? { ...c, ...patch } : c)))
+
+  /** A compared brand picked: the price list's rate, or what it was quoted at last. */
+  function chooseCompareBrand(compareId: string, name: string) {
+    const found = findInPriceList(list, name)
+    const last = found ? null : lastRatesFor(quotations, name, quoteId)
+    const rate = found ? String(found.rate) : last?.rate ? String(last.rate) : undefined
+    setCompareAt(compareId, rate === undefined ? { brand: name } : { brand: name, rate })
+  }
   const setRow = (rowId: string, patch: Partial<ReturnType<typeof blankRow>>) =>
     setRows((all) => all.map((r) => (r.id === rowId ? { ...r, ...patch } : r)))
 
@@ -286,6 +311,42 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
               </div>
             )}
           </div>
+
+          {compare.map((c, index) => (
+            <div key={c.id} className="mt-3 border-t border-stone-200 pt-3 dark:border-white/10">
+              <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.25rem] items-end gap-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-muted">Compare with brand {index + 2}</span>
+                  <ComboBox value={c.brand} placeholder="Pick or type a brand" options={compareOptions} onChange={(name) => chooseCompareBrand(c.id, name)} className={field} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-muted">Rate ₹ per sq ft</span>
+                  <input aria-label={`Rate of brand ${index + 2}`} inputMode="decimal" className={`${box} tabular-nums`} value={c.rate} onChange={(e) => setCompareAt(c.id, { rate: e.target.value })} />
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Stop comparing brand ${index + 2}`}
+                  onClick={() => setCompare((all) => all.filter((x) => x.id !== c.id))}
+                  className="flex h-10 items-center justify-center rounded-lg text-muted hover:text-danger"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setCompare((all) => [...all, { id: uid(), brand: '', rate: '' }])}
+              disabled={!canCompare}
+              className="flex items-center gap-1.5"
+            >
+              <Columns3 size={16} /> Compare another brand
+            </Button>
+            {compare.length < MAX_COMPARE && !canCompare && (
+              <span className="text-sm text-muted">Up to {maxSizes(2 + compare.length)} sizes fit with {2 + compare.length} brands</span>
+            )}
+          </div>
         </div>
 
         <div className={card}>
@@ -324,15 +385,42 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
                       <Trash2 size={16} />
                     </button>
                   </div>
+                  {compare.length > 0 && (
+                    <div className="col-span-2 flex flex-wrap justify-end gap-x-4 text-sm text-muted md:col-span-4 md:pr-11">
+                      {compare.map((c, i) => {
+                        const cost = autoCost(row.height, row.width, comparePrices[i])
+                        return (
+                          <span key={c.id} className="tabular-nums">
+                            {c.brand.trim() || `Brand ${i + 2}`}: <b className="font-semibold text-stone-900 dark:text-stone-100">{cost ? cost.toLocaleString('en-IN') : '–'}</b>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )
             })}
           </div>
+          {sizeRates.rows.length > 1 && (
+            <div className="mt-3 border-t border-stone-300 pt-2 dark:border-white/15">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="text-sm font-bold uppercase tracking-wide text-muted">Total</span>
+                <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 tabular-nums">
+                  {[{ label: sizeRates.name || 'Brand 1', costs: sizeRates.rows.map((r) => r.cost) }, ...compared.map((c) => ({ label: c.name || c.brand, costs: c.costs }))].map((b, i) => (
+                    <span key={i}>
+                      {compared.length > 0 && <span className="text-sm text-muted">{b.label}: </span>}
+                      <b className="text-lg">₹{sizesTotal(b.costs).toLocaleString('en-IN')}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="mt-3 flex items-center justify-between gap-3">
             <Button variant="outline" onClick={addRow} disabled={full} className="flex items-center gap-1.5">
               <Plus size={16} /> Add size
             </Button>
-            {full && <span className="text-sm text-muted">One sheet holds {MAX_SIZES} sizes</span>}
+            {full && <span className="text-sm text-muted">One sheet holds {most} sizes</span>}
           </div>
         </div>
 

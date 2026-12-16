@@ -1,7 +1,7 @@
 /** Size Rates: a brand, its rate, its size boxes, and what each size comes to. */
 import { describe, expect, test } from 'vitest'
 import { buildBrandRows } from '../src/lib/pricing'
-import { autoCost, buildSizeRates, findInPriceList, lastRatesFor, priceList, sizeLabel } from '../src/lib/sizeRates'
+import { autoCost, buildCompare, buildSizeRates, findInPriceList, lastRatesFor, maxSizes, MAX_SIZES, priceList, sizeLabel, sizeSheet, sizesTotal } from '../src/lib/sizeRates'
 import type { Brand, BrandSet, Dimension, Quotation } from '../src/lib/types'
 
 const brand = (category: Brand['category'], name: string, rate: number, guaranteeYears: Brand['guaranteeYears'] = 0): Brand => ({ id: `${category}-${name}`, category, name, rate, guaranteeYears })
@@ -129,5 +129,56 @@ describe('a brand quoted before', () => {
     const all = [quoted('a', '2026-11-01', 'Century', 100)]
     expect(lastRatesFor(all, 'New')).toBeNull()
     expect(lastRatesFor(all, '  ')).toBeNull()
+  })
+})
+
+describe('brands compared on the same sizes', () => {
+  const door = findInPriceList(list, 'DDoor Sunmica · Readymade Door')!
+  const { unit, category, name, guaranteeYears } = door
+  // The owner's DDoor 3D Lamination quote of 16 Dec 2026, at 220.
+  const sizes = [row(dim(84, 6), dim(36, 7)), row(dim(85, 4), dim(26, 2)), row(dim(83, 4), dim(38, 4)), row(dim(83, 4), dim(38, 3)),
+    row(dim(84, 4), dim(33, 6)), row(dim(84, 4), dim(38, 2)), row(87, dim(37, 6)), row(87, dim(37, 6)), row(dim(85, 6), dim(35, 2)), row(dim(82, 5), dim(27, 2))]
+  const sheet = buildSizeRates('DDoor 3D Lamination', sizes, { rate: 220, unit, category, name, guaranteeYears })
+
+  test('the first brand comes to the owner\'s figures and total', () => {
+    expect(sheet.rows.map((r) => r.cost)).toEqual([4877, 3593, 5133, 5133, 4363, 5133, 4877, 4877, 4620, 3593])
+    expect(sizesTotal(sheet.rows.map((r) => r.cost))).toBe(46199)
+  })
+
+  test('a brand from the price list is priced on the same sizes by its own product', () => {
+    const [other] = buildCompare([{ brand: 'DDoor Sunmica · Readymade Door', rate: '288' }], list, sheet)
+    expect(other).toMatchObject({ name: 'DDoor Sunmica', rate: 288, category: 'readymade-door', guaranteeYears: 7 })
+    expect(other.costs).toEqual(sheet.rows.map((r) => autoCost(r.height!, r.width!, { rate: 288, unit, category })))
+  })
+
+  test('a brand typed by hand takes the first brand\'s unit; one with no rate stays, blank', () => {
+    const [typed, blank] = buildCompare([{ brand: ' Greenply ', rate: '250' }, { brand: 'Later', rate: '' }], list, sheet)
+    expect(typed).toMatchObject({ brand: 'Greenply', name: 'Greenply', rate: 250 })
+    expect(typed.costs[0]).toBe(autoCost(dim(84, 6), dim(36, 7), { rate: 250, unit: 'in' }))
+    expect(blank.costs.every((c) => c === 0)).toBe(true)
+  })
+
+  test('an empty brand box is left out', () => {
+    expect(buildCompare([{ brand: '  ', rate: '100' }], list, sheet)).toEqual([])
+  })
+})
+
+describe('the sheet', () => {
+  test('one brand keeps its old places and its 26 sizes', () => {
+    expect(sizeSheet(1, 3)).toMatchObject({ rule: 107, head: 113.5, first: 120.36, total: true })
+    expect(maxSizes(1)).toBe(MAX_SIZES)
+  })
+
+  test('a full one-brand sheet has no room for the total', () => {
+    expect(sizeSheet(1, MAX_SIZES).total).toBe(false)
+  })
+
+  test('each brand compared takes a line of the band, and the sizes still fit with their total', () => {
+    expect(sizeSheet(3, 1).rule).toBe(121)
+    for (const brands of [2, 3]) {
+      const most = maxSizes(brands)
+      expect(sizeSheet(brands, most).total).toBe(true)
+      expect(sizeSheet(brands, most + 1).fits).toBe(false)
+    }
   })
 })

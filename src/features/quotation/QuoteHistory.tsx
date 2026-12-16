@@ -69,7 +69,7 @@ export function QuoteHistory() {
 
   const sizeOf = (x: Quotation) => {
     if (x.bed) return `${x.bed.totalSqft} sq ft`
-    if (x.sizeRates) return [x.sizeRates.brand, `${x.sizeRates.rows.length} sizes`].filter(Boolean).join(' · ')
+    if (x.sizeRates) return [[x.sizeRates.brand, ...(x.sizeRates.compare ?? []).map((c) => c.brand)].filter(Boolean).join(' vs '), `${x.sizeRates.rows.length} sizes`].filter(Boolean).join(' · ')
     return formatSize(x.height, x.width, x.category) || '—'
   }
 

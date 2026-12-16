@@ -1,5 +1,5 @@
 import { formatDimension, isFootSized, lineAmount, seedBrandMeta, toInches } from './pricing'
-import { CATEGORY_META, type BrandSet, type CoverageType, type Dimension, type GuaranteeYears, type ProductCategory, type Quotation, type SizeRates } from './types'
+import { CATEGORY_META, type BrandSet, type CoverageType, type Dimension, type GuaranteeYears, type ProductCategory, type Quotation, type SizeRates, type SizeRatesBrand } from './types'
 
 /**
  * Size Rates: a brand, and what each of its sizes costs (owner's ask, 4 Nov 2026).
@@ -70,6 +70,66 @@ export function buildSizeRates(brand: string, rows: SizeInput[], pricing: SizePr
       }))
       .filter((row) => row.cost > 0),
   }
+}
+
+/**
+ * Brands compared with the first, priced on its sizes (owner's ask, 16 Dec 2026).
+ * Each takes the first brand's unit: a size typed in inches means nothing in feet.
+ * A brand with no rate yet stays on the sheet with its costs blank.
+ */
+export const MAX_COMPARE = 2
+export interface CompareInput { brand: string; rate: string }
+
+/** How a compared brand's costs are worked out: its rate, the first brand's unit. */
+export function comparePricing(input: CompareInput, list: ReturnType<typeof priceList>, unit: SizeUnit) {
+  const listed = findInPriceList(list, input.brand)
+  return { listed, pricing: { rate: figure(input.rate), unit, category: listed && listed.unit === unit ? listed.category : undefined } }
+}
+
+export function buildCompare(inputs: CompareInput[], list: ReturnType<typeof priceList>, sheet: SizeRates): SizeRatesBrand[] {
+  const unit = sheet.unit ?? 'ft'
+  return inputs
+    .filter((input) => input.brand.trim())
+    .map((input) => {
+      const { listed, pricing } = comparePricing(input, list, unit)
+      return {
+        brand: input.brand.trim(),
+        name: listed?.name ?? input.brand.trim(),
+        rate: pricing.rate,
+        category: pricing.category,
+        guaranteeYears: listed?.guaranteeYears,
+        coverage: listed?.coverage,
+        costs: sheet.rows.map((row) => (row.height && row.width ? autoCost(row.height, row.width, pricing) : 0)),
+      }
+    })
+}
+
+/** What a brand's sizes come to together. */
+export const sizesTotal = (costs: number[]) => costs.reduce((sum, cost) => sum + (Math.round(cost) || 0), 0)
+
+/**
+ * Where the sheet's parts sit, in mm from the page's top-left. One brand keeps
+ * the sheet as it always was; each brand compared adds a line to the yellow band
+ * and a cost column, the columns parted by upright rules. print-server/template.mjs
+ * sizeSheet is the same sum; keep the two equal.
+ */
+export const SHEET = { band: 100, bandRowH: 7, rowH: 6.39, costLeft: 84, right: 176, bottom: 288 }
+
+export function sizeSheet(brands: number, rows: number) {
+  const rule = SHEET.band + SHEET.bandRowH * Math.max(1, brands)
+  const first = rule + (brands > 1 ? 14.4 : 13.36)
+  const end = first + rows * SHEET.rowH
+  const totalTop = end + 1.3
+  const fits = totalTop + SHEET.rowH <= SHEET.bottom
+  return { rule, head: rule + 6.5, first, end, totalTop, fits, total: rows > 1 && fits }
+}
+
+/** As many sizes as fit with the total under them; one brand keeps its old 26 (no total on a full sheet). */
+export function maxSizes(brands: number) {
+  if (brands <= 1) return MAX_SIZES
+  let rows = 0
+  while (sizeSheet(brands, rows + 1).fits) rows++
+  return rows
 }
 
 /** This brand's last Size Rates quotation, to start the next one from. */
