@@ -76,3 +76,7 @@ Queue stage after posting: 13 slips left (17 photos).
 
 **Claude:** Wrote this file, added the rule to `AGENTS.md` (every session keeps
 its log in `docs/sessions/` and pushes it after each reply), and pushed both.
+
+Pushed as c27c2fa. The shop PC's checkout had been switched to another session's
+branch (feat/editable-door-sizes) in the meantime, so the commit was made on main
+through a separate worktree and taken back off that branch, its work untouched.
