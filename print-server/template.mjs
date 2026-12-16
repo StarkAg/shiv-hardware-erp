@@ -254,6 +254,7 @@ function sizeSheet(brands, rows) {
     nameH: 9,
     rateTop: rule + 11,
     yearsTop: rule + 16.5,
+    headFill: 21.5,
     first, end, totalTop, fits, total: rows > 1 && fits,
   }
 }
@@ -318,7 +319,8 @@ async function buildSizeRatesHtml(quote) {
     <img src="${header}" style="position:absolute;left:27.94mm;top:22.47mm;width:88.06mm;height:53.53mm;display:block" />
     ${at(29, 81.3, category ? legacyCategoryLabel(category) : (name ?? brand), 'color:#00b050;')}
     ${comparing
-      ? (sharedThickness ? at(29, 92.6, `Thickness ${sharedThickness}`) : '')
+      ? (sharedThickness ? at(29, 92.6, `Thickness ${sharedThickness}`) : '') +
+        `<div style="position:absolute;left:29mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>`
       : `${at(29, 94.6, 'Thickness')}${at(60, 94.6, 'Brand')}${at(127, 94.6, 'Rate')}${center(148, 30, 94.6, coverageWord)}
     <div style="position:absolute;left:29mm;right:34mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
     ${band}`}

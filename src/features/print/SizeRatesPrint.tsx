@@ -47,7 +47,11 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
         {compare ? (
           // No yellow band: rate and guarantee sit in each brand's own column.
           // Thickness once, when every brand has the same.
-          sharedThickness && <div className="absolute left-[29mm] top-[92.6mm]">Thickness {sharedThickness}</div>
+          <>
+            {sharedThickness && <div className="absolute left-[29mm] top-[92.6mm]">Thickness {sharedThickness}</div>}
+            {/* Yellow behind the brand names, Rate and Guarantee, as the old band was. */}
+            <div className="absolute left-[29mm] right-[34mm]" style={{ top: `${at.rule}mm`, height: `${at.headFill}mm`, backgroundColor: '#FFFF00' }} />
+          </>
         ) : (
           <>
             <div className="absolute left-[29mm] top-[94.6mm]">Thickness</div>
