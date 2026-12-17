@@ -102,3 +102,11 @@ Queue stage: 15 slips left (23 photos).
 
 **Claude:** Asking the held questions one at a time, photos first. Question 1:
 whose is the no-name return of slips 31-32 and bill 29 (1605+1606, 1607)?
+
+## 9. "later match it by 480 bf to find it" / "like maybe 480 bill not yet posted"
+
+**Claude:** Searched every customer's balance just before 12/12 and now: no one
+stood at 480. The only 480 left on a bill is Krishna Kumar Mahto Jee, Dulmi:
+slip 41 of 12/12 (BILL-1406), 3,080, 2,600 paid, 480 left; then a receipt of 480
+on 16/12 (BILL-1414, no photo). Asked whether the no-name return (slips 29, 31-32)
+is his; if it is, the 480 receipt of 16/12 would count the 480 twice.
