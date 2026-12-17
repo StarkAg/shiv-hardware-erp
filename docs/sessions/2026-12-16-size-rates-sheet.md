@@ -28,3 +28,9 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **No space before mm.** Doors print 30mm, like 12mm and 19mm.
 - **Yellow runs past the right side.** The yellow and lines now have exact widths,
   so they end at the last brand column. Committed, pushed, deployed (c7ccd60).
+- **Deploy to app.** The Panel app takes its screens from the panel website, so
+  no new installer was needed. Deployed the print server (it prints the sheet)
+  and the panel website. The panel build had been failing on Vercel since 16 Dec:
+  the guarantee screen imports `print-server/card-html.mjs`, which `.vercelignore`
+  kept out. Let that one file through; the panel deployed and the live site has
+  the new sheet, so the Panel app on the counter PCs gets it within a minute.
