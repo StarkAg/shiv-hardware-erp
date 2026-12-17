@@ -147,3 +147,10 @@ receipt: BILL-1459, 16,030 cash 13/12 (slip 47). Balance 0. Next: question 4.
 
 **Claude:** Showed slips 92-93. Posted BILL-1460 to a new account Dayanand Sway
 Ji, Ramgarh College: 10,987 paid online 13/12. Next: question 5, Pappu Bhaiya.
+
+## 16. "New account" / "always send the posting to bg just ask me fast"
+
+**Claude:** Posted BILL-1461 to a new account Pappu Bhaiya Jee, Rmg: 52,098 - 98
+= 52,000 paid cash 12/12 (first try hit a network error, nothing saved, retried).
+Postings now run in the background while the next question is asked. Asked
+question 6: Kapil Prasad, slip 11,700 against register 10,530.
