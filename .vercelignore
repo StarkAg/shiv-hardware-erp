@@ -2,7 +2,10 @@
 # config, convex types). Exclude server-side, native, and heavy/volatile dirs —
 # print-server holds the live WhatsApp session whose files change mid-upload.
 node_modules
-print-server
+# All of print-server but card-html.mjs, which the panel builds the guarantee
+# card with (GuaranteeBuilder); without it the panel build fails (17 Dec 2026).
+print-server/*
+!print-server/card-html.mjs
 attendance-web
 android
 electron
