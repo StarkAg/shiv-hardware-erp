@@ -88,3 +88,12 @@ and found that 1578+1579 and 1605+1606 are two photos of the same paper (no-name
 return slips 31-32). Mahesh Prasad's statement (1580) says 30,847 against 20,279
 in the books; the gap is exactly his two slips of 26/2 (4,332) and 10/4 (6,236).
 The question dialog was closed, so the questions were asked in the chat instead.
+
+## 7. "do voucher quee"
+
+**Claude:** Another session had already done a second pass this morning (log in
+`2026-12-17-voucher-queue.md`): every slip left is held with a question, none
+answered yet. Put in the trash what the house rules settle: 1578+1579 (same paper
+as 1605+1606) and the 11/12 and 12/12 register pages 1577 and 1591 (all lines in
+the books, photos saved). Asked the owner the held questions in the chat.
+Queue stage: 15 slips left (23 photos).
