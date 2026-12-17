@@ -47,3 +47,9 @@ lines add to 25 less), 1679 (Sanjay Verma, two brands), 1680+1681 (no-name 1,58,
 1682 (slip 48, phone on two accounts), 1683-1685 (Sanjay Kumar, is the last 2,000 due).
 
 Queue stage: 20 slips left (29 photos), all held with questions.
+
+## 3. "post all fast, whatever you can" (owner, through another session)
+
+No answers on the Review screen yet and no new slips. Posted the two that a house rule
+settles: slip 54 (2,360) as a No Name cash sale, and slip 48 (2,780 online, 14/12) as
+No Name, its phone being on two accounts. The other 18 slips wait on the owner's answers.
