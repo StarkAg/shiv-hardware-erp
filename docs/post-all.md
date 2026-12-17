@@ -72,8 +72,11 @@ posted with the same calls below.
    `amount` the total before it; `phone` gives a new account its number.
 
    **No name on the slip** (owner, 29 Nov 2026): look the phone number up in the
-   accounts (`npx convex data ledgers --prod`); if no account has it, post to the
-   account **No Name**, with the phone in `notes`.
+   accounts (`npx convex data ledgers --prod`); if no account has it, open an
+   account named **WB-<phone>** (for example WB-9876543210) and post there, so
+   the buyer's next slips gather in one place (owner, 17 Dec 2026, replacing the
+   old "post to No Name"). With no phone either, post to **No Name**. When the
+   phone is on two accounts, the one with recent bills is the likely one: ask.
 
    **Already in the books?** Before posting, list the party's vouchers of the
    last two weeks (`npx convex data vouchers --prod`). Order slips (advance on the

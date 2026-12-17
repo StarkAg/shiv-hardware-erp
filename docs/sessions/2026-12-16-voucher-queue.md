@@ -118,3 +118,10 @@ and sale BILL-1456 (3,726, slip 29, paid in full as every WB sale is). The
 11,301 paid back in cash is not a separate entry: the queue tool will not post
 a payment to a customer account, and earlier WB returns were left the same way
 (WB now 31,012 in its favour). Question 2 asked: Mahesh Prasad's statement.
+
+## 11. (screenshot of SAL-0920, BILL-1454, No Name, slip 48) "see if number there match with contact or save like WB-8709964141"
+
+**Claude:** The phone on slip 48 is on two accounts: Soni Singh Jee, Punjabi
+Mohalla (3 bills, 9-12 Dec) and Ravinder Singh Ji, Ramgarh (no bills). Asked
+which; proposed Soni Singh. Wrote the new rule into `docs/post-all.md`: a
+no-name slip whose phone is on no account goes to a new account WB-<phone>.
