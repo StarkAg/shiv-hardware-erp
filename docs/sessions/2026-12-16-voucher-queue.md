@@ -97,3 +97,8 @@ answered yet. Put in the trash what the house rules settle: 1578+1579 (same pape
 as 1605+1606) and the 11/12 and 12/12 register pages 1577 and 1591 (all lines in
 the books, photos saved). Asked the owner the held questions in the chat.
 Queue stage: 15 slips left (23 photos).
+
+## 8. "ask me quations one by one"
+
+**Claude:** Asking the held questions one at a time, photos first. Question 1:
+whose is the no-name return of slips 31-32 and bill 29 (1605+1606, 1607)?
