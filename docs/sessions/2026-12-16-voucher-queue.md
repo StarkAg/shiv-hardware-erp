@@ -201,3 +201,14 @@ slip and always flag a sum mistake. Asked question 9: Karan Mahto, Kedla Gosi.
   wrote "quotations one at a time" into `docs/voucher-queue.md`.
 
 Queue stage: 0 slips left.
+
+## 22. "do" (put BILL-1461 back, deploy Convex and Khata)
+
+**Claude:** The Adjusted-line session finished the code (fd9a0ac on main).
+BILL-1461 put back to the plain bill (goods 52,098, discount 98, total 52,000,
+paid 52,000) and the separate Discount voucher of 98 binned; Pappu Bhaiya's
+balance 0. (The repost was first refused as stale; resent with the voucher's
+current revision.) Khata deploy started. The Convex deploy was not run: its
+check refuses because another session has uncommitted files in the main
+checkout and hp and the Mac each hold one old non-Convex file, and the
+override was blocked as needing the owner's own hand.
