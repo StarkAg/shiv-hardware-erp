@@ -154,3 +154,10 @@ Ji, Ramgarh College: 10,987 paid online 13/12. Next: question 5, Pappu Bhaiya.
 = 52,000 paid cash 12/12 (first try hit a network error, nothing saved, retried).
 Postings now run in the background while the next question is asked. Asked
 question 6: Kapil Prasad, slip 11,700 against register 10,530.
+
+## 17. (SAL-0924 row, 52,000) "see show 98 as separte line like adjusted"
+
+**Claude:** BILL-1461 set to 52,098 with 52,000 paid (`books price`), and the 98
+posted as its own Discount line on 12/12, "Adjusted: 52,098 less 98"
+(`books discount`). Balance 0. Asked whether every bill's knock-off should show
+that way (a change to how bills are saved).
