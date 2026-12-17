@@ -20,10 +20,12 @@ voucher of 98). Every ledger should show a bill's knock-off that way.
 - Tests: `tests/adjustedLine.test.ts` (new) and the posting tests pass. Eight
   older tests (bookmarks, workshop, naming) fail on main too, unrelated.
 - Committed and pushed to `main` (fd9a0ac).
-- Convex deploy: waiting. `npm run deploy:convex`'s check refused only because
-  the worktree is not the `main` branch itself and two stale files sit on the
-  other computers (a 4-week-old `package.json` version, a PNG; no Convex
-  functions). Forcing it past the check was blocked; left for the owner's word.
+- Deployed (owner: "Deploy from main", then "Yes, force it"). From the main
+  checkout after `npm run sync`: Khata app with `npm run deploy -- --only khata
+  --yes`; Convex with the deploy check forced past an untracked xlsx and two
+  stale files on the other computers (a 4-week-old `package.json` version, a
+  PNG; no Convex functions). The live ledger now sends the knock-off:
+  Jaykaran Singh Ji's SAL-0574 carries 76 and SAL-0709 120, closing 10,038 Dr.
 
 ## Before and after, one account (Jaykaran Singh Ji, Lawalong)
 
