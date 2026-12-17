@@ -326,8 +326,8 @@ export type CategoryIcon = 'door' | 'board' | 'window'
 
 export type ProductGroup = 'Doors' | 'Plywoods' | 'Aluminium' | 'UPVC' | 'WPC' | 'Door/Plywood'
 
-/** Sidebar group display order. */
-export const GROUP_ORDER: ProductGroup[] = ['Doors', 'Plywoods', 'Aluminium', 'UPVC', 'WPC', 'Door/Plywood']
+/** Sidebar group display order. Door/Plywood (the Door/Plywood Quotation) comes first, under Most Quoted (owner, 17 Dec 2026). */
+export const GROUP_ORDER: ProductGroup[] = ['Door/Plywood', 'Doors', 'Plywoods', 'Aluminium', 'UPVC', 'WPC']
 
 /** Short label + icon + image for each category, used on the sidebar submenu. */
 export const CATEGORY_META: Record<
