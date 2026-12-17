@@ -212,3 +212,9 @@ current revision.) Khata deploy started. The Convex deploy was not run: its
 check refuses because another session has uncommitted files in the main
 checkout and hp and the Mac each hold one old non-Convex file, and the
 override was blocked as needing the owner's own hand.
+
+## 23. "do voucher que"
+
+**Claude:** The queue is empty: 0 slips, 0 questions open. (The Adjusted-line
+session reports it had already deployed Convex at 70ecfc9, so the Adjusted line
+is live; my earlier note that Convex was not deployed was out of date.)
