@@ -1,0 +1,30 @@
+# 16-17 Dec 2026: door sizes and the Size Rates sheet
+
+Session on the shop PC. Each owner message, then what Claude did.
+
+- **Round-up rule in a door quotation (84 6/8 x 36 7/8 showed 22.17 sqft).**
+  The size rounds up to the next standard door size (heights 72-84 in 3s,
+  widths 24-48 in 2s; over the biggest is billed at the biggest); sqft = H x W / 144,
+  cost = rate x sqft x qty, rounded. Written up in `docs/door-billing-sizes.md`.
+- **Make the standard sizes editable from Rates; add 84, 87, 90 and widths too.**
+  Sizes are now edited on C1's readymade-door card on the Rates screen; heights
+  go to 90, widths to 52 (later to 80 in 2s). Merged to main, deployed.
+- **Update the desktop app too / deploy it.** Counter website and Shiv Counter
+  screens deployed.
+- **Size Rates: show guarantee and rate under each brand, remove the yellow band;
+  same for one brand.** Each brand gets a column headed by name, rate, guarantee.
+- **Yellow background: not behind the labels, yes behind the sizes.** Yellow behind
+  the brand heads and the Height x Width cells only.
+- **A Save button, and save after print, into Quote History.** Done.
+- **Thickness per row where possible (Signature boards), doors stay 30mm.**
+  Each board row can pick its thickness, priced at that thickness's rate.
+- **All fonts on the printed sheet one size.** Everything 15pt; brand names get
+  two lines.
+- **Title "Quatation".** The green title reads "Quotation" (standard spelling).
+- **Thickness as a row, then as its own column before Height, written in full.**
+  Thickness is the first column of every size row.
+- **Make the head text middle.** Brand name, rate and guarantee are centred
+  top to bottom in the yellow.
+- **No space before mm.** Doors print 30mm, like 12mm and 19mm.
+- **Yellow runs past the right side.** The yellow and lines now have exact widths,
+  so they end at the last brand column. Committed, pushed, deployed (c7ccd60).
