@@ -54,7 +54,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
           // No band: thickness, rate and guarantee sit in each brand's own column.
           <>
             {/* Yellow behind the brand columns' heads only, not the Rate / Guarantee labels. */}
-            <div className="absolute right-[34mm]" style={{ left: `${SHEET.costLeft}mm`, top: `${at.rule}mm`, height: `${at.headFill}mm`, backgroundColor: '#FFFF00' }} />
+            <div className="absolute" style={{ left: `${SHEET.costLeft}mm`, width: `${SHEET.right - SHEET.costLeft}mm`, top: `${at.rule}mm`, height: `${at.headFill}mm`, backgroundColor: '#FFFF00' }} />
             {/* And behind the sizes (Height X Width), left of the cost columns. */}
             <div className="absolute left-[29mm]" style={{ width: `${SHEET.costLeft - 29}mm`, top: `${at.first - 0.6}mm`, height: `${at.end - at.first + 0.6}mm`, backgroundColor: '#FFFF00' }} />
           </>
@@ -65,7 +65,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
             <div className="absolute left-[127mm] top-[94.6mm]">Rate</div>
             <div className="absolute left-[148mm] top-[94.6mm] w-[30mm] text-center">{coverageWord}</div>
 
-            <div className="absolute left-[29mm] right-[34mm]" style={{ top: `${SHEET.band}mm`, height: `${at.rule - SHEET.band}mm`, backgroundColor: '#FFFF00' }} />
+            <div className="absolute left-[29mm]" style={{ width: `${SHEET.right - 29}mm`, top: `${SHEET.band}mm`, height: `${at.rule - SHEET.band}mm`, backgroundColor: '#FFFF00' }} />
             {brands.map((b, i) => {
               const top = `${SHEET.band + 1.3 + i * SHEET.bandRowH}mm`
               const years = b.guaranteeYears ?? 0
@@ -80,7 +80,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
             })}
           </>
         )}
-        <div className="absolute left-[29mm] right-[34mm] border-t-[1.5px] border-black" style={{ top: `${at.rule}mm` }} />
+        <div className="absolute left-[29mm] border-t-[1.5px] border-black" style={{ width: `${SHEET.right - 29}mm`, top: `${at.rule}mm` }} />
 
         {compare && <div className="absolute" style={{ left: `${left.thick}mm`, top: `${at.head}mm` }}>Thickness</div>}
         <div className="absolute w-[22mm] text-right" style={{ left: `${left.heightRight - 22}mm`, top: `${at.head}mm` }}>Height</div>
@@ -155,7 +155,7 @@ export function SizeRatesPrint({ quote }: { quote: Quotation }) {
 
         {at.total && (
           <>
-            <div className="absolute left-[29mm] right-[34mm] border-t-[1.5px] border-black" style={{ top: `${at.end}mm` }} />
+            <div className="absolute left-[29mm] border-t-[1.5px] border-black" style={{ width: `${SHEET.right - 29}mm`, top: `${at.end}mm` }} />
             <div className="absolute left-[29mm] font-bold" style={{ top: `${at.totalTop}mm` }}>Total</div>
             {compare ? (
               brands.map((b, i) => (

@@ -55,8 +55,8 @@ const formatDimension = dim => dim?.soot ? `${dim.inches} ${dim.soot}/8"` : dim?
 const formatSize = (height, width) => [formatDimension(height), formatDimension(width)].filter(Boolean).join(' X ')
 const legacyDimension = dim => dim?.soot ? `${dim.inches} ${dim.soot}/8"` : dim?.inches ? String(dim.inches) : ''
 const legacyThickness = category => ({
-  'readymade-door': '30 mm',
-  'flush-door': '30 mm',
+  'readymade-door': '30mm',
+  'flush-door': '30mm',
   'plywood-6': '6mm',
   'block-board-12': '12mm',
   'block-board-19': '19mm',
@@ -324,7 +324,7 @@ async function buildSizeRatesHtml(quote) {
     ? brands.map((_, i) => `<div style="position:absolute;left:${colLeft(i)}mm;top:${L.rule}mm;height:${ruleBottom - L.rule}mm;border-left:${i === 0 ? 1.5 : 1}px solid #000"></div>`).join('')
     : ''
   const total = !L.total ? '' :
-    `<div style="position:absolute;left:29mm;right:34mm;top:${L.end}mm;border-top:1.5px solid #000"></div>` +
+    `<div style="position:absolute;left:29mm;width:${SHEET.right - 29}mm;top:${L.end}mm;border-top:1.5px solid #000"></div>` +
     at(29, L.totalTop, 'Total', 'font-weight:700;') +
     (comparing
       ? brands.map((b, i) => center(colLeft(i), colW, L.totalTop, sizesTotal(b.costs) || '', 'font-weight:700;')).join('')
@@ -334,12 +334,12 @@ async function buildSizeRatesHtml(quote) {
     <img src="${header}" style="position:absolute;left:27.94mm;top:22.47mm;width:88.06mm;height:53.53mm;display:block" />
     ${at(29, 81.3, 'Quotation', 'color:#00b050;')}
     ${comparing
-      ? `<div style="position:absolute;left:${SHEET.costLeft}mm;right:34mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>` +
+      ? `<div style="position:absolute;left:${SHEET.costLeft}mm;width:${SHEET.right - SHEET.costLeft}mm;top:${L.rule}mm;height:${L.headFill}mm;background:#FFFF00"></div>` +
         `<div style="position:absolute;left:29mm;width:${SHEET.costLeft - 29}mm;top:${L.first - 0.6}mm;height:${L.end - L.first + 0.6}mm;background:#FFFF00"></div>`
       : `${at(29, 94.6, 'Thickness')}${at(60, 94.6, 'Brand')}${at(127, 94.6, 'Rate')}${center(148, 30, 94.6, coverageWord)}
-    <div style="position:absolute;left:29mm;right:34mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
+    <div style="position:absolute;left:29mm;width:${SHEET.right - 29}mm;top:${SHEET.band}mm;height:${L.rule - SHEET.band}mm;background:#FFFF00"></div>
     ${band}`}
-    <div style="position:absolute;left:29mm;right:34mm;top:${L.rule}mm;border-top:1.5px solid #000"></div>
+    <div style="position:absolute;left:29mm;width:${SHEET.right - 29}mm;top:${L.rule}mm;border-top:1.5px solid #000"></div>
     ${comparing ? at(left.thick, L.head, 'Thickness') : ''}${at(left.heightRight - 22, L.head, 'Height', 'width:22mm;text-align:right;')}${at(left.width, L.head, 'Width')}${costHeads}
     ${sizeRows}
     ${uprights}

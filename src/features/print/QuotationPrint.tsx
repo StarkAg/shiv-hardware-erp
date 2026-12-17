@@ -36,8 +36,8 @@ export const legacyCategoryLabel = (category: Quotation['category']) => ({
 }[category])
 
 export const legacyThickness = (category: Quotation['category']) => ({
-  'readymade-door': '30 mm',
-  'flush-door': '30 mm',
+  'readymade-door': '30mm',
+  'flush-door': '30mm',
   'plywood-6': '6mm',
   'block-board-12': '12mm',
   'block-board-19': '19mm',
