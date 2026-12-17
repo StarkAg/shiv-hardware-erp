@@ -56,3 +56,10 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **"Make a way to directly add pics from here."** New `npm run queue -- add <files>`
   (docs/queue-add-from-pc.md). The WhatsApp photo went in as 1694 and onto
   receipt 1470.
+- **SAL-0911 (Vinod Kumar, Patratu): "auto cut the attached pages or join when
+  needed"; "6th is not sale, it's a quotation"; "keep the most relevant image, not
+  duplicates or subsets".** The 6 photos were slips 50, 51, 52, 54, 88 and the
+  SGC/CCP price sheet. The sheet came off the sale (bills:removeImage, back to the
+  queue as 1695) and was posted as quotation Q-26, 13/12, 10,920 (CCP; SGC 11,256
+  in the note). The rule is now in docs/post-all.md: attach only a voucher's own
+  pages, one clear shot each, no second shots or subsets.

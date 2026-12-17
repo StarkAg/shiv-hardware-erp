@@ -96,6 +96,20 @@ posted with the same calls below.
    (another slip number, other goods) goes through, with `"notDuplicate":"why"`.
    For a photo already on a bill, see `docs/duplicate-photos.md`.
 
+   **Only the most relevant photos go on a voucher** (owner, 17 Dec 2026: "keep
+   the most relevant image, not duplicates or subsets"). Before posting a slip
+   group, look at every photo in it and attach only this voucher's own pages,
+   one clear shot of each:
+   - a second shot of the same page: keep the clearer one, or the one with more
+     written on it (a later payment, a date); the other goes;
+   - a subset: a shot showing fewer pages, or a part of a page another shot
+     shows whole, goes;
+   - a paper that is a different voucher goes on that voucher, not on this one.
+     SAL-0911 (Vinod Kumar, Patratu) carried the shop's SGC/CCP price sheet as
+     page 6; it was a quotation, taken off and posted as Q-26. With `post`, name
+     only the right photo numbers; post the rest on their own voucher or
+     discard them.
+
    **A date a day off is the same entry** (owner, 5 Dec 2026). A supplier's
    statement or the register can show a payment or bill a day early or late,
    because one side records it the next day: Murli Plywood's statement said
