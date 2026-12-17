@@ -160,56 +160,108 @@ export const statementDetails = (row) => {
 /** A running balance as a statement prints it: "23,895.00 Dr", Dr above zero. */
 export const balanceText = (v) => `${rupees(Math.abs(v))} ${v < -0.005 ? 'Cr' : 'Dr'}`;
 
-/**
- * A party's entries as the lines of a statement, each with the balance after it.
- *
- * A receipt or payment settled with a discount is one entry in the books (the
- * party cleared for 30,080 against Cash 29,830 and Discount Allowed 250), but
- * the statement shows it as an accountant would: the money handed over, then
- * the discount on a line of its own, so the customer sees what was let off.
- */
 const DISCOUNT_ACCOUNT = /^Discount (Allowed|Received)$/;
+const r2 = (n) => Math.round(n * 100) / 100;
+const flip = (side) => (side === 'Dr' ? 'Cr' : 'Dr');
+
+/**
+ * One entry of the books as the lines a statement shows for it.
+ *
+ * A bill with a knock-off ("52,098 - 98 = 52,000") is posted at its net
+ * total, but reads as the paper does: the bill at its gross figure, then the
+ * knock-off as a line of its own, "Adjusted", on the other side (owner, 17 Dec
+ * 2026: "show 98 as separate line like adjusted, do in all ledgers";
+ * docs/adjusted-line.md). The server sends the knock-off as `knockOff`.
+ *
+ * A receipt or payment settled with a discount is one entry too (the party
+ * cleared for 30,080 against Cash 29,830 and Discount Allowed 250): the money
+ * handed over, then the discount on a line of its own, so the customer sees
+ * what was let off.
+ *
+ * Each part says its side and amount; the parts of one entry add up to the
+ * entry, so the balance after the last part is the books' own balance.
+ */
+export const entryParts = (r) => {
+  const amount = Number(r.amount) || 0;
+  const off = Number(r.knockOff) || 0;
+  if (off > 0.005) {
+    return [
+      { part: 'main', side: r.side, amount: r2(amount + off) },
+      { part: 'adjusted', side: flip(r.side), amount: off, gross: r2(amount + off) },
+    ];
+  }
+  const discount = Number(r.discount) || 0;
+  const money = r2(amount - discount);
+  if (discount > 0.005 && money > 0.005) {
+    return [
+      { part: 'main', side: r.side, amount: money, dropDiscountAccount: true },
+      { part: 'discount', side: r.side, amount: discount },
+    ];
+  }
+  return [{ part: 'main', side: r.side, amount }];
+};
+
+/** What an Adjusted line says: "Adjusted - 52,098.00 less 98.00". */
+export const adjustedText = (p) => `Adjusted - ${rupees(p.gross)} less ${rupees(p.amount)}`;
+
+/**
+ * The debit and credit totals as the lines show them: an Adjusted line adds
+ * its knock-off to both columns (the bill at its gross figure on one side, the
+ * knock-off on the other), so the columns still add up. The closing balance
+ * is the books' own either way.
+ */
+export const shownTotals = (data) => {
+  const t = data?.totals ?? { debit: 0, credit: 0 };
+  const off = r2((data?.rows ?? []).reduce((s, r) => s + (Number(r.knockOff) || 0), 0));
+  return { ...t, debit: r2((Number(t.debit) || 0) + off), credit: r2((Number(t.credit) || 0) + off) };
+};
+
+/** A party's entries as the lines of a statement, each with the balance after it (entryParts). */
 export const statementLines = (data) => {
   let running = (data.openingSide === 'Dr' ? 1 : -1) * (Number(data.opening) || 0);
   const lines = [];
-  const add = (r, key, no, details, amount) => {
-    running += r.side === 'Dr' ? amount : -amount;
-    lines.push({ key, date: r.date, no, details, side: r.side, amount, balance: running });
-  };
   (data.rows ?? []).forEach((r, i) => {
     const key = `${r.voucherId}-${i}`;
-    const discount = Number(r.discount) || 0;
-    const money = Math.round((r.amount - discount) * 100) / 100;
-    if (discount > 0.005 && money > 0.005) {
-      const contra = (r.contra ?? []).filter((name) => !DISCOUNT_ACCOUNT.test(name));
-      add(r, key, r.vchLabel, statementDetails({ ...r, contra }), money);
-      add(r, `${key}-discount`, '', 'Discount', discount);
-    } else {
-      add(r, key, r.vchLabel, statementDetails(r), r.amount);
+    for (const p of entryParts(r)) {
+      running = r2(running + (p.side === 'Dr' ? p.amount : -p.amount));
+      const details = p.part === 'adjusted' ? adjustedText(p)
+        : p.part === 'discount' ? 'Discount'
+        : statementDetails(p.dropDiscountAccount ? { ...r, contra: (r.contra ?? []).filter((name) => !DISCOUNT_ACCOUNT.test(name)) } : r);
+      lines.push({ key: p.part === 'main' ? key : `${key}-${p.part}`, date: r.date, no: p.part === 'main' ? r.vchLabel : '', details, side: p.side, amount: p.amount, balance: running });
     }
   });
   return lines;
 };
 
 /**
- * The ledger on screen as the printed statement has it (statementLines): a
+ * The ledger on screen as the printed statement has it (entryParts): a bill
+ * with a knock-off shows its gross figure and then an Adjusted line; a
  * receipt or payment with a discount let go at settlement shows the money that
  * actually changed hands, and the discount as a line of its own (owner, 11 Dec
  * 2026: "always show reciept in actual amount like he paid 82500"). Sanjay
  * Prasad's cheque of 82,500 for 82,605 reads 82,500, then Discount 105. The
- * voucher is one and the same; the balance after both lines is the books'.
+ * voucher is one and the same; the balance after the last line is the books'.
+ * An added line carries `discountLine`, so it has no edit or delete of its own:
+ * it is changed with the entry above it.
  */
 export const withDiscountLines = (rows = []) => rows.flatMap((r, i) => {
-  const discount = Number(r.discount) || 0;
-  const money = Math.round(((Number(r.amount) || 0) - discount) * 100) / 100;
-  if (!(discount > 0.005 && money > 0.005)) return [{ r, key: `${r.voucherId}-${i}` }];
-  const sign = r.side === 'Dr' ? 1 : -1;
-  const before = Math.round(((Number(r.balance) || 0) - sign * discount) * 100) / 100;
+  const parts = entryParts(r);
+  const key = `${r.voucherId}-${i}`;
+  if (parts.length === 1) return [{ r, key }];
+  // Walk back from the books' balance after the entry to the balance before it.
+  const sign = (side) => (side === 'Dr' ? 1 : -1);
+  let bal = r2((Number(r.balance) || 0) - parts.reduce((s, p) => s + sign(p.side) * p.amount, 0));
   const sideOf = (n) => (n > 0.005 ? 'Dr' : n < -0.005 ? 'Cr' : r.balanceSide);
-  const contra = (r.contra ?? []).filter((name) => !DISCOUNT_ACCOUNT.test(name));
-  return [
-    { r: { ...r, amount: money, discount: 0, contra, balance: before, balanceSide: sideOf(before) }, key: `${r.voucherId}-${i}` },
-    { r: { ...r, discountLine: true, amount: discount, discount: 0, vchType: 'Discount', vchLabel: '', refNo: '', narration: '',
-      contra: [r.side === 'Dr' ? 'Discount Received' : 'Discount Allowed'], attachmentUrls: [] }, key: `${r.voucherId}-${i}-discount` },
-  ];
+  return parts.map((p) => {
+    bal = r2(bal + sign(p.side) * p.amount);
+    const at = { amount: p.amount, side: p.side, discount: 0, knockOff: 0, balance: bal, balanceSide: sideOf(bal) };
+    if (p.part === 'main') {
+      const contra = p.dropDiscountAccount ? (r.contra ?? []).filter((name) => !DISCOUNT_ACCOUNT.test(name)) : r.contra;
+      return { r: { ...r, ...at, contra }, key };
+    }
+    const added = p.part === 'adjusted'
+      ? { adjustedLine: true, vchType: 'Adjusted', contra: [`${rupees(p.gross)} less ${rupees(p.amount)}`] }
+      : { vchType: 'Discount', contra: [r.side === 'Dr' ? 'Discount Received' : 'Discount Allowed'] };
+    return { r: { ...r, ...at, ...added, discountLine: true, vchLabel: '', refNo: '', narration: '', attachmentUrls: [] }, key: `${key}-${p.part}` };
+  });
 });

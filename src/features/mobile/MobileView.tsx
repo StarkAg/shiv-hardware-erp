@@ -7,7 +7,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { useStore } from '../../lib/store'
 import type { Bill } from '../../lib/types'
-import { rupees, rowType, shortDate } from '../ledger/lib/format'
+import { rupees, rowType, shortDate, shownTotals, withDiscountLines } from '../ledger/lib/format'
 import VoucherBillPreviewUntyped from '../ledger/components/VoucherBillPreview'
 import AttachmentViewer from '../../components/AttachmentViewer'
 import type { Attachment } from '../../lib/attachments'
@@ -405,9 +405,11 @@ function LedgerScreen({ id, bills, onBill }: { id: string; bills: Bill[]; onBill
   const [q, setQ] = useState('')
 
   const rows = useMemo(() => {
-    const list = (data?.rows ?? []).filter((r) =>
-      !q.trim() || matches(q, r.vchLabel, r.vchType, r.refNo, r.narration, r.contra.join(' '), r.amount, shortDate(r.date)),
-    )
+    // A bill's knock-off as its own Adjusted line, as the panel's ledger shows it.
+    const list = (withDiscountLines(data?.rows ?? []) as { r: StatementRow & { discountLine?: boolean }; key: string }[])
+      .filter(({ r }) =>
+        !q.trim() || matches(q, r.vchLabel, r.vchType, r.refNo, r.narration, r.contra.join(' '), r.amount, shortDate(r.date)),
+      )
     return [...list].reverse()
   }, [data, q])
 
@@ -431,7 +433,7 @@ function LedgerScreen({ id, bills, onBill }: { id: string; bills: Bill[]; onBill
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
               ['Opening', `${rupees(data.opening)} ${data.openingSide}`],
-              ['Debit / Credit', `${rupees(data.totals.debit)} / ${rupees(data.totals.credit)}`],
+              ['Debit / Credit', `${rupees(shownTotals(data).debit)} / ${rupees(shownTotals(data).credit)}`],
               ['Balance', `${rupees(data.closing)} ${data.closingSide}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-white px-2 py-1.5 dark:bg-white/5">
@@ -465,10 +467,10 @@ function LedgerScreen({ id, bills, onBill }: { id: string; bills: Bill[]; onBill
                 {data.pendingCount} bill{data.pendingCount > 1 ? 's' : ''} awaiting an amount
               </li>
             )}
-            {rows.map((r) => {
+            {rows.map(({ r, key }) => {
               const photos = r.attachmentUrls
               return (
-                <li key={`${r.voucherId}-${r.side}`} className={card}>
+                <li key={key} className={card}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 text-xs text-stone-500">
                       <div>
@@ -488,7 +490,7 @@ function LedgerScreen({ id, bills, onBill }: { id: string; bills: Bill[]; onBill
                       <div className="text-[11px] text-stone-500">Bal {rupees(Math.abs(r.balance))} {r.balanceSide}</div>
                     </div>
                   </div>
-                  <Attachments bill={billOf(bills, r.voucherId, r.refNo)} photos={photos} onBill={onBill} />
+                  {!r.discountLine && <Attachments bill={billOf(bills, r.voucherId, r.refNo)} photos={photos} onBill={onBill} />}
                 </li>
               )
             })}

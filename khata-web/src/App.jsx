@@ -212,7 +212,27 @@ async function asJpeg(blob) {
 /** A line's voucher in the words of who sent what; the bubble's side says who. */
 const SENT = { Sale: 'Bill sent', Purchase: 'Bill sent', Receipt: 'Payment sent', Payment: 'Payment sent' }
 // The money taken with a sale or purchase is a payment, not the bill again.
-const kindOf = (r) => (r.settlement ? 'Payment sent' : SENT[r.vchType] ?? r.vchType)
+const kindOf = (r) => (r.adjustedLine ? 'Adjusted' : r.settlement ? 'Payment sent' : SENT[r.vchType] ?? r.vchType)
+/**
+ * A bill with a knock-off ("52,098 - 98 = 52,000") as the paper reads: the bill
+ * at its gross figure, then the knock-off on its own bubble, "Adjusted", on the
+ * other side. One entry in the books; the balance after both is the books'.
+ * The panel does the same (src/features/ledger/lib/format.js entryParts,
+ * docs/adjusted-line.md).
+ */
+const r2 = (n) => Math.round(n * 100) / 100
+function withAdjusted(r) {
+  const off = Number(r.knockOff) || 0
+  if (!(off > 0.005)) return [r]
+  const gross = r2((Number(r.amount) || 0) + off)
+  const sign = r.side === 'Dr' ? 1 : -1
+  const before = r2((Number(r.balance) || 0) + sign * off)
+  const sideOf = (n) => (n > 0.005 ? 'Dr' : n < -0.005 ? 'Cr' : r.balanceSide)
+  return [
+    { ...r, amount: gross, balance: before, balanceSide: sideOf(before) },
+    { ...r, adjustedLine: true, side: r.side === 'Dr' ? 'Cr' : 'Dr', amount: off, vchLabel: `${rupees(gross)} less ${rupees(off)}`, refNo: '', narration: '', whatsappAt: null, attachmentUrls: [], settlement: false },
+  ]
+}
 /** Where a delivery stands: still waiting for the supplier's bill, or billed. */
 const grnStatus = (g) => {
   if (!g.open) return `Billed in ${g.billedLabel}`
@@ -496,7 +516,7 @@ function Party({ party, onBack }) {
   const pendingOurs = party.tab === 'customers'
   const items = useMemo(() => {
     const list = [
-      ...(data?.rows ?? []).map((r) => ({ key: `${r.voucherId}-${r.side}-${r.date}`, date: r.date, r })),
+      ...(data?.rows ?? []).flatMap((r) => withAdjusted(r).map((x) => ({ key: `${r.voucherId}-${r.side}-${r.date}${x.adjustedLine ? '-adjusted' : ''}`, date: r.date, r: x }))),
       ...(data?.pending ?? []).map((p) => ({ key: `p-${p._id}`, date: p.date, p })),
       // Goods the supplier delivered (GRNs): no amount, so no balance; the
       // open ones are waiting for the supplier's bill.
@@ -624,7 +644,7 @@ function Party({ party, onBack }) {
           const shots = (r.attachmentUrls ?? []).filter((a) => a.url)
           return (
             <div key={it.key} data-key={it.key} className={`bubble ${right ? 'right' : 'left'}`}
-              {...hold({ id: r.voucherId, label: r.vchLabel, what: rupees(r.amount), settlement: r.settlement })}>
+              {...(r.adjustedLine ? {} : hold({ id: r.voucherId, label: r.vchLabel, what: rupees(r.amount), settlement: r.settlement }))}>
               <div className="kind">{kindOf(r)} · {r.vchLabel}{r.refNo ? ` · ${r.refNo}` : ''}</div>
               <div className="line">
                 <span className="money">{rupees(r.amount)}</span>

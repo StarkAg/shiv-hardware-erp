@@ -1,7 +1,7 @@
 import React from 'react';
 import { api } from '../../../../convex/_generated/api';
 import { useLive } from '../lib/cache';
-import { rupees, rupeesInWords, shortDate, longDate, inputDate, aadhaarMasked, phoneDisplay, statementLines, balanceText, typedRef } from '../lib/format';
+import { rupees, rupeesInWords, shortDate, longDate, inputDate, aadhaarMasked, phoneDisplay, statementLines, shownTotals, balanceText, typedRef } from '../lib/format';
 
 const SHOP = 'Shiv Hardware Store';
 
@@ -100,7 +100,7 @@ function PartyPacket({ ledgerId, from, till }) {
   // The opening balance sits in its own column, as the first line.
   const openingDr = data.openingSide === 'Dr';
   // The running balance after each entry (Dr above zero), as a passbook shows it.
-  // A discount let go at settlement gets a line of its own (statementLines).
+  // A knock-off and a discount let go at settlement each get a line of their own (statementLines).
   const openingBalance = openingDr ? data.opening : -data.opening;
   const lines = statementLines(data);
   // An account's opening date can come after its first entries (its opening
@@ -129,11 +129,11 @@ function PartyPacket({ ledgerId, from, till }) {
               </tr>
               <tr>
                 <td>Total debit</td>
-                <td className="num">{rupees(data.totals.debit)}</td>
+                <td className="num">{rupees(shownTotals(data).debit)}</td>
               </tr>
               <tr>
                 <td>Total credit</td>
-                <td className="num">{rupees(data.totals.credit)}</td>
+                <td className="num">{rupees(shownTotals(data).credit)}</td>
               </tr>
               <tr className="closing">
                 <td>Closing balance</td>

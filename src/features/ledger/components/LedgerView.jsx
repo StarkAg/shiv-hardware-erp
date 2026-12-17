@@ -17,7 +17,7 @@ import { api } from '../../../../convex/_generated/api';
 import { useLive } from '../lib/cache';
 import { useMutation } from 'convex/react';
 import { useNavigate } from 'react-router-dom';
-import { rupees, shortDate, aadhaarGroups, phoneDisplay, rowType, withDiscountLines } from '../lib/format';
+import { rupees, shortDate, aadhaarGroups, phoneDisplay, rowType, withDiscountLines, shownTotals } from '../lib/format';
 import { rememberPapers, rememberPartyPaper, warm } from '../../../lib/paperUrls';
 import { MONEY_BILL_KINDS } from '../../../lib/types';
 import PriceDialog from './PriceDialog';
@@ -285,7 +285,8 @@ export default function LedgerView({ ledgerId, masters, onBack, backLabel, onVie
   const commOwed = showComm
     ? rows.filter((r) => r.vchType === 'Sale' && !r.commissionPaid).length
     : 0;
-  const totals = data?.totals ?? { debit: 0, credit: 0 };
+  // With each Adjusted line's knock-off in both columns, as the lines show it.
+  const totals = shownTotals(data);
   /**
    * The books on this PC: bills saved here and still being sent
    * (src/lib/postOutbox.ts) are shown at once, on their dates, and counted in

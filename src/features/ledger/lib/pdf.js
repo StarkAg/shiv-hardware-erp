@@ -260,7 +260,7 @@ export async function statementPdf(data, { onPhoto } = {}) {
   header();
   row([shortDate(data.openingAsOf), 'Opening Balance',
     data.opening && openingDr ? rupees(data.opening) : '', data.opening && !openingDr ? rupees(data.opening) : '', balanceText(running)]);
-  // A discount let go at settlement gets a line of its own (statementLines).
+  // A bill's knock-off (Adjusted) and a discount let go at settlement each get a line of their own (statementLines).
   for (const l of statementLines(data)) {
     row([
       shortDate(l.date),

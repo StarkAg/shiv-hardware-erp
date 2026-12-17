@@ -5,6 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { round2, signed, sideOf } from "./lib/money";
 import { GRN_TYPE, allBills, billOf, isGoods } from "./lib/receipts";
 import { sentAt } from "./billWhatsApp";
+import { knockOffOf } from "./lib/knockOff";
 
 /**
  * What happened first, when several vouchers share a date.
@@ -33,6 +34,8 @@ const dayRank = (typeName?: string) => SAME_DAY_ORDER[typeName ?? ""] ?? 5;
 
 /** The party's side that money taken with a bill lands on. */
 const SETTLED_SIDE: Record<string, "Dr" | "Cr"> = { Sale: "Cr", Purchase: "Dr" };
+/** The party's side a bill itself is posted on. A Goods Return goes either way (from a customer, Cr; to a supplier, Dr) and takes no money with it. */
+const BILL_SIDE: Record<string, "Dr" | "Cr" | "either"> = { Sale: "Dr", Purchase: "Cr", "Goods Return": "either" };
 /** Where a settlement discount is written (billLedger: allowed on a receipt, received on a payment). */
 const DISCOUNT_ACCOUNTS = new Set(["Discount Allowed", "Discount Received"]);
 /** Where a settlement discount is posted: allowed on a receipt, received on a payment. */
@@ -203,6 +206,33 @@ export const ledger = query({
         });
       }),
     );
+    /**
+     * The knock-off a bill took off its own figure ("52,098 - 98 = 52,000"),
+     * by voucher. The bill is posted at its net total; the statement shows it
+     * at the gross figure with the knock-off as an "Adjusted" line of its own
+     * (lib/knockOff.ts, docs/adjusted-line.md).
+     */
+    const billTotal = new Map<Id<"vouchers">, { off: number; total: number }>();
+    await Promise.all(
+      [...vouchers.values()].map(async (voucher) => {
+        const ref = String(voucher.refNo ?? "");
+        if (!ref.startsWith("BILL-")) return;
+        const rows = await ctx.db
+          .query("bills")
+          .withIndex("by_number", (q) => q.eq("number", ref.slice("BILL-".length)))
+          .collect();
+        const bill = rows.map((r) => r.bill).find((b) => b && !b.deleted && (!b.voucherId || String(b.voucherId) === String(voucher._id)));
+        const off = knockOffOf(bill);
+        if (off > 0) billTotal.set(voucher._id, { off, total: round2(Number(bill.total) || 0) });
+      }),
+    );
+    /** The knock-off to show beside this line: only the bill's own line, not the money taken with it. */
+    const knockOffFor = (voucherId: Id<"vouchers">, typeName: string | undefined, side: "Dr" | "Cr", amount: number) => {
+      const k = billTotal.get(voucherId);
+      const billSide = BILL_SIDE[typeName ?? ""];
+      if (!k || !billSide || (billSide !== "either" && billSide !== side)) return 0;
+      return round2(amount) === k.total ? k.off : 0;
+    };
     /** What a line of this account was posted against: the opposite side. */
     const contraFor = (voucherId: Id<"vouchers">, side: "Dr" | "Cr") => {
       const c = contra.get(voucherId);
@@ -277,6 +307,7 @@ export const ledger = query({
         narration: voucher.narration ?? "",
         contra: contraFor(voucher._id, line.side),
         discount: discountFor(voucher._id, line.side, line.amount),
+        knockOff: knockOffFor(voucher._id, type?.name, line.side, line.amount),
         side: line.side,
         amount: line.amount,
         balance: running,
