@@ -34,3 +34,11 @@ Session on the shop PC. Each owner message, then what Claude did.
   the guarantee screen imports `print-server/card-html.mjs`, which `.vercelignore`
   kept out. Let that one file through; the panel deployed and the live site has
   the new sheet, so the Panel app on the counter PCs gets it within a minute.
+- **"Any Brand / Size Rates" rename as Door/Plywood Quotation.** The picker's group
+  heading reads Door/Plywood, the tile, Quote History and bills read Door/Plywood
+  Quotation (the code id stays size-rates). Deployed to the panel, Counter and
+  Shiv Counter (10e430c).
+- **Install the context-mode plugin (third-party) and run its command.** Not
+  installed by Claude: it is outside code that would run inside every session, and
+  the restart and command after it can only be done by the owner. The two install
+  commands were given back to run in a terminal.
