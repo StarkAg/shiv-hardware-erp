@@ -51,3 +51,8 @@ Session on the shop PC. Each owner message, then what Claude did.
   paid 16/12. The last 2,000 was posted as still owed and is a question on the
   Review screen; this photo has 17/12 written under it, which may mean it was paid
   that day. Asked the owner before posting a receipt.
+- **"See it's written 2000 paid" / "why didn't you post 2000 paid?"** Posted receipt
+  1470, 17/12, 2,000 cash, on the slip-70 photo (1670, brought back from the trash).
+- **"Make a way to directly add pics from here."** New `npm run queue -- add <files>`
+  (docs/queue-add-from-pc.md). The WhatsApp photo went in as 1694 and onto
+  receipt 1470.

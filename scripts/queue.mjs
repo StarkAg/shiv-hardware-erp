@@ -10,6 +10,7 @@
  * --yes is added, and is refused when it looks like it is already there.
  *
  *   npm run queue -- list                        waiting slips, oldest first
+ *   npm run queue -- add a.jpg b.jpg --yes       photos on this PC (sent in chat, saved from WhatsApp) in as one slip
  *   npm run queue -- show 575 576                saves the photos, prints the files
  *   npm run queue -- find "shyam laminates"      matching accounts and their last bills
  *   npm run queue -- who "Name, Place" --phone 9876543210   existing accounts it could be
@@ -42,9 +43,9 @@
  */
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
@@ -462,10 +463,44 @@ async function asks() {
   console.log(`${rows.length} questions, ${rows.filter((a) => a.answer).length} answered, ${rows.filter((a) => a.bucket).length} in doubt`)
 }
 
+/**
+ * Photos on this PC into the queue, as the Scan app sends them: the ones the
+ * owner sends in a Claude chat or saves from WhatsApp (owner, 17 Dec 2026:
+ * "make a way to directly add pics from here"). The photos of one command are
+ * one slip (one bill group); give each slip its own command.
+ */
+const IMAGE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic' }
+async function add(files, opt) {
+  if (!files.length) throw new Error('Give the photo files.')
+  const photos = files.map((file) => {
+    const type = IMAGE_TYPES[file.split('.').pop()?.toLowerCase() ?? '']
+    if (!type) throw new Error(`${file} is not a photo (jpg, png, webp or heic).`)
+    if (!existsSync(file)) throw new Error(`${file} was not found.`)
+    const bytes = readFileSync(file)
+    return { file, type, bytes, hash: createHash('sha256').update(bytes).digest('hex') }
+  })
+  if (new Set(photos.map((p) => p.hash)).size < photos.length) throw new Error('The same photo is given twice.')
+  console.log(`${opt.yes ? 'Adding' : 'Would add'} as one slip: ${photos.map((p) => `${basename(p.file)} (${Math.round(p.bytes.length / 1024)} KB)`).join(', ')}`)
+  if (!opt.yes) return console.log('Dry run. Add --yes to do it.')
+  const groupId = `pc-${uidOf(photos.map((p) => p.hash).join(''))}`
+  const numbers = []
+  for (const p of photos) {
+    const url = await call('files:generateUploadUrl')
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': p.type }, body: p.bytes })
+    if (!res.ok) throw new Error(`${basename(p.file)} could not be uploaded (${res.status}).`)
+    const { storageId } = await res.json()
+    await call('voucherInbox:add', { storageId, groupId })
+    const row = (await call('voucherInbox:list')).find((q) => q.storageId === storageId)
+    numbers.push(row?.queueNo ?? '?')
+  }
+  console.log(`In the queue: ${numbers.join('+')}`)
+}
+
 try {
   const { opt, words: [cmd, ...rest] } = parse(process.argv.slice(2))
   switch (cmd) {
     case 'list': await list(); break
+    case 'add': await add(rest, opt); break
     case 'show': await show(rest); break
     case 'find': await find(rest.join(' ')); break
     case 'who': await who(rest.join(' '), opt); break
@@ -481,7 +516,7 @@ try {
     case 'asks': await asks(); break
     case 'doubt': await doubt(rest, opt); break
     case 'undoubt': await undoubt(rest); break
-    default: console.log('npm run queue -- list | show <photos> | find <words> | amount <n> | post <kind> <photos> --party --date --amount [...] | attach <photos> --to <bills> | discard <photos>\nChanges are a dry run until --yes. The options are at the top of scripts/queue.mjs.')
+    default: console.log('npm run queue -- list | add <files> | show <photos> | find <words> | amount <n> | post <kind> <photos> --party --date --amount [...] | attach <photos> --to <bills> | discard <photos>\nChanges are a dry run until --yes. The options are at the top of scripts/queue.mjs.')
   }
 } catch (err) {
   console.error(err.message ?? err)
