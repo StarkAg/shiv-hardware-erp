@@ -61,6 +61,7 @@ import type * as lib_history from "../lib/history.js";
 import type * as lib_integrity from "../lib/integrity.js";
 import type * as lib_inventoryPin from "../lib/inventoryPin.js";
 import type * as lib_inventorySeed from "../lib/inventorySeed.js";
+import type * as lib_knockOff from "../lib/knockOff.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_numbering from "../lib/numbering.js";
 import type * as lib_ots from "../lib/ots.js";
@@ -165,6 +166,7 @@ declare const fullApi: ApiFromModules<{
   "lib/integrity": typeof lib_integrity;
   "lib/inventoryPin": typeof lib_inventoryPin;
   "lib/inventorySeed": typeof lib_inventorySeed;
+  "lib/knockOff": typeof lib_knockOff;
   "lib/money": typeof lib_money;
   "lib/numbering": typeof lib_numbering;
   "lib/ots": typeof lib_ots;
