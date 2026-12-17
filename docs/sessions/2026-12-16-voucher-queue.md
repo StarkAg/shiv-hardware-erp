@@ -80,3 +80,11 @@ its log in `docs/sessions/` and pushes it after each reply), and pushed both.
 Pushed as c27c2fa. The shop PC's checkout had been switched to another session's
 branch (feat/editable-door-sizes) in the meantime, so the commit was made on main
 through a separate worktree and taken back off that branch, its work untouched.
+
+## 6. "whsta left ask me"
+
+**Claude:** Checked the Review screen (no answers yet), sent the held photos,
+and found that 1578+1579 and 1605+1606 are two photos of the same paper (no-name
+return slips 31-32). Mahesh Prasad's statement (1580) says 30,847 against 20,279
+in the books; the gap is exactly his two slips of 26/2 (4,332) and 10/4 (6,236).
+The question dialog was closed, so the questions were asked in the chat instead.
