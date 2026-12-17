@@ -161,3 +161,11 @@ question 6: Kapil Prasad, slip 11,700 against register 10,530.
 posted as its own Discount line on 12/12, "Adjusted: 52,098 less 98"
 (`books discount`). Balance 0. Asked whether every bill's knock-off should show
 that way (a change to how bills are saved).
+
+## 18. "do in all ledgers" / "ask me bills" / "a) Go by the slip ... u correct pls note fo future"
+
+**Claude:** The Adjusted-line change for all ledgers went to its own session.
+Kapil Prasad, Chitarpur: posted from slips 40-41 on 13/12, sale 2,256, goods
+return 1,086, receipt 11,700 online. Wrote the rule into `docs/voucher-queue.md`:
+when the register shows only the B/F and the slip works out the full sum, go by
+the slip.

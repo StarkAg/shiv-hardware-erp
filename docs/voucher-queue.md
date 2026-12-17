@@ -114,6 +114,13 @@ sale, signed date = final payment.
   return it comes from, not on a later return with no amount (Binod Gupta,
   Chutupalu: 2,612 paid back in cash on 20/5/26, the day of G/R 7,993).
 
+- **Slip against register:** when the day's register page shows only a
+  party's B/F (the old balance) but his slip works out the full sum (B/F + new
+  goods - goods return = paid), go by the slip: post the sale, the return and
+  the receipt from it. The register wrote the figure the staff looked up, not
+  what was paid (owner, 17 Dec 2026: Kapil Prasad, Chitarpur, register 10,530,
+  slip 10,530 + 2,256 - 1,086 = 11,700 paid online 13/12).
+
 ## Reading a slip
 
 - Mode not written means cash (the owner's rule, 26 November 2026). "Online" is
