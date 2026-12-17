@@ -169,3 +169,12 @@ Kapil Prasad, Chitarpur: posted from slips 40-41 on 13/12, sale 2,256, goods
 return 1,086, receipt 11,700 online. Wrote the rule into `docs/voucher-queue.md`:
 when the register shows only the B/F and the slip works out the full sum, go by
 the slip.
+
+## 19. "New account" (Ratan Mama)
+
+**Claude:** Kapil Prasad posted on 13/12: sale BILL-1462 2,256, return BILL-1463
+1,086, receipt BILL-1464 11,700 online; balance 0 (the first try passed an empty
+account name and saved nothing). Ratan Mama Jee, Barkakana, new account: sale
+BILL-1465 7,890 (24/5/26, order 866) and receipt BILL-1466 7,890 cash 13/12;
+balance 0. The 13/12 register page (1653) put in the trash. Asked question 8:
+slip 71, no name, 10 DDLNT doors at 170 or 220.
