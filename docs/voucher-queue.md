@@ -121,6 +121,11 @@ sale, signed date = final payment.
   what was paid (owner, 17 Dec 2026: Kapil Prasad, Chitarpur, register 10,530,
   slip 10,530 + 2,256 - 1,086 = 11,700 paid online 13/12).
 
+- **Add up every slip.** Check each line (qty x rate) and the total before
+  posting. When the written total is wrong, always flag it to the owner, with
+  what the lines add to and the difference, and write both in the note (owner,
+  17 Dec 2026: slip 71, ten DDLNT doors at 170 add to 36,587, written 36,857).
+
 ## Reading a slip
 
 - Mode not written means cash (the owner's rule, 26 November 2026). "Online" is

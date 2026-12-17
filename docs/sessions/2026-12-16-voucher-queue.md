@@ -178,3 +178,10 @@ account name and saved nothing). Ratan Mama Jee, Barkakana, new account: sale
 BILL-1465 7,890 (24/5/26, order 866) and receipt BILL-1466 7,890 cash 13/12;
 balance 0. The 13/12 register page (1653) put in the trash. Asked question 8:
 slip 71, no name, 10 DDLNT doors at 170 or 220.
+
+## 20. "a) Quotation ... but it has sum mistake always flag it, note in rules voucher flow"
+
+**Claude:** Slip 71 at 170 adds to 36,587, written 36,857 (270 more); at 220 it
+adds up (47,351). Posted as a quotation of 36,587 on a new WB-<phone> account,
+both figures in the note. Rule written into `docs/voucher-queue.md`: add up every
+slip and always flag a sum mistake. Asked question 9: Karan Mahto, Kedla Gosi.
