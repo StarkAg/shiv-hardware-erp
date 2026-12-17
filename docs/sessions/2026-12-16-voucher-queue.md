@@ -218,3 +218,9 @@ override was blocked as needing the owner's own hand.
 **Claude:** The queue is empty: 0 slips, 0 questions open. (The Adjusted-line
 session reports it had already deployed Convex at 70ecfc9, so the Adjusted line
 is live; my earlier note that Convex was not deployed was out of date.)
+
+## 24. "its all posted?"
+
+**Claude:** Yes: queue empty, nothing held. Three things posted on Claude's own
+reading, to check: Sanjay Kumar's last 2,000 left owed; the 11,301 cash paid back
+to WB not a separate entry; Karan Mahto's page 2 adds to 20 less than written.
