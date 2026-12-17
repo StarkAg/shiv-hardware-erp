@@ -185,3 +185,19 @@ slip 71, no name, 10 DDLNT doors at 170 or 220.
 adds up (47,351). Posted as a quotation of 36,587 on a new WB-<phone> account,
 both figures in the note. Rule written into `docs/voucher-queue.md`: add up every
 slip and always flag a sum mistake. Asked question 9: Karan Mahto, Kedla Gosi.
+
+## 21. "a) 1,00,000 in cash, collected at Kedla ... try to post on our own"
+
+**Claude:** Posted on its own from here, flagging sums:
+- Karan Mahto Ji, Kedla Gosi: sale BILL-1467 2,80,898 + 2 = 2,80,900, 1,10,900
+  cash (1,00,000 at Kedla + 10,900), receipt BILL-1468 1,70,000 online, 14/12;
+  balance 0. Page 2 adds to 20 less than written (one line 175, likely 195).
+- Sanjay Verma Ji, Gola (new): quotation Q-24, Signature 54,070 (Gattani
+  52,146 in the note); both add up.
+- No-name slips 03-04: quotation Q-25, 1,58,356; adds up.
+- Sanjay Kumar Jee, Gopi Nagar: sale BILL-1469 18,876 less 876 (759 Sunmica
+  diff + 2 + 115 let off) = 18,000, 16,000 paid cash 16/12, 2,000 left owed.
+- Two quotations posted at once both took Q-24; renumbered the second Q-25 and
+  wrote "quotations one at a time" into `docs/voucher-queue.md`.
+
+Queue stage: 0 slips left.

@@ -126,6 +126,11 @@ sale, signed date = final payment.
   what the lines add to and the difference, and write both in the note (owner,
   17 Dec 2026: slip 71, ten DDLNT doors at 170 add to 36,587, written 36,857).
 
+- **Quotations one at a time.** `queue post quotation` numbers a quotation
+  from the highest Q- number it reads, so two posted at the same moment get the
+  same number (17 Dec 2026: two Q-24s; the second was renumbered Q-25 through
+  `bills:save`). Post quotations one after another, never in parallel.
+
 ## Reading a slip
 
 - Mode not written means cash (the owner's rule, 26 November 2026). "Online" is
