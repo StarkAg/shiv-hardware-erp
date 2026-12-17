@@ -125,3 +125,9 @@ a payment to a customer account, and earlier WB returns were left the same way
 Mohalla (3 bills, 9-12 Dec) and Ravinder Singh Ji, Ramgarh (no bills). Asked
 which; proposed Soni Singh. Wrote the new rule into `docs/post-all.md`: a
 no-name slip whose phone is on no account goes to a new account WB-<phone>.
+
+## 12. "Move to Soni Singh"
+
+**Claude:** Moved BILL-1454 (slip 48, 2,780 paid online 14/12) from No Name to
+Soni Singh Jee, Punjabi Mohalla with `cliBooks:setParty`; read back, balance 0.
+Back to question 2 (Mahesh Prasad's statement).
