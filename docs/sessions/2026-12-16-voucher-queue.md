@@ -110,3 +110,11 @@ stood at 480. The only 480 left on a bill is Krishna Kumar Mahto Jee, Dulmi:
 slip 41 of 12/12 (BILL-1406), 3,080, 2,600 paid, 480 left; then a receipt of 480
 on 16/12 (BILL-1414, no photo). Asked whether the no-name return (slips 29, 31-32)
 is his; if it is, the 480 receipt of 16/12 would count the 480 twice.
+
+## 10. "its fine just post it gr and that bill to wb"
+
+**Claude:** Posted to WB on 12/12: goods return BILL-1455 (15,027, slips 31-32)
+and sale BILL-1456 (3,726, slip 29, paid in full as every WB sale is). The
+11,301 paid back in cash is not a separate entry: the queue tool will not post
+a payment to a customer account, and earlier WB returns were left the same way
+(WB now 31,012 in its favour). Question 2 asked: Mahesh Prasad's statement.
