@@ -131,3 +131,9 @@ no-name slip whose phone is on no account goes to a new account WB-<phone>.
 **Claude:** Moved BILL-1454 (slip 48, 2,780 paid online 14/12) from No Name to
 Soni Singh Jee, Punjabi Mohalla with `cliBooks:setParty`; read back, balance 0.
 Back to question 2 (Mahesh Prasad's statement).
+
+## 13. "Post both" / "i want fast potsings"
+
+**Claude:** Posted Mahesh Prasad Ji, Banji: sale BILL-1457 4,332 (26/2/26) and
+BILL-1458 6,236 (10/4/26), on account, statement attached; he owes 30,847 as his
+statement says. From here: short questions, post straight on the answer.
