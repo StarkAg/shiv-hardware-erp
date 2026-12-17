@@ -45,3 +45,9 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **"Quotation button show bit above".** Read as the picker tile: the Door/Plywood
   group moves from last (under WPC) to first, just under Most Quoted. Deployed to
   the panel, Counter and Shiv Counter (13ce3d9).
+- **Photo of Sanjay Kumar Jee, Gopi Nagar's slips 65, 66, 70: "this bill in que".**
+  Not in the queue (it is empty): already posted as sale BILL-1469 on 16/12,
+  18,876 less 876 (759 Sunmica diff, 2 and 115 let off) = 18,000; 16,000 cash
+  paid 16/12. The last 2,000 was posted as still owed and is a question on the
+  Review screen; this photo has 17/12 written under it, which may mean it was paid
+  that day. Asked the owner before posting a receipt.
