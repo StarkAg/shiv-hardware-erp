@@ -137,3 +137,8 @@ Back to question 2 (Mahesh Prasad's statement).
 **Claude:** Posted Mahesh Prasad Ji, Banji: sale BILL-1457 4,332 (26/2/26) and
 BILL-1458 6,236 (10/4/26), on account, statement attached; he owes 30,847 as his
 statement says. From here: short questions, post straight on the answer.
+
+## 14. (screenshot of Pramod Singh Ji, RMG: G/R 2,764 BILL-1430 on 16/12, closing 16,030) "see"
+
+**Claude:** The 2,764 return makes 4,146 into the slip's 1,382, so posted the
+receipt: BILL-1459, 16,030 cash 13/12 (slip 47). Balance 0. Next: question 4.
