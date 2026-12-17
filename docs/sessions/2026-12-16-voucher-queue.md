@@ -142,3 +142,8 @@ statement says. From here: short questions, post straight on the answer.
 
 **Claude:** The 2,764 return makes 4,146 into the slip's 1,382, so posted the
 receipt: BILL-1459, 16,030 cash 13/12 (slip 47). Balance 0. Next: question 4.
+
+## 15. "show bill too" / "dayanand Sway ji, ramgarhcolledhe"
+
+**Claude:** Showed slips 92-93. Posted BILL-1460 to a new account Dayanand Sway
+Ji, Ramgarh College: 10,987 paid online 13/12. Next: question 5, Pappu Bhaiya.
