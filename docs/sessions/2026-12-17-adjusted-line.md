@@ -57,3 +57,12 @@ sale to 52,000, with the separate Discount voucher still there: the account
 would come out 98 short. Putting it back to the plain shape (sale 52,000 with
 its discount line, Discount voucher removed) shows the same Adjusted line and
 removes that trap; left for the owner's word.
+
+## "deploy" (owner)
+
+`npm run deploy -- --yes` from the main checkout at 80ed945: WhatsApp bills
+(Railway) and the Shiv Counter app's screens went out. The counter website
+failed once ("Could not find .counter-dist") and went out on a second run with
+`--only counter` (at 5d8b652). Convex was refused by its check again (the same
+untracked xlsx and two stale files); nothing under `convex/` changed since the
+forced deploy at 70ecfc9, so the live functions are already current.
