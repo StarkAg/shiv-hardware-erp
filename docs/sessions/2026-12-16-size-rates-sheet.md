@@ -42,3 +42,6 @@ Session on the shop PC. Each owner message, then what Claude did.
   installed by Claude: it is outside code that would run inside every session, and
   the restart and command after it can only be done by the owner. The two install
   commands were given back to run in a terminal.
+- **"Quotation button show bit above".** Read as the picker tile: the Door/Plywood
+  group moves from last (under WPC) to first, just under Most Quoted. Deployed to
+  the panel, Counter and Shiv Counter (13ce3d9).
