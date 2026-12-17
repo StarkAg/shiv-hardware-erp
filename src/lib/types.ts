@@ -310,7 +310,7 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   'upvc-3-track': '3 Track UPVC Sliding Window',
   'upvc-door': 'UPVC Door',
   'wpc-door-frame': 'WPC Door Frame (Chaukhat)',
-  'size-rates': 'Size Rates',
+  'size-rates': 'Door/Plywood Quotation',
   'hinge':    'Hinges',
   'screw':    'Screw',
   'aldrop':   'Aldrop',
@@ -324,10 +324,10 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
 /** Icon key (resolved to a lucide-react component in the UI) per category. */
 export type CategoryIcon = 'door' | 'board' | 'window'
 
-export type ProductGroup = 'Doors' | 'Plywoods' | 'Aluminium' | 'UPVC' | 'WPC' | 'Any Brand'
+export type ProductGroup = 'Doors' | 'Plywoods' | 'Aluminium' | 'UPVC' | 'WPC' | 'Door/Plywood'
 
 /** Sidebar group display order. */
-export const GROUP_ORDER: ProductGroup[] = ['Doors', 'Plywoods', 'Aluminium', 'UPVC', 'WPC', 'Any Brand']
+export const GROUP_ORDER: ProductGroup[] = ['Doors', 'Plywoods', 'Aluminium', 'UPVC', 'WPC', 'Door/Plywood']
 
 /** Short label + icon + image for each category, used on the sidebar submenu. */
 export const CATEGORY_META: Record<
@@ -349,7 +349,8 @@ export const CATEGORY_META: Record<
   'upvc-3-track': { short: '3 Track UPVC', icon: 'window', group: 'UPVC' },
   'upvc-door': { short: 'UPVC Door', icon: 'door', group: 'UPVC' },
   'wpc-door-frame': { short: 'WPC Door Frame', icon: 'door', group: 'WPC' },
-  'size-rates': { short: 'Size Rates', icon: 'board', group: 'Any Brand' },
+  // Named Door/Plywood Quotation on screens (owner, 17 Dec 2026); size-rates in code.
+  'size-rates': { short: 'Door/Plywood Quotation', icon: 'board', group: 'Door/Plywood' },
   // Hardware — bill-only, not shown in quotation sidebar
   'hinge':    { short: 'Hinges',   icon: 'board', group: 'Doors' },
   'screw':    { short: 'Screw',    icon: 'board', group: 'Doors' },

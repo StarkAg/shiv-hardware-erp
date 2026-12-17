@@ -13,7 +13,7 @@ const BILL_LABEL: Record<ProductCategory, string> = {
   'plywood-6':      '6mm Plywood',
   'film-face-ply':  'Film Face Ply',
   'bed-inner-ply':  'Bed Inner Ply',
-  'size-rates':     'Size Rates',
+  'size-rates':     'Door/Plywood Quotation',
   'flush-door':     'Flush Door',
   'readymade-door': 'Readymade Door',
   'aluminium-door': 'Aluminium Door',
