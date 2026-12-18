@@ -24,3 +24,6 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **Yes, merge and update the live app.** Merged to main (9e73a3a) and deployed the
   Counter website and the Shiv Counter screens (no installer). Checked: both have
   "Jayshiva Door 5Yrs" and the same card file as the repo.
+- **Is the Shiv panel using Convex, is it costing money?** Yes, it runs on Convex, but
+  it is a small part of the bill; GradeX, on the same Convex team, uses far more.
+  Nothing changed in the app. Figures and how to check: `docs/convex-cost.md`.
