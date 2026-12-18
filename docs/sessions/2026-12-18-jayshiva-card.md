@@ -27,3 +27,8 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **Is the Shiv panel using Convex, is it costing money?** Yes, it runs on Convex, but
   it is a small part of the bill; GradeX, on the same Convex team, uses far more.
   Nothing changed in the app. Figures and how to check: `docs/convex-cost.md`.
+- **Look into GradeX and reduce the cost; then "stop that service, no need".** The "ha"
+  WhatsApp auto-reply (`haBot:tick` in GradeX) ran about 56 seconds of every minute and
+  was nearly all of GradeX's action compute. Turned off with its own switch (appSettings
+  `ha_bot` = "off"), no deploy. Looking into GradeX's photo downloads was stopped by
+  the owner.
