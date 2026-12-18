@@ -16,3 +16,8 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **Not this type, it's bad; the earlier was good; "Jayshiva door".** Drew the two
   earlier cards (A cream, B teal rings) with the name "Jayshiva Door", and asked
   which one. The card in the branch is still the teal "Jayshiva" until then.
+- **(Photo of the cream JAYSHIVA BOARD card) Use this and write Jayshiva Door.**
+  The cream card is back, reading JAYSHIVA DOOR, listed as "Jayshiva Door 5Yrs".
+  Still on the branch, not merged or deployed.
+- **Send the print for both slots.** Sent once to the Epson through the print
+  server, the same card in slot 1 and slot 2.

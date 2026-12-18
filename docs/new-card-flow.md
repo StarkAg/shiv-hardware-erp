@@ -18,7 +18,7 @@ Open `public/card-backs/`. Two families are in use:
 | Family | Cards | Look |
 |---|---|---|
 | Wood | Amron, Milton Super, Mayura Gold, Hillstar | Real wood photo, thin frame |
-| Cream | Grace, Addwell, Touch Green | Cream, thin frame, dark lettering |
+| Cream | Grace, Addwell, Touch Green, Jayshiva Door | Cream, thin frame, dark lettering |
 
 ## 3. Show choices before building
 
@@ -27,15 +27,16 @@ card and labelled A, B, C. The owner picks one. Keep these drafts out of the app
 
 ## 4. Draw the chosen one
 
-Copy the nearest script: `scripts/make-touch-green-back.mjs` (cream) or
-`scripts/make-jayshiva-back.mjs` (full-colour background, seal cut out).
+Copy the nearest script: `scripts/make-touch-green-back.mjs` (7 years) or
+`scripts/make-jayshiva-back.mjs` (5 years), both on the cream card. For a full-colour
+background with the seal cut out: `git show 98edc8c:scripts/make-jayshiva-back.mjs`.
 
 - Size: 1696 x 2604 px, JPEG. That is 60 x 92 mm: the 54 x 86 mm card plus 3 mm
   of bleed on every side. The outer 85 px are cut off, so the background runs
   to the edge and nothing important sits there.
 - Name at the top, seal at the bottom left, as on the other cards.
 - `public/assets/seals/` has 1, 3, 7, 10, 20 and 25 years. There is no 5-year
-  file: it is cut out of `grace-5yrs.jpg`.
+  file: start from `grace-5yrs.jpg`, or cut it out of there.
 
 The script writes three things:
 
@@ -64,7 +65,10 @@ on `main` with the new card pulled.
 
 ## 7. Print one first
 
-Print one card from Card backs before a batch. Dark colours can come out
+Print one card from Card backs before a batch. On the shop PC the print server can
+print a design before it is live, from this folder:
+`POST http://127.0.0.1:3333/print-card-backs` with `{"files":["a.jpg","b.jpg"]}`
+(slot 1, slot 2; `null` for an empty slot). Dark colours can come out
 different on PVC. If it is wrong, go back to step 4.
 
 ## Watch out
