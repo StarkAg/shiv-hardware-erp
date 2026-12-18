@@ -21,3 +21,6 @@ Session on the shop PC. Each owner message, then what Claude did.
   Still on the branch, not merged or deployed.
 - **Send the print for both slots.** Sent once to the Epson through the print
   server, the same card in slot 1 and slot 2.
+- **Yes, merge and update the live app.** Merged to main (9e73a3a) and deployed the
+  Counter website and the Shiv Counter screens (no installer). Checked: both have
+  "Jayshiva Door 5Yrs" and the same card file as the repo.
