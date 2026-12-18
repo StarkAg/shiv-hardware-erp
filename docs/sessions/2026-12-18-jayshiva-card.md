@@ -32,3 +32,9 @@ Session on the shop PC. Each owner message, then what Claude did.
   was nearly all of GradeX's action compute. Turned off with its own switch (appSettings
   `ha_bot` = "off"), no deploy. Looking into GradeX's photo downloads was stopped by
   the owner.
+- **Cache the GradeX photos; cache in the device too.** Correction: GradeX's Home page
+  only draws its 2nd Stock pictures; the real downloads are on the 2nd Stock page
+  (101 live listings, about 29 MB if a visitor scrolls them all). Built in the
+  GradeX repo: photos kept by Cloudflare for a week and by the device for a year.
+  Tested locally with a real photo and video; the 12 GradeX tests that fail also
+  fail without this change. Not released yet at the time of writing.
