@@ -12,3 +12,7 @@ Session on the shop PC. Each owner message, then what Claude did.
   Redrawn: "Jayshiva" in plain white lettering (BOARD dropped) on deep teal with
   gold tree rings; the same 5-year seal, cut out of the Grace card. Still on the
   branch, not merged or deployed.
+- **Make a new card invent flow .md.** Written: `docs/new-card-flow.md`.
+- **Not this type, it's bad; the earlier was good; "Jayshiva door".** Drew the two
+  earlier cards (A cream, B teal rings) with the name "Jayshiva Door", and asked
+  which one. The card in the branch is still the teal "Jayshiva" until then.
