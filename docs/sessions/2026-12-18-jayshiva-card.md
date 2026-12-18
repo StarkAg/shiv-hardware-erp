@@ -8,3 +8,7 @@ Session on the shop PC. Each owner message, then what Claude did.
   Black, as no Jayshiva logo was on the PC. Made by
   `scripts/make-jayshiva-back.mjs`. On branch `feat/jayshiva-5yr-card`; not yet
   merged or deployed, waiting for the owner's word.
+- **Write Jayshiva simple, use a creative background, not this white one.**
+  Redrawn: "Jayshiva" in plain white lettering (BOARD dropped) on deep teal with
+  gold tree rings; the same 5-year seal, cut out of the Grace card. Still on the
+  branch, not merged or deployed.
