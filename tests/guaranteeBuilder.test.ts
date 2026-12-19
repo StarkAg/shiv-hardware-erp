@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
   applyRowEdit,
+  copyRate,
   duplicateLastRow,
+  editSizeRows,
   priceListRate,
   quoteRate,
   rateFromAmount,
@@ -91,5 +93,36 @@ describe('guarantee card rows stay at the quotation rate', () => {
     expect(priced[0].amount).toBe(5923)
     expect(priced[1].amountManual).toBe(false)
     expect(priced[2]).toBe(rows[2])
+  })
+})
+
+describe('a line takes the thickness and rate of the first', () => {
+  const rates: Rates = { list: (type, th) => priceListRate([...quotation, { id: 'g', category: 'readymade-door', name: 'Grace', rate: 125, guaranteeYears: 7, thicknessMm: 19 }], type, th), saved: () => '' }
+  const empty = (id: string): SizeRow => ({ id, thickness: '', type: '', length: '', lengthSoot: '', height: '', heightSoot: '', qty: '', sqftRate: '', amount: '' })
+  const type = (rows: SizeRow[], id: string, ...patches: Partial<SizeRow>[]) => patches.reduce((r, p) => editSizeRows(r, id, p, rates, 'grace'), rows)
+  const first = type([empty('1'), empty('2'), empty('3')], '1', { thickness: '19MM' }, { type: 'Grace' }, { length: 6 }, { height: 4 }, { qty: 8 }, { sqftRate: 118 })
+
+  test('a size typed in the next line brings 19MM and the rate given, not the quotation rate', () => {
+    expect(first[0].amount).toBe(22656)
+    const [, two] = type(first, '2', { length: 6 }, { height: 3 }, { qty: 2 })
+    expect([two.thickness, two.sqftRate, two.amount]).toEqual(['19MM', 118, 4248])
+    const named = type(first, '2', { type: 'G' }, { type: 'Grace' }, { length: 6 }, { height: 3 })
+    expect([named[1].thickness, named[1].sqftRate]).toEqual(['19MM', 118])
+  })
+  test('another thickness does not take it', () => {
+    expect(type(first, '2', { length: 6 }, { thickness: '12MM' })[1].sqftRate).toBe('')
+  })
+  test('the rate given after the sizes reaches the lines of that thickness, not a rate of their own', () => {
+    let rows = type([empty('1'), empty('2'), empty('3')], '1', { thickness: '19MM' }, { length: 6 }, { height: 4 })
+    rows = type(rows, '2', { length: 6 }, { height: 3 })
+    rows = type(rows, '3', { length: 6 }, { height: 2 }, { sqftRate: 90 })
+    rows = type(rows, '1', { sqftRate: '' }, { sqftRate: 1 }, { sqftRate: 11 }, { sqftRate: 118 })
+    expect(rows.map((r) => r.sqftRate)).toEqual([118, 118, 90])
+    expect(rows[1].amount).toBe(2124)
+    expect(type(rows, '2', { sqftRate: 100 }).map((r) => r.sqftRate)).toEqual([118, 100, 90])
+  })
+  test('a line emptied again is blank, and a copy keeps the rate given', () => {
+    expect(type(first, '2', { length: 6 }, { length: '' })[1]).toMatchObject({ thickness: '', sqftRate: '', amount: '' })
+    expect(duplicateLastRow(first, copyRate(first, rates, 'grace'), () => 'x', () => empty('y'))[1]).toMatchObject({ sqftRate: 118, amount: 22656 })
   })
 })

@@ -28,12 +28,12 @@ import { WhatsAppLoginModal } from '../../components/WhatsAppLoginModal'
 import { toast } from '../../components/Toast'
 import { indiaYear } from '../../lib/businessDate'
 import {
-  applyRowEdit,
   brandKey,
+  copyRate,
   duplicateLastRow,
+  editSizeRows,
   isRowFilled,
   priceListRate,
-  quoteRate,
   rateFromAmount,
   repriceForBrand,
   rowQty,
@@ -157,9 +157,9 @@ function useComboOptions(guarantees: GuaranteeDocument[], brands: Brand[]): Comb
 // Editing the last row auto-appends a fresh blank one, so the table always
 // has a trailing entry point (like continuing to type in Excel). It stays
 // truly blank: anything typed into it would make it a line on the card.
-function updateSizeRow(setRows: (updater: (prev: SizeRow[]) => SizeRow[]) => void, id: string, rateFor: RateLookup, patch: Partial<SizeRow>) {
+function updateSizeRow(setRows: (updater: (prev: SizeRow[]) => SizeRow[]) => void, id: string, rates: Rates, brand: string, patch: Partial<SizeRow>) {
   setRows((prev) => {
-    const next = prev.map((r) => (r.id === id ? applyRowEdit(r, patch, rateFor) : r))
+    const next = editSizeRows(prev, id, patch, rates, brand)
     const last = next[next.length - 1]
     if (last.id === id && isRowFilled(last)) next.push(blankRow())
     return next
@@ -1575,10 +1575,10 @@ function SizeTable({
     'gc-soot w-9 shrink-0 rounded border border-stone-200 bg-transparent px-1 py-1.5 text-sm text-muted outline-none transition focus:border-shiv-green focus:bg-white md:border-transparent dark:border-white/10 dark:focus:bg-stone-950 md:dark:border-transparent'
 
   // Copy the last filled row into a new row (same size/brand for the next door)
-  // at the quotation's default rate, keeping a trailing blank so the table still
+  // at the card's own rate, else the quotation's, keeping a trailing blank so the table still
   // grows as you type (lib/guaranteeRate duplicateLastRow).
   function duplicateRow() {
-    setRows((prev) => duplicateLastRow(prev, quoteRate(rates, brand), uid, blankRow))
+    setRows((prev) => duplicateLastRow(prev, copyRate(prev, rates, brand), uid, blankRow))
   }
 
   const rowActionClass =
@@ -1689,7 +1689,7 @@ function SizeTable({
                 brand={brand}
                 onBrand={pickBrand}
                 // Filling the last row adds a blank one under it; the buttons stay on this row.
-                onPick={(patch) => { setActiveId(row.id); updateSizeRow(setRows, row.id, rateFor, patch) }}
+                onPick={(patch) => { setActiveId(row.id); updateSizeRow(setRows, row.id, rates, brand, patch) }}
               />
             )}
             <label className={`col-span-2 min-w-0 md:col-span-1 ${phone(row.id === active && changing === row.id)}`}>
@@ -1699,7 +1699,7 @@ function SizeTable({
                 placeholder="—"
                 options={options.thicknesses}
                 note={(t) => { const rate = rateFor(row.type, t); return rate !== '' ? `₹${rate}` : '' }}
-                onChange={(thickness) => updateSizeRow(setRows, row.id, rateFor, { thickness })}
+                onChange={(thickness) => updateSizeRow(setRows, row.id, rates, brand, { thickness })}
                 className={cellClass}
               />
             </label>
@@ -1716,7 +1716,7 @@ function SizeTable({
                   const years = typeYears.get(name) ?? 0
                   return [rate !== '' ? `₹${rate}` : '', years ? `${years}y` : ''].filter(Boolean).join(' · ')
                 }}
-                onChange={(type) => updateSizeRow(setRows, row.id, rateFor, { type })}
+                onChange={(type) => updateSizeRow(setRows, row.id, rates, brand, { type })}
                 className={cellClass}
               />
             </label>
@@ -1731,7 +1731,7 @@ function SizeTable({
                   aria-label="Length"
                   data-pos-next="in"
                   onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { length: e.target.value === '' ? '' : Number(e.target.value) })}
+                  onChange={(e) => updateSizeRow(setRows, row.id, rates, brand, { length: e.target.value === '' ? '' : Number(e.target.value) })}
                   className={`${cellClass} text-right`}
                 />
                 <input
@@ -1745,7 +1745,7 @@ function SizeTable({
                   data-pos-next="1"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) =>
-                    updateSizeRow(setRows, row.id, rateFor, {
+                    updateSizeRow(setRows, row.id, rates, brand, {
                       lengthSoot: e.target.value === '' ? '' : Math.min(7, Math.max(0, Number(e.target.value))),
                     })
                   }
@@ -1764,7 +1764,7 @@ function SizeTable({
                   aria-label="Height"
                   data-pos-next="in"
                   onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { height: e.target.value === '' ? '' : Number(e.target.value) })}
+                  onChange={(e) => updateSizeRow(setRows, row.id, rates, brand, { height: e.target.value === '' ? '' : Number(e.target.value) })}
                   className={`${cellClass} text-right`}
                 />
                 <input
@@ -1778,7 +1778,7 @@ function SizeTable({
                   data-pos-next="1"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) =>
-                    updateSizeRow(setRows, row.id, rateFor, {
+                    updateSizeRow(setRows, row.id, rates, brand, {
                       heightSoot: e.target.value === '' ? '' : Math.min(7, Math.max(0, Number(e.target.value))),
                     })
                   }
@@ -1793,7 +1793,7 @@ function SizeTable({
                 <button
                   type="button"
                   aria-label="One piece less"
-                  onClick={() => updateSizeRow(setRows, row.id, rateFor, { qty: Math.max(1, (Number(row.qty) || 1) - 1) })}
+                  onClick={() => updateSizeRow(setRows, row.id, rates, brand, { qty: Math.max(1, (Number(row.qty) || 1) - 1) })}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-lg font-bold text-stone-700 dark:border-white/10 dark:text-stone-200 md:hidden"
                 >
                   −
@@ -1804,13 +1804,13 @@ function SizeTable({
                   value={row.qty}
                   placeholder="1"
                   onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { qty: e.target.value === '' ? '' : Number(e.target.value) })}
+                  onChange={(e) => updateSizeRow(setRows, row.id, rates, brand, { qty: e.target.value === '' ? '' : Number(e.target.value) })}
                   className={`${cellClass} text-center md:text-right`}
                 />
                 <button
                   type="button"
                   aria-label="One piece more"
-                  onClick={() => updateSizeRow(setRows, row.id, rateFor, { qty: (Number(row.qty) || 1) + 1 })}
+                  onClick={() => updateSizeRow(setRows, row.id, rates, brand, { qty: (Number(row.qty) || 1) + 1 })}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-lg font-bold text-stone-700 dark:border-white/10 dark:text-stone-200 md:hidden"
                 >
                   +
@@ -1847,7 +1847,7 @@ function SizeTable({
                 placeholder="₹"
                 title="Rupees per sq ft — the amount works itself out"
                 onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { sqftRate: e.target.value === '' ? '' : Number(e.target.value) })}
+                onChange={(e) => updateSizeRow(setRows, row.id, rates, brand, { sqftRate: e.target.value === '' ? '' : Number(e.target.value) })}
                 className={`${cellClass} text-right`}
               />
             </label>
@@ -1858,7 +1858,7 @@ function SizeTable({
                 value={row.amount}
                 placeholder="0"
                 onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => updateSizeRow(setRows, row.id, rateFor, { amount: e.target.value === '' ? '' : Number(e.target.value) })}
+                onChange={(e) => updateSizeRow(setRows, row.id, rates, brand, { amount: e.target.value === '' ? '' : Number(e.target.value) })}
                 className={`${cellClass} text-right`}
               />
             </label>

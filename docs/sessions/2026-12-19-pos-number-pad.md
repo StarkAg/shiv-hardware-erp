@@ -96,3 +96,9 @@
   (`docs/shiv-counter-android.md`, "Back, on every screen"); the bill's Back moved up to it from the foot.
   Checked by touch on a local copy; put live on the Counter website and app.
 - Live: Counter website and app at 17d7d67, the Panel website (the customer screen page) by its push.
+- **Guarantee card: pick up the rate I give to the 1st line, and match thickness.** A new line takes
+  the thickness of the line above as soon as anything is typed in it, and the rate of the first line
+  of that thickness, before the quotation's rate. A rate given to the first line afterwards goes to
+  the lines under it of the same thickness; a rate typed on a line of its own stays. Another design
+  that the price list prices itself keeps that price. Duplicate last row follows the same rate
+  (`editSizeRows`, `givenRate` in `src/lib/guaranteeRate.ts`). Put live on the Counter and Panel.

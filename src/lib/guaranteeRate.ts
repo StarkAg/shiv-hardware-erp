@@ -138,10 +138,68 @@ export function applyRowEdit(row: SizeRow, patch: Partial<SizeRow>, rateFor: Rat
   return next
 }
 
+const lineName = (type: string, brand: string) => brandKey(type.trim() || brand)
+
+/**
+ * The rate the card's own lines say: the first line of the same thickness that
+ * has one (owner, 19 Dec 2026: "auto pick up the rate I give to the 1st line
+ * and match thickness"). It goes before the quotation's. A line of another
+ * design that the quotation prices on its own keeps that price, and a rate with
+ * paise, worked back from a typed amount, is never carried (savedCardRates).
+ */
+export const givenRate = (rows: SizeRow[], rates: Rates, brand: string): RateLookup => (type, thickness) => {
+  const mm = thicknessMm(thickness)
+  const first = rows.find((r) => thicknessMm(r.thickness) === mm && r.sqftRate !== '' && !(r.amountManual && !Number.isInteger(Number(r.sqftRate))))
+  if (!first) return ''
+  const same = lineName(first.type, brand) === lineName(type, brand)
+  return same || rates.list(type.trim() || brand, thickness) === '' ? first.sqftRate : ''
+}
+
+const otherwise = (first: RateLookup, then: RateLookup): RateLookup => (type, thickness) => {
+  const rate = first(type, thickness)
+  return rate !== '' ? rate : then(type, thickness)
+}
+
+/**
+ * The card's lines after an edit of one of them.
+ * - A line just begun takes the thickness of the line above, and its rate.
+ * - Emptied again, it gives them back, so it is not printed as a line.
+ * - A rate given to the first line of a thickness goes to the lines under it
+ *   that have none, its old one or the quotation's; a rate typed on a line stays.
+ */
+export function editSizeRows(rows: SizeRow[], id: string, patch: Partial<SizeRow>, rates: Rates, brand: string): SizeRow[] {
+  const at = rows.findIndex((r) => r.id === id)
+  if (at < 0) return rows
+  const quoted = rowRate(rates, brand)
+  const rateOf = (all: SizeRow[], i: number) => otherwise(givenRate(all.slice(0, i), rates, brand), quoted)
+  const was = rows[at]
+  const begun = !isRowFilled(was) && Object.values(patch).some((v) => v !== '')
+  const above = begun ? rows.slice(0, at).filter(isRowFilled).pop() : undefined
+  let now = applyRowEdit(was, above ? { thickness: above.thickness, ...patch } : patch, rateOf(rows, at))
+  const emptied = at > 0 && !('thickness' in patch) && !('sqftRate' in patch) && Object.values(patch).every((v) => v === '')
+  if (emptied && !now.amountManual && !now.type.trim() && [now.length, now.lengthSoot, now.height, now.heightSoot, now.qty].every((v) => v === '')) {
+    now = { ...now, thickness: '', sqftRate: '', amount: '' }
+  }
+  const next = rows.map((r, i) => (i === at ? now : r))
+  if (!('sqftRate' in patch)) return next
+  const mm = thicknessMm(now.thickness)
+  if (next.slice(0, at).some((r) => isRowFilled(r) && thicknessMm(r.thickness) === mm)) return next
+  return next.map((r, i) => {
+    if (i <= at || !isRowFilled(r) || r.amountManual || thicknessMm(r.thickness) !== mm) return r
+    if (r.sqftRate !== '' && r.sqftRate !== was.sqftRate && r.sqftRate !== quoted(r.type, r.thickness)) return r
+    const rate = rateOf(next, i)(r.type, r.thickness)
+    return rate === r.sqftRate || rate === '' ? r : applyRowEdit(r, { sqftRate: rate }, quoted)
+  })
+}
+
+/** What "Duplicate last row" prices its copy at: the card's own rate, else the quotation's. */
+export const copyRate = (rows: SizeRow[], rates: Rates, brand: string): RateLookup =>
+  otherwise(givenRate(rows, rates, brand), quoteRate(rates, brand))
+
 /**
  * "Duplicate last row": the last filled row again (the next door of the same
- * brand), then a blank row. The copy is priced at the quotation's default
- * rate and its amount follows from its size, so neither a typed amount nor a
+ * brand), then a blank row. The copy is priced at `quote` (copyRate)
+ * and its amount follows from its size, so neither a typed amount nor a
  * rate worked back from one is carried to the new row. Only a row the
  * quotation has no rate for keeps the source row's rate.
  */
