@@ -38,3 +38,6 @@ Session on the shop PC. Each owner message, then what Claude did.
   GradeX repo: photos kept by Cloudflare for a week and by the device for a year.
   Tested locally with a real photo and video; the 12 GradeX tests that fail also
   fail without this change. Not released yet at the time of writing.
+- **Release of the GradeX cache allowed (19 Dec).** The release ran but stopped at the
+  commit: Git has no author name set in the GradeX folder on the shop PC. Nothing was
+  pushed and the live site is unchanged. The change is staged there as 3.4.1488.
