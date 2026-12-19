@@ -181,6 +181,9 @@ export function PosNumberPad() {
     // Touch comes before focus: shut the keyboard out before it opens.
     const touch = (event: PointerEvent) => {
       down.current.add(event.pointerId)
+      // A touch off the pad means the person is leaving it: the focus lost now is
+      // meant, however lately the pad was typed on or moved on by itself.
+      if (!pad.current?.contains(event.target as Node)) { movedAt.current = 0; padAt.current = 0 }
       if (isNumberBox(event.target)) silence(event.target)
     }
     const lift = (event: PointerEvent) => { down.current.delete(event.pointerId); upAt.current = Date.now() }

@@ -114,8 +114,8 @@ export function PrintLikeBrandEditor({ brands, costOf, onChange, onRemove, onAdd
             <th className="px-2 pb-3 pt-2 text-right font-normal">Rate</th>
             <th className="px-2 pb-3 pt-2 text-left font-normal">Brand</th>
             <th className="px-2 pb-3 pt-2 text-left font-normal">Cost</th>
-            <th className="px-2 pb-3 pt-2 text-center font-normal">Guarantee</th>
-            <th className="px-2 pb-3 pt-2 text-center font-normal">Warranty</th>
+            <th className="px-0 pb-3 pt-2 text-center text-[18px] font-normal min-[1536px]:text-[22px]">Guarantee</th>
+            <th className="px-0 pb-3 pt-2 text-center text-[18px] font-normal min-[1536px]:text-[22px]">Warranty</th>
             <th />
           </tr>
         </thead>
@@ -197,8 +197,8 @@ function PrintLikeBrandTable({ rows, hasSize }: { rows: BrandQuoteRow[]; hasSize
             <th className="px-2 pb-3 pt-2 text-right font-normal">Rate</th>
             <th className="px-2 pb-3 pt-2 text-left font-normal">Brand</th>
             <th className="px-2 pb-3 pt-2 text-left font-normal">Cost</th>
-            <th className="px-2 pb-3 pt-2 text-center font-normal">Guarantee</th>
-            <th className="px-2 pb-3 pt-2 text-center font-normal">Warranty</th>
+            <th className="px-0 pb-3 pt-2 text-center text-[18px] font-normal min-[1536px]:text-[22px]">Guarantee</th>
+            <th className="px-0 pb-3 pt-2 text-center text-[18px] font-normal min-[1536px]:text-[22px]">Warranty</th>
             <th />
           </tr>
         </thead>

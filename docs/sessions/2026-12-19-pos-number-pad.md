@@ -12,3 +12,8 @@
   Type check, build and the new tests pass. 8 other tests and one test file fail the same
   with and without this change. Not looked at in a browser and not tried on the touch POS.
   Pushed to main; the Counter is not deployed yet, asked the owner.
+- **Show me first.** Ran the Counter on the shop PC with no cloud, in POS mode, and typed a
+  size with real touches at 1920x1080, 1366x768 and 1024x768 (`tests/browser/pos-pad.mjs`);
+  sent the pictures. It found one more fault, fixed: a button tapped within half a second
+  of the last figure left the pad open. "Guarantee" and "Warranty" no longer run together on
+  a smaller screen. Pushed; still not deployed, waiting for the owner's word.
