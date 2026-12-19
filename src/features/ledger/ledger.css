@@ -1623,6 +1623,12 @@ to{transform: scale(1); color: #fff}}
   .ledger-root .ledger td{white-space: nowrap;}
   .ledger-root .ledger td:not(.mono){font-family: 'Barlow Semi Condensed', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 16px;}
+  /* Amounts are not names: in the narrow bold Barlow, the comma closes up and
+     1,36,197 was read as 138,197 (owner, 19 Dec 2026). Figures take the plain
+     full-width lettering of the totals above; names stay narrow. Shiv Counter
+     sets --text (design/signs), so it keeps its own lettering. */
+  .ledger-root .ledger td.num:not(.mono){font-family: var(--text, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif);
+    font-size: 15px; letter-spacing: 0.02em;}
   .ledger-root .ledger td.particulars{max-width: 0; width: 18%;
     overflow: hidden; text-overflow: ellipsis;}
   .ledger-root .ledger td.particulars[data-label="Party"],
