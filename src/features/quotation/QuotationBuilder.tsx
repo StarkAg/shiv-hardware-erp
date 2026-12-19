@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
@@ -1003,7 +1003,7 @@ function RateCardBuilder() {
                 <button
                   key={s.id}
                   onClick={() => pickSet(s.id)}
-                  className={`min-h-11 rounded-lg border px-3 py-1 text-xs font-medium transition md:min-h-0 ${
+                  className={`min-h-11 min-w-14 rounded-lg border px-3 py-1 text-sm font-semibold transition md:min-h-0 ${
                     s.id === setId
                       ? 'border-shiv-green bg-shiv-green text-stone-950 shadow-sm'
                       : 'border-stone-300 bg-stone-100 text-stone-600 hover:border-shiv-green hover:bg-stone-50 dark:border-white/15 dark:bg-white/5 dark:text-stone-300 dark:hover:bg-white/10'
@@ -1072,7 +1072,7 @@ function RateCardBuilder() {
       {printState && (
         <div
           role="status"
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 border-2 border-black px-3 py-2 text-sm font-semibold shadow-lg ${
+          className={`clear-of-pad fixed bottom-4 right-4 z-50 flex items-center gap-2 border-2 border-black px-3 py-2 text-sm font-semibold shadow-lg ${
             printState === 'printing'
               ? 'bg-yellow-300 text-black'
               : printState === 'done'
@@ -1095,12 +1095,17 @@ function RateCardBuilder() {
   )
 }
 
+const PreviewPage = memo(QuotationPrint)
+
 /**
  * The page as it prints, scaled to the width it has. Beside the controls
  * (`side`, a wide screen) it is also kept to the height of the window, so the
  * whole page shows at once.
  */
-function InlineQuotationPreview({ quote, side = false }: { quote: Quotation; side?: boolean }) {
+function InlineQuotationPreview({ quote: latest, side = false }: { quote: Quotation; side?: boolean }) {
+  // The page follows a moment behind the typing: drawing all of it on every
+  // figure held up the next key on the counter's touch POS.
+  const quote = useDeferredValue(latest)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [big, setBig] = useState(false)
@@ -1153,7 +1158,7 @@ function InlineQuotationPreview({ quote, side = false }: { quote: Quotation; sid
               transformOrigin: 'top left',
             }}
           >
-            <QuotationPrint quote={quote} />
+            <PreviewPage quote={quote} />
           </div>
         </div>
       </div>

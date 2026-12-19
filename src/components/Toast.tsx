@@ -55,7 +55,7 @@ export function Toaster() {
 
   return (
     <div
-      className="no-print pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-space)+0.5rem)] z-[60] flex flex-col items-center gap-2 px-3 sm:bottom-4 sm:left-auto sm:right-4 sm:items-end sm:px-0"
+      className="clear-of-pad no-print pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-space)+0.5rem)] z-[60] flex flex-col items-center gap-2 px-3 sm:bottom-4 sm:left-auto sm:right-4 sm:items-end sm:px-0"
       role="status"
       aria-live="polite"
     >

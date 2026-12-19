@@ -173,7 +173,9 @@ function kindOf(target: EventTarget | null): { kind: HapticKind; onDown: boolean
 function canBuzz() {
   const android = bridge()
   if (android) return typeof android.haptic === 'function'
-  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+  // Chrome on a Windows PC has vibrate() too, and no motor behind it: the touch
+  // POS would neither buzz nor click.
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && /Android|Mobi/.test(navigator.userAgent)
 }
 
 /**

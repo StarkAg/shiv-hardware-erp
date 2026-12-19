@@ -60,6 +60,22 @@ the last box it lands on the screen's Print button. **Done** puts it away.
 The point key is off for counts and phone numbers. A box can opt out with
 `data-pos-pad="off"`.
 
+For the touch POS (owner, 19 Dec 2026: "the buttons are not fast typing friendly"):
+
+- A key acts as the finger lands, not as it lifts. Before, a second finger landing
+  before the first had lifted lost a figure.
+- On a wide screen (1280 and up, lying down) the pad stands at the right, with the
+  page at its full height beside it. Across the foot it left one price row in view.
+  Between a phone and that, it is the tablet's four-across pad. In a dialog it is
+  always at the foot.
+- The pad closes only after the finger is up, so a tap on a price set or Print with
+  the pad open does not miss its button as the page moves.
+- A 0 in the soot moves on. 8 and 9 are off there (they were taken as 7).
+- Delete in an empty size box goes back to the size box before it.
+- The print preview follows a moment behind the typing (`useDeferredValue`).
+- A Windows PC clicks, since Chrome there has `vibrate()` but no motor.
+- The rules for a size box are in `src/lib/padRules.ts`, tested in `tests/padRules.test.ts`.
+
 ## The shop tablet (portrait) and haptics
 
 The counter tablet is a Lenovo Tab M8 (TB-8705X), held upright. Owner, 6 Dec

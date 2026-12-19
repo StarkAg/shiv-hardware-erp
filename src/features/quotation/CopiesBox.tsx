@@ -3,7 +3,7 @@ import { Minus, Plus } from 'lucide-react'
 /** As many as the print server will take in one job (print-server sanitizeCopies). */
 const MOST = 20
 
-const key = 'flex h-11 w-10 items-center justify-center text-stone-900 disabled:opacity-30 dark:text-stone-100'
+const key = 'flex h-11 w-12 items-center justify-center text-stone-900 disabled:opacity-30 dark:text-stone-100'
 
 /**
  * How many of this quotation to print. Paper only: the costs and the sheet's own

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactM
 import { ArrowRight, ChevronDown, Delete } from 'lucide-react'
 import { enterFlowAdvance } from '../lib/enterFlow'
 import { haptic } from '../lib/haptics'
+import { figureAllowed, fullAfter } from '../lib/padRules'
 
 /**
  * The Android app's number pad, in place of the phone's keyboard for every
@@ -13,6 +14,11 @@ import { haptic } from '../lib/haptics'
  *   - Next walks on, the same as Enter on the PC (lib/enterFlow): past the
  *     last box it lands on the screen's Print button.
  *   - Done puts the pad away.
+ *   - Delete in an empty size box goes back to the size box before it.
+ *   - A key acts as the finger lands, not as it lifts, so fast typing with two
+ *     fingers loses nothing (owner, 19 Dec 2026, for the touch POS).
+ *   - On a wide screen (the touch POS) it stands at the right with the page
+ *     beside it; across the foot it hid the prices.
  *
  * A box opts out with data-pos-pad="off". The phone's keyboard is kept away
  * from every number box as soon as it is on the screen (silence()). A box with
@@ -108,26 +114,13 @@ function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pad: HTML
   window.requestAnimationFrame(() => place(true))
 }
 
-/**
- * Whether a box with data-pos-next has all its figures, so the pad moves on
- * to the next box by itself (owner, 29 Nov 2026: two figures in inches, one
- * in the soot or in feet):
- *   "in"  two figures (72, 84, 36), or three when the first is 1 (108, 120:
- *         a window can be that wide), so a 1 never moves on alone
- *   "ft"  one figure (8, 7, 6), or two when the first is 1 (10, 12)
- *   "1"   that many figures (the soot, 0 to 7)
- * Next still moves on at any time, for an 18-inch side.
- */
-function fullAfter(el: NumberBox, typed: string) {
-  const rule = el.dataset.posNext
-  if (!rule || !/^\d+$/.test(typed)) return false
-  if (rule === 'in') return typed.length >= (typed.startsWith('1') ? 3 : 2)
-  if (rule === 'ft') return typed.length >= (typed.startsWith('1') ? 2 : 1)
-  const n = Number(rule)
-  return n > 0 && typed.length >= n
-}
+/** A screen wide enough for the pad to stand beside the page. */
+const WIDE = '(min-width: 1280px) and (min-height: 560px) and (orientation: landscape)'
 
-const KEYS = ['7','8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
+/** Beside the page only for a box on the page itself: a dialog is centred on the whole screen and would run under it. */
+const canStandBeside = (el: NumberBox) => Boolean(el.closest('main')) && !el.closest('[role="dialog"], [aria-modal="true"], .fixed')
+
+const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
 
 export function PosNumberPad() {
   const [box, setBox] = useState<NumberBox | null>(null)
@@ -150,10 +143,54 @@ export function PosNumberPad() {
   // The box in hand, for the listeners set up once.
   const boxNow = useRef<NumberBox | null>(null)
   boxNow.current = box
+  // While the pad itself writes: the box's input event is then not a keyboard's.
+  const writing = useRef(false)
+  // Fingers (or the mouse) down now, and when the last one lifted.
+  const down = useRef(new Set<number>())
+  const upAt = useRef(0)
+  const closing = useRef(0)
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
+  useEffect(() => {
+    const query = window.matchMedia(WIDE)
+    const change = () => setWide(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+
+  /**
+   * Puts the pad away once the finger is up and its click has landed. The page
+   * moves when the pad goes: closed at once, a tap on C2 or Print with the pad
+   * open found its button gone from under it, and a key that closes the pad
+   * would pass its click to whatever was behind.
+   */
+  const closeSoon = () => {
+    window.clearTimeout(closing.current)
+    const started = Date.now()
+    const go = () => {
+      // A press held for long, or one whose lift never came, is not waited on for ever.
+      const held = down.current.size > 0 && Date.now() - started < 1500
+      if (held || Date.now() - upAt.current < 60) { closing.current = window.setTimeout(go, 30); return }
+      if (isNumberBox(document.activeElement)) return
+      down.current.clear()
+      setBox(null)
+    }
+    go()
+  }
 
   useEffect(() => {
     // Touch comes before focus: shut the keyboard out before it opens.
-    const touch = (event: Event) => { if (isNumberBox(event.target)) silence(event.target) }
+    const touch = (event: PointerEvent) => {
+      down.current.add(event.pointerId)
+      if (isNumberBox(event.target)) silence(event.target)
+    }
+    const lift = (event: PointerEvent) => { down.current.delete(event.pointerId); upAt.current = Date.now() }
+    // Typed on a real keyboard with the pad open: the pad goes on from there.
+    const keyed = (event: Event) => {
+      if (writing.current || event.target !== boxNow.current || !boxNow.current) return
+      typed.current = boxNow.current.value
+      fresh.current = false
+      setShown(typed.current)
+    }
     const enter = (event: FocusEvent) => {
       if (!isNumberBox(event.target)) return
       const el = event.target
@@ -175,19 +212,27 @@ export function PosNumberPad() {
           held.focus({ preventScroll: true })
           return
         }
-        setBox(null)
+        if (held) closeSoon()
       }, 0)
     }
     // A new page takes the box away without always saying so.
-    const away = () => setBox(null)
+    const away = () => { window.clearTimeout(closing.current); setBox(null) }
     // Each box as it appears, so the keyboard never gets the first touch.
     let queued = 0
     const watch = new MutationObserver(() => {
-      if (!queued) queued = window.requestAnimationFrame(() => { queued = 0; silenceAll() })
+      if (!queued) queued = window.requestAnimationFrame(() => {
+        queued = 0
+        silenceAll()
+        // A box taken off the screen does not say so: the pad, and its room, go with it.
+        if (boxNow.current && !boxNow.current.isConnected) setBox(null)
+      })
     })
     silenceAll()
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'inputmode'] })
     document.addEventListener('pointerdown', touch, true)
+    document.addEventListener('pointerup', lift, true)
+    document.addEventListener('pointercancel', lift, true)
+    document.addEventListener('input', keyed)
     document.addEventListener('focusin', enter)
     document.addEventListener('focusout', leave)
     window.addEventListener('hashchange', away)
@@ -195,6 +240,10 @@ export function PosNumberPad() {
       watch.disconnect()
       if (queued) window.cancelAnimationFrame(queued)
       document.removeEventListener('pointerdown', touch, true)
+      document.removeEventListener('pointerup', lift, true)
+      document.removeEventListener('pointercancel', lift, true)
+      document.removeEventListener('input', keyed)
+      window.clearTimeout(closing.current)
       document.removeEventListener('focusin', enter)
       document.removeEventListener('focusout', leave)
       window.removeEventListener('hashchange', away)
@@ -211,9 +260,17 @@ export function PosNumberPad() {
   // between the top of its scrolling area and the top of the pad. A screen that
   // scrolls inside a box of its own (the guarantee card) gets the room under
   // its last box there, as <main> gets it from counter-signs.css.
+  const beside = wide && !!box && canStandBeside(box)
   useLayoutEffect(() => {
     const root = document.documentElement
-    if (!box || !box.isConnected) { root.classList.remove('pos-pad-open'); return }
+    if (!box || !box.isConnected) { root.classList.remove('pos-pad-open', 'pos-pad-side'); return }
+    root.classList.toggle('pos-pad-side', beside)
+    if (beside) {
+      root.classList.remove('pos-pad-open')
+      root.style.setProperty('--pos-pad-w', `${pad.current?.offsetWidth ?? 0}px`)
+      bringAbovePad(box, scrollerOf(box), null)
+      return
+    }
     const padH = pad.current?.offsetHeight ?? 0
     root.style.setProperty('--pos-pad-h', `${padH}px`)
     root.classList.add('pos-pad-open')
@@ -226,31 +283,35 @@ export function PosNumberPad() {
     if (inner) inner.style.paddingBottom = `${padH}px`
     bringAbovePad(box, scroller, pad.current)
     return () => { if (inner) inner.style.paddingBottom = '' }
-  }, [box])
+  }, [box, beside])
 
   if (!box || !box.isConnected) return null
 
   /** On to the next box, the pad going with it even if the phone drops the focus. */
-  const moveOn = (from: NumberBox) => {
+  const moveOn = (from: NumberBox, dir: 1 | -1 = 1) => {
     movedAt.current = Date.now()
-    const next = enterFlowAdvance(from, 1)
+    const next = enterFlowAdvance(from, dir)
     if (next && isNumberBox(next)) {
       silence(next)
       typed.current = next.value
+      // Gone back to put a figure right: Delete takes the last one, a figure starts again.
       fresh.current = true
       setShown(next.value)
       setBox(next)
     } else {
       // Past the last box (the Print button): the pad goes.
       movedAt.current = 0
-      setBox(null)
+      padAt.current = 0
+      if (document.activeElement === from) from.blur()
+      closeSoon()
     }
   }
 
   const write = (next: string) => {
     if (box.maxLength > 0 && next.replace('.', '').length > box.maxLength) return
     typed.current = next
-    setValue(box, next.endsWith('.') ? next.slice(0, -1) : next)
+    writing.current = true
+    try { setValue(box, next.endsWith('.') ? next.slice(0, -1) : next) } finally { writing.current = false }
     // The form may refuse or tidy it (a limit, a format): follow what it kept.
     const kept = box.value
     if (kept !== (next.endsWith('.') ? next.slice(0, -1) : next)) typed.current = kept
@@ -260,6 +321,11 @@ export function PosNumberPad() {
   const press = (key: (typeof KEYS)[number]) => {
     const start = fresh.current ? '' : typed.current
     if (key === 'back') {
+      if (!typed.current && box.dataset.posNext) {
+        const boxes = [...document.querySelectorAll<HTMLInputElement>('input[data-pos-next]')].filter((el) => el.offsetParent)
+        if (boxes.indexOf(box) > 0) moveOn(box, -1)
+        return
+      }
       fresh.current = false
       write(typed.current.slice(0, -1))
       return
@@ -270,8 +336,11 @@ export function PosNumberPad() {
       write(`${start || '0'}.`)
       return
     }
-    write(start === '0' ? key : start + key)
-    if (fullAfter(box, typed.current)) moveOn(box)
+    if (!figureAllowed(box.dataset.posNext, box.max, key)) { haptic('reject'); return }
+    const next = start === '0' ? key : start + key
+    write(next)
+    // A size box shows 0 as empty, so a 0 soot is judged by the key, not by the box.
+    if (fullAfter(box.dataset.posNext, typed.current || next)) moveOn(box)
   }
 
   // A key must not take the focus from the box, or the pad would close.
@@ -282,15 +351,26 @@ export function PosNumberPad() {
   const dot = takesDot(box)
   const label = labelOf(box)
 
-  // On the shop's tablet held upright (html.pos-tablet, lib/posApp) the pad is
-  // a counter machine's: four across, Back and Done beside the figures and a
-  // tall Next, so the keys are bigger and the pad lower than a phone's three
-  // across. Every key buzzes as the finger lands (lib/haptics, data-haptic).
+  // Three shapes, every key buzzing as the finger lands (lib/haptics, data-haptic):
+  //   beside  a wide screen (the touch POS): a column at the right, three across;
+  //   four    the shop's tablet held upright (html.pos-tablet, lib/posApp), and any
+  //           other screen wider than a phone: a counter machine's four across, with
+  //           Back and Done beside the figures and a tall Next, so the pad is lower;
+  //   phone   three across.
   const tablet = document.documentElement.classList.contains('pos-tablet')
+  const four = !beside && (tablet || window.innerWidth >= 700)
+  const large = beside || tablet
   const KEY_LOOK = { boxShadow: 'inset 0 -4px 0 #c9cfd5' }
-  const keyHeight = tablet ? 'min-h-[4.6rem]' : 'min-h-[3.6rem]'
+  const keyHeight = beside ? 'h-[min(6rem,13dvh)]' : tablet ? 'min-h-[4.6rem]' : 'min-h-[3.6rem]'
+  /** Acts as the finger lands; a click with no press behind it (a screen reader) still counts. */
+  const onPress = (act: () => void) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button === 0 && !event.currentTarget.disabled) act()
+    },
+    onClick: (event: ReactMouseEvent) => { if (event.detail === 0) act() },
+  })
   const figure = (key: (typeof KEYS)[number], extra = '') => {
-    const off = key === '.' && !dot
+    const off = key === '.' ? !dot : key !== 'back' && !figureAllowed(box.dataset.posNext, box.max, key)
     return (
       <button
         key={key}
@@ -298,12 +378,12 @@ export function PosNumberPad() {
         tabIndex={-1}
         disabled={off}
         data-haptic="key"
-        onClick={() => press(key)}
+        {...onPress(() => press(key))}
         aria-label={key === 'back' ? 'Delete one figure' : key}
         style={KEY_LOOK}
-        className={`flex ${keyHeight} items-center justify-center bg-stone-100 font-[family-name:var(--sign)] ${tablet ? 'text-[2.6rem]' : 'text-3xl'} font-extrabold text-stone-900 active:translate-y-0.5 active:bg-stone-200 disabled:opacity-30 ${extra}`}
+        className={`flex ${keyHeight} items-center justify-center bg-stone-100 font-[family-name:var(--sign)] ${large ? 'text-[2.6rem]' : 'text-3xl'} font-extrabold text-stone-900 active:translate-y-0.5 active:bg-stone-200 disabled:opacity-30 ${extra}`}
       >
-        {key === 'back' ? <Delete size={tablet ? 38 : 30} strokeWidth={2.4} /> : key}
+        {key === 'back' ? <Delete size={large ? 38 : 30} strokeWidth={2.4} /> : key}
       </button>
     )
   }
@@ -326,28 +406,32 @@ export function PosNumberPad() {
       type="button"
       tabIndex={-1}
       data-haptic="confirm"
-      onClick={() => moveOn(box)}
-      className={`flex ${keyHeight} items-center justify-center gap-2 bg-shiv-green font-[family-name:var(--sign)] ${tablet ? 'text-3xl' : 'text-2xl'} font-extrabold uppercase text-white active:translate-y-0.5 ${extra}`}
+      {...onPress(() => moveOn(box))}
+      className={`flex ${keyHeight} items-center justify-center gap-2 bg-shiv-green font-[family-name:var(--sign)] ${large ? 'text-3xl' : 'text-2xl'} font-extrabold uppercase text-white active:translate-y-0.5 ${extra}`}
     >
-      Next <ArrowRight size={tablet ? 34 : 28} strokeWidth={2.6} />
+      Next <ArrowRight size={large ? 34 : 28} strokeWidth={2.6} />
     </button>
   )
 
   return (
     <div
       ref={pad}
-      onPointerDown={keep}
+      // Before the key's own press, which may be what closes the pad.
+      onPointerDownCapture={keep}
       onMouseDown={keep}
-      className="no-print fixed inset-x-0 bottom-0 z-[60] border-t-4 border-stone-900 bg-white pb-[env(safe-area-inset-bottom)]"
-      style={{ touchAction: 'manipulation' }}
+      onContextMenu={(event) => event.preventDefault()}
+      className={`no-print fixed bottom-0 z-[60] border-stone-900 bg-white pb-[env(safe-area-inset-bottom)] ${
+        beside ? 'right-0 top-0 flex w-[19rem] flex-col justify-end border-l-4 min-[1536px]:w-[24rem]' : 'inset-x-0 border-t-4'
+      }`}
+      style={{ touchAction: 'none' }}
     >
-      <div className={`flex items-baseline justify-between gap-3 ${tablet ? 'px-4 pt-3' : 'px-3 pt-2'}`}>
+      <div className={`flex items-baseline justify-between gap-3 ${four ? 'mx-auto w-full max-w-[52rem]' : ''} ${large ? 'px-4 pt-3' : 'px-3 pt-2'}`}>
         <span className={`truncate font-bold uppercase tracking-[0.14em] text-muted ${tablet ? 'text-base' : 'text-sm'}`}>{label}</span>
-        <span className={`font-[family-name:var(--sign)] font-extrabold tabular-nums text-stone-900 ${tablet ? 'text-5xl' : 'text-3xl'}`}>{shown || '\u00a0'}</span>
+        <span className={`font-[family-name:var(--sign)] font-extrabold tabular-nums text-stone-900 ${large ? 'text-5xl' : 'text-3xl'}`}>{shown || '\u00a0'}</span>
       </div>
-      {tablet ? (
+      {four ? (
         // 7 8 9 Back / 4 5 6 Done / 1 2 3 Next / . 0 0 Next
-        <div className="grid grid-cols-4 gap-2 p-3">
+        <div className="mx-auto grid max-w-[52rem] grid-cols-4 gap-2 p-3">
           {figure('7')}{figure('8')}{figure('9')}{figure('back')}
           {figure('4')}{figure('5')}{figure('6')}{done()}
           {figure('1')}{figure('2')}{figure('3')}{next('row-span-2')}

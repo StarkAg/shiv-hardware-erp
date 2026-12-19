@@ -137,6 +137,11 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
 .pos-app .pos-pressed { filter: brightness(0.72); transform: translateY(2px); transition: none; }
 /* Room under the page for the number pad (PosNumberPad), so the last box can come up above it. */
 .pos-pad-open main { padding-bottom: var(--pos-pad-h, 0px); }
+/* On a wide screen the pad stands at the right, and the page keeps its full height beside it. */
+.pos-pad-side main { padding-right: var(--pos-pad-w, 0px); }
+/* A message in the corner (a print that failed) stays clear of the pad. */
+.pos-pad-open .clear-of-pad { bottom: calc(var(--pos-pad-h, 0px) + 1rem); }
+.pos-pad-side .clear-of-pad { right: calc(var(--pos-pad-w, 0px) + 1rem); }
 
 /* ── What prints keeps its own look ─────────────────────────────────────── */
 .a4-page, .print-root, .print-doc {
