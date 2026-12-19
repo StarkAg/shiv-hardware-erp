@@ -235,6 +235,27 @@ installed fresh.
   bill or in the books. Test: `tests/browser/commission.mjs`.
 - The Day Book is the key at the top right of the list. Test: `tests/browser/pos-drafts.mjs`.
 
+### The bill form at the POS
+
+Owner, 19 Dec 2026: "make the billing page clean, no pic needed while in POS, so make it 0 pic flow",
+"use full display size best way", "give a preview button to see the bill". In POS mode only; the
+keyboard Counter and the Panel keep their form (`BillBuilder.tsx`, the `inPosApp` parts, and the
+last part of `src/counter-look.css`).
+
+- **No photos.** No photo part, no phone photo opening beside the form, nothing read off one, and a
+  save files none from the phone's queue. A bill that has photos already keeps them; to see or add
+  one, use the keyboard Counter or the Panel.
+- **The whole width.** The bill's number, date, Undo and Redo are in the bar at the top, left of where
+  the number pad stands. Name, phone, UID and Ref are on one line; the square plus adds a second number.
+  Add item, Stock out and Discount are on one line, the switches and Narration on the next. The list
+  panel at the right is gone: each box opens the same list under it.
+- **The foot stays in view**: Show QR, Received, UPI or Cash and the total, then Cancel, Preview, Save,
+  Print. While keys stand across the foot of the screen it goes back into the page. On a phone it is
+  at the end of the page.
+- **Preview** opens the bill as it will print, with Print under it. Back, Close or a touch outside shuts it.
+- "Open a downloaded copy" and the "Accounting Voucher Creation" line are not at the POS.
+- Test: `tests/browser/pos-bill.mjs`.
+
 ### Back, on every screen
 
 Owner, 19 Dec 2026: "back button in each screen around top". Every POS screen but the tiles has

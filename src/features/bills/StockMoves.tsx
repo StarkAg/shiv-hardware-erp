@@ -229,7 +229,7 @@ export function StockMoves({ bill, out, onChange }: {
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-stone-300 p-3 dark:border-white/15">
+    <div data-open={lines.length > 0 || undefined} className="stock-moves mt-3 rounded-lg border border-stone-300 p-3 dark:border-white/15">
       {showTotal && (
         <label className="mb-3 flex items-center gap-2">
           <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Bill total</span>

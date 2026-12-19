@@ -127,4 +127,9 @@
   search row stands one line higher on a wide screen, as Loading now fits beside it. The guarantee card screen and everything that
   prints are the same as before, checked element by element. Two old faults on a phone in POS mode put
   right on the way: the Pad bill's boxes were squeezed beside its picture, and Toto's marks covered the
-  drivers' names. The Day Book was seen only while loading (no cloud on the test copy). Not live yet: asked.
+  drivers' names. The Day Book was seen only while loading (no cloud on the test copy). Asked first.
+- **Make it live.** Live: the clean look, Counter website and app at ca18ca3.
+- **In POS mode make the billing page clean; no pic needed, a 0 pic flow. Use the full display size the
+  best way. Give a preview button to see the bill.** Built, POS mode only (`docs/shiv-counter-android.md`,
+  "The bill form at the POS"). The keyboard form is the same, compared picture to picture. Bills made by
+  touch on a local copy at four screen sizes; no real save or print. Not live yet: asked.

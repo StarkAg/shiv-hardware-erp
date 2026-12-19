@@ -1,7 +1,8 @@
+import { createPortal } from 'react-dom'
 import { useState, useDeferredValue, useRef, useCallback, useLayoutEffect, useMemo, useEffect, createContext, useContext, Fragment } from 'react'
 import { confirmPostingDate } from '../../lib/dateCheck'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, BookOpen, Camera, Download, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, QrCode, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, Camera, Download, Eye, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, QrCode, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
 import { WhatsAppSent } from '../../components/WhatsAppSent'
 import { useStore } from '../../lib/store'
 import { useShortcuts } from '../../lib/useShortcuts'
@@ -2569,7 +2570,7 @@ function calcTotal(items: BillItem[]) {
 const BILL_W_PX = 559
 const BILL_H_PX = 793
 
-function BillPreview({ bill }: { bill: Bill }) {
+function BillPreview({ bill, bare = false }: { bill: Bill; bare?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [scale, setScale] = useState(1)
@@ -2621,7 +2622,7 @@ function BillPreview({ bill }: { bill: Bill }) {
 
   return (
     <div>
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Preview</div>
+      {!bare && <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Preview</div>}
       {/* Outer div measures available width; inner box is sized to the scaled
           bill exactly and clips the iframe's unscaled layout box. */}
       <div ref={wrapRef}>
@@ -2661,6 +2662,40 @@ function BillPreview({ bill }: { bill: Bill }) {
     </div>
   )
 }
+
+/** The bill as it will print, over the POS form, from its Preview key. */
+function PosBillPreview({ bill, printing, onPrint, onClose }: { bill: Bill; printing: boolean; onPrint: () => void; onClose: () => void }) {
+  const closing = useRef(onClose)
+  closing.current = onClose
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closing.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return createPortal(
+    <div className="scc" role="dialog" aria-modal="true" aria-label="Bill preview" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="scc-panel pos-preview">
+        <header className="scc-head">
+          <h2>Preview <span>No. {bill.number}</span></h2>
+          <button type="button" className="scc-x" onClick={onClose} aria-label="Close"><X size={26} /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4"><BillPreview bill={bill} bare /></div>
+        <div className="scc-foot">
+          <button type="button" className="scc-key" onClick={onClose}>Close</button>
+          <button type="button" className="scc-key scc-send" onClick={onPrint} disabled={printing}><Printer size={22} /> Print</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/**
+ * No photos at the POS (owner, 19 Dec 2026: "no pic needed while in POS"): no
+ * photo section, nothing docked beside the form, nothing read off or filed from
+ * the phone's queue. A saved bill keeps the photos it has.
+ */
+const usePhotoQueue: () => ReturnType<typeof usePhoneQueue> = inPosApp ? () => undefined : usePhoneQueue
 
 /** Where a finished bill goes back to: the POS has its own list of bills (features/pos/PosBills). */
 const BILLS_HOME = inPosApp ? '/bill-list' : '/day'
@@ -3113,6 +3148,8 @@ export function BillBuilder() {
   // full screen when asked. A new bill starts with nothing open.
   const [photoShown, setPhotoShown] = useState<unknown>(null)
   const [photoFull, setPhotoFull] = useState(false)
+  /** The POS's Preview key: the bill as it will print, over the form. */
+  const [previewing, setPreviewing] = useState(false)
   const listFolded = useListPanelFolded()
   const [dockSize, setDockSize] = useState<DockSize>(readDockSize)
   const [dockKey, setDockKey] = useState(0)
@@ -3121,7 +3158,7 @@ export function BillBuilder() {
   const [photoPos, setPhotoPos] = useState<{ index: number; count: number; label: string } | null>(null)
   // The voucher a photo was last opened on by hand: what opens by itself never replaces that.
   const handShownFor = useRef('')
-  const dockPhoto = (shown: unknown) => { setPhotoShown(shown); setPhotoFull(false); setDockKey((k) => k + 1) }
+  const dockPhoto = (shown: unknown) => { if (inPosApp) return; setPhotoShown(shown); setPhotoFull(false); setDockKey((k) => k + 1) }
   const showPhoto = (shown: unknown) => { handShownFor.current = draft.id; dockPhoto(shown) }
   // A different bill closes the photo — except a switch of voucher type
   // (Sale to Receipt…), which starts a fresh voucher from the same paper: the
@@ -3161,7 +3198,7 @@ export function BillBuilder() {
     : null
   const paperAsked = useQuery(
     api.files.describe,
-    paperAtOpen.current.had && draft.attachments?.length && !paperKnown ? { storageIds: draft.attachments.map((a) => a.storageId) as never } : 'skip',
+    !inPosApp && paperAtOpen.current.had && draft.attachments?.length && !paperKnown ? { storageIds: draft.attachments.map((a) => a.storageId) as never } : 'skip',
   )
   const paperOnBill = paperKnown ?? paperAsked
   useEffect(() => {
@@ -3180,7 +3217,7 @@ export function BillBuilder() {
   // The account's newest bill, for a new receipt or payment (see below).
   // Known at once when the account's ledger was open (lib/paperUrls); asked
   // of the books only otherwise.
-  const partyWanted = MONEY_KINDS.includes(draft.kind ?? 'sale') && !!partyBalance?.ledgerId && !voucherId && !bills.some((b) => b.id === draft.id)
+  const partyWanted = !inPosApp && MONEY_KINDS.includes(draft.kind ?? 'sale') && !!partyBalance?.ledgerId && !voucherId && !bills.some((b) => b.id === draft.id)
   const partyKnown = partyWanted ? partyPaperKnown(partyBalance!.ledgerId) : undefined
   const partyAsked = useQuery(
     api.vouchers.lastPaper,
@@ -3403,7 +3440,7 @@ export function BillBuilder() {
    * so it is ticked all the same. Bill 680 was typed in full beside #0544
    * with nothing ticked.
    */
-  const phoneQueue = usePhoneQueue()
+  const phoneQueue = usePhotoQueue()
   const shownPhonePages = useMemo(() => {
     const shown = photoShown as { phonePages?: PickedPhoto[]; attachmentUrls?: { storageId?: string }[] } | null
     if (shown?.phonePages?.length) return shown.phonePages
@@ -4626,12 +4663,225 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
 
   // ---- FORM VIEW -----------------------------------------------------------
   if (view === 'form' && !onDayBook) {
+    /** Running total, and what was taken against it. At the POS it stands in the foot, always in view. */
+    const moneyRow = (
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+        {forCustomer && !isQuotation(draft) && (
+          <Button
+            variant="outline"
+            aria-pressed={qrOn}
+            disabled={!(total > 0)}
+            onClick={() => setQrFor(qrOn ? '' : qrKey)}
+            className="mr-auto min-w-36"
+            title="The UPI code for this bill, on the customer's screen"
+          >
+            <QrCode size={18} /> {qrOn ? 'Hide QR' : 'Show QR'}
+          </Button>
+        )}
+        {/* A receipt or a payment is the money itself, so it asks only
+            where it went. A sale or a purchase asks how much of it was
+            settled now — that amount posts as a line of this same
+            voucher, against the drawer or the bank. */}
+        {/* Old dues brought forward: offered once the account owes
+            something, and kept in view on a bill that already carries them. */}
+        {bfOffered && (draft.bf !== undefined || owedBefore > 0) && (
+          <div className="flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800">
+            <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted" title="Bring the old dues onto this bill (B/f)">
+              <input
+                type="checkbox"
+                data-bill-nav="1"
+                checked={bfOn}
+                onChange={(e) => setDraft((d) => (e.target.checked
+                  ? { ...d, bf: owedBefore }
+                  : { ...d, bf: undefined, bfPaid: undefined }))}
+                className="h-4 w-4 accent-blue-600"
+              />
+              B/f old dues
+            </label>
+            {bfOn ? (
+              <>
+                <span className="text-sm text-muted">₹</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  data-bill-nav="1"
+                  value={draft.bf ?? ''}
+                  onChange={(e) => {
+                    const next = Math.max(0, Number(e.target.value) || 0)
+                    setDraft((d) => ({
+                      ...d,
+                      bf: e.target.value === '' ? 0 : next,
+                      bfPaid: Math.min(Number(d.bfPaid) || 0, next) || undefined,
+                    }))
+                  }}
+                  className="w-24 rounded-lg border border-stone-200 bg-white px-2 py-1 text-right text-sm dark:border-white/10 dark:bg-stone-900 dark:text-white"
+                />
+              </>
+            ) : (
+              <span className="text-sm font-semibold text-stone-700 dark:text-stone-200">₹{owedBefore.toLocaleString('en-IN')}</span>
+            )}
+          </div>
+        )}
+        {!isMoneyVoucher && (draft.kind ?? 'sale') !== 'return' && (draft.kind ?? 'sale') !== 'grn' && !isQuotation(draft) && (
+          <div className="flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800">
+            <span className="text-sm text-muted">
+              {(draft.kind ?? 'sale') === 'purchase' ? 'Paid' : 'Received'}
+            </span>
+            <span className="text-sm text-muted">₹</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={total + bf || undefined}
+              data-bill-nav="1"
+              readOnly={isWithoutBillSale}
+              value={isWithoutBillSale
+                ? total
+                : bfOn && (draft.paidAmount !== undefined || draft.bfPaid !== undefined)
+                  ? (Number(draft.paidAmount) || 0) + (Number(draft.bfPaid) || 0)
+                  : draft.paidAmount ?? (paidByDefault(draft, total) ? total : '')}
+              onChange={(e) => takeMoney(e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0))}
+              className="w-24 rounded-lg border border-stone-200 bg-white px-2 py-1 text-right text-sm dark:border-white/10 dark:bg-stone-900 dark:text-white"
+            />
+            <button
+              type="button"
+              onClick={() => takeMoney(total + bf)}
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:bg-stone-200 dark:hover:bg-white/10"
+            >
+              Full
+            </button>
+            {/* Said, so nobody goes looking for the old dues' money in this sale. */}
+            {bfOn && (draft.bfPaid ?? 0) > 0 && (
+              <span className="text-xs text-muted" title="Posts as its own receipt when the bill is saved">
+                ₹{(draft.bfPaid ?? 0).toLocaleString('en-IN')} to old dues — own receipt
+              </span>
+            )}
+            {/* Said out loud, because a customer's account coming out
+                square with nobody having touched this box would otherwise
+                look like a mistake. */}
+            {paidByDefault(draft, total) && (
+              <span className="text-xs text-muted" title="W/B is a cash sale, settled in full.">
+                Cash sale — paid in full
+              </span>
+            )}
+            {/* When the money came in. Blank is the usual counter sale —
+                paid with the bill — so it only asks once there is money to
+                date, and it defaults to the bill's own day. */}
+            {((draft.paidAmount ?? 0) > 0 || (bfOn && (draft.bfPaid ?? 0) > 0) || paidByDefault(draft, total)) && (
+              <input
+                type="date"
+                data-bill-nav="1"
+                title="Date the money was received"
+                value={draft.paidDate ?? draft.date}
+                onChange={(e) => setDraft((d) => ({ ...d, paidDate: e.target.value || undefined }))}
+                className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-stone-900 dark:text-white"
+              />
+            )}
+          </div>
+        )}
+        {(isMoneyVoucher || (draft.paidAmount ?? 0) > 0 || (bfOn && (draft.bfPaid ?? 0) > 0) || paidByDefault(draft, total)) && (
+          <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
+            {/* UPI first and picked on a new bill. An older bill marked
+                "online" went to Bank the same way, so it shows as UPI; one
+                with no mode at all was posted as cash, and shows as Cash. */}
+            {(['upi', 'cash'] as const).map((mode) => {
+              const current = draft.paymentMode ?? 'cash'
+              const on = mode === 'cash' ? current === 'cash' : current !== 'cash'
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, paymentMode: mode }))}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                    on
+                      ? 'bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white'
+                      : 'text-muted'
+                  }`}
+                >
+                  {mode === 'cash' ? 'Cash' : 'UPI'}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <div className="bill-total rounded-xl bg-stone-100 px-5 py-2 dark:bg-stone-800">
+          <span className="text-sm text-muted">Total </span>
+          <span className="text-lg font-bold text-stone-900 dark:text-white">₹{(total + bf).toLocaleString('en-IN')}</span>
+          {bf > 0 && (
+            <span className="ml-2 text-xs text-muted">
+              bill ₹{total.toLocaleString('en-IN')} + B/f ₹{bf.toLocaleString('en-IN')}
+            </span>
+          )}
+        </div>
+      </div>
+    )
+    const undoKeys = (
+      <>
+      <Button
+        variant="ghost"
+        className="px-2 py-1"
+        title="Undo (Ctrl+Z)"
+        aria-label="Undo"
+        disabled={!canUndo || readOnly}
+        onClick={undo}
+      >
+        <Undo2 size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        className="px-2 py-1"
+        title="Redo (Ctrl+Shift+Z)"
+        aria-label="Redo"
+        disabled={!canRedo || readOnly}
+        onClick={redo}
+      >
+        <Redo2 size={16} />
+      </Button>
+      </>
+    )
+    const dateBox = (
+      <input
+        type="date"
+        value={draft.date}
+        onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+        data-bill-date="1"
+        data-bill-nav="1"
+        /* The date sits in the voucher's head, above the party block,
+           so plain field order would send Enter back down to the name
+           it just came from. The head is written name, date, phone —
+           so the date hands on to the phone by name, not by position. */
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            nextAfterDate()
+            return
+          }
+          billArrowKeys(e)
+        }}
+        /* color-scheme makes the browser's own calendar popup and its icon
+           follow the theme — without it both stay light-on-light in dark
+           mode, which is why the picker looked broken. */
+        className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-sm text-stone-700 accent-shiv-green dark:border-white/10 dark:bg-stone-800 dark:text-stone-200 dark:[color-scheme:dark]"
+      />
+    )
+    const kindTitle = BILL_KINDS[draft.kind ?? 'sale'].title
+    /** The POS puts the number, the date and Undo in the bar at the top; a phone, with no room there, above the name. */
+    const posHead = inPosApp && (
+      <div className="pos-bill-head" data-kind={kindTitle === 'Bill' ? undefined : kindTitle}>
+        <span className="voucher-no">{kindTitle !== 'Bill' && `${kindTitle} `}No. {draft.number}</span>
+        {dateBox}
+        {undoKeys}
+      </div>
+    )
+    const posBar = inPosApp && window.matchMedia('(min-width: 768px)').matches ? document.getElementById('pos-bar-right') : null
     return (
       <ListPanelContext.Provider value={setPanelList}>
-        <TallyListPanel list={panelList} />
+        {/* Each box opens its own list under it: at the POS the second copy at the side only took room. */}
+        {!inPosApp && <TallyListPanel list={panelList} />}
         {inPosApp && convexEnabled() && forCustomer && <CustomerScreenFeed />}
         {/* The Back key at the top (PosBar) keeps the bill as a draft first. */}
-        {inPosApp && <OwnBack then={() => { if (!saving) void goBack() }} />}
+        {inPosApp && <OwnBack then={() => { if (previewing) setPreviewing(false); else if (!saving) void goBack() }} />}
 
       {asking === 'delete' && (
         <Confirm
@@ -4712,31 +4962,12 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
         className={photoShown != null && !photoFull
           // Room made for the docked bill, so nothing of the form is under it.
           ? `max-w-2xl space-y-5 px-4 pb-[calc(var(--dock-h)+1.5rem)] pt-1 md:max-w-none md:pb-24 md:pl-6 md:pr-[calc(var(--dock-w)+1rem)] md:pt-2 xl:pl-8 ${listFolded ? 'xl:pr-[calc(var(--dock-w)+2.75rem)]' : 'xl:pr-[calc(var(--dock-w)+21rem)] 2xl:pr-[calc(var(--dock-w)+25rem)]'}`
-          : `bill-list-room mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-1 md:pt-2 xl:max-w-none xl:pl-8 ${listFolded ? 'xl:pr-12' : 'xl:pr-[21rem] 2xl:pr-[25rem]'}`}
+          : inPosApp ? 'pos-bill' : `bill-list-room mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-1 md:pt-2 xl:max-w-none xl:pl-8 ${listFolded ? 'xl:pr-12' : 'xl:pr-[21rem] 2xl:pr-[25rem]'}`}
         style={{ '--dock-w': dockSize.w + 'px', '--dock-h': dockSize.h + 'px' } as React.CSSProperties}
       >
 
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            className="px-2 py-1"
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
-            disabled={!canUndo || readOnly}
-            onClick={undo}
-          >
-            <Undo2 size={16} />
-          </Button>
-          <Button
-            variant="ghost"
-            className="px-2 py-1"
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
-            disabled={!canRedo || readOnly}
-            onClick={redo}
-          >
-            <Redo2 size={16} />
-          </Button>
+        {!inPosApp && <div className="flex items-center gap-1">
+          {undoKeys}
           {/* historyTick only exists to re-render these when the stacks move */}
           <span className="hidden">{historyTick}</span>
           <Button
@@ -4759,7 +4990,9 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               if (file) void openCopy(file)
             }}
           />
-        </div>
+        </div>}
+
+        {posHead && (posBar ? createPortal(posHead, posBar) : posHead)}
 
         {unkept && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-400/60 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
@@ -4849,7 +5082,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
         {/* Tally's voucher chrome: what screen this is on the left, whose books
             on the right, then the voucher's own type and number under it. The
             colours are the panel's brass and parchment, not Tally's blue. */}
-        <div className="voucher-head overflow-hidden rounded-xl border border-stone-300 dark:border-white/15">
+        {!inPosApp && <div className="voucher-head overflow-hidden rounded-xl border border-stone-300 dark:border-white/15">
           <div className="flex items-center justify-between gap-3 bg-shiv-green px-3 py-1.5 text-stone-950">
             <span className="truncate text-[13px] font-bold">
               Accounting Voucher {existing ? 'Alteration' : 'Creation'}
@@ -4866,34 +5099,12 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
             <span className="voucher-no text-sm font-bold text-stone-900 dark:text-white">{draft.number}</span>
             <div className="ml-auto flex items-center gap-2">
               <ReceiptText size={16} className="text-shiv-green" />
-              <input
-                type="date"
-                value={draft.date}
-                onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
-                data-bill-date="1"
-                data-bill-nav="1"
-                /* The date sits in the voucher's head, above the party block,
-                   so plain field order would send Enter back down to the name
-                   it just came from. The head is written name, date, phone —
-                   so the date hands on to the phone by name, not by position. */
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    nextAfterDate()
-                    return
-                  }
-                  billArrowKeys(e)
-                }}
-                /* color-scheme makes the browser's own calendar popup and its icon
-                   follow the theme — without it both stay light-on-light in dark
-                   mode, which is why the picker looked broken. */
-                className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-sm text-stone-700 accent-shiv-green dark:border-white/10 dark:bg-stone-800 dark:text-stone-200 dark:[color-scheme:dark]"
-              />
+              {dateBox}
             </div>
           </div>
-        </div>
+        </div>}
 
-        <div className="space-y-2">
+        <div className={inPosApp ? 'pos-bill-party' : 'space-y-2'}>
           <div>
             <label className="mb-1 block text-xs font-semibold text-muted">
               {BILL_KINDS[draft.kind ?? 'sale'].party} A/c name
@@ -5109,9 +5320,10 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                 setSecondPhone(true)
                 requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-bill-phone2]')?.focus())
               }}
-              className="block text-xs font-semibold text-brass-text hover:underline"
+              aria-label="Another number"
+              className={inPosApp ? 'pos-bill-key' : 'block text-xs font-semibold text-brass-text hover:underline'}
             >
-              + Another number
+              {inPosApp ? <><Plus size={20} />{phoneKnown && ' Number'}</> : '+ Another number'}
             </button>
           )}
           {/* One more number to reach the customer on, for this bill: a son's,
@@ -5348,6 +5560,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
           </div>
           </div>
 
+          <div className={inPosApp ? 'pos-bill-more' : undefined}>
           <button
             onClick={addItem}
             className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-stone-300 py-2 text-xs font-semibold text-muted hover:border-stone-400 hover:bg-stone-50 dark:border-white/15 dark:hover:bg-white/5"
@@ -5384,161 +5597,13 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               <Plus size={13} /> Discount · GST · Round off
             </button>
           ))}
+          </div>
           </>)}
 
-          {/* Running total, and what was taken against it */}
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            {forCustomer && !isQuotation(draft) && (
-              <Button
-                variant="outline"
-                aria-pressed={qrOn}
-                disabled={!(total > 0)}
-                onClick={() => setQrFor(qrOn ? '' : qrKey)}
-                className="mr-auto min-w-36"
-                title="The UPI code for this bill, on the customer's screen"
-              >
-                <QrCode size={18} /> {qrOn ? 'Hide QR' : 'Show QR'}
-              </Button>
-            )}
-            {/* A receipt or a payment is the money itself, so it asks only
-                where it went. A sale or a purchase asks how much of it was
-                settled now — that amount posts as a line of this same
-                voucher, against the drawer or the bank. */}
-            {/* Old dues brought forward: offered once the account owes
-                something, and kept in view on a bill that already carries them. */}
-            {bfOffered && (draft.bf !== undefined || owedBefore > 0) && (
-              <div className="flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800">
-                <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted" title="Bring the old dues onto this bill (B/f)">
-                  <input
-                    type="checkbox"
-                    data-bill-nav="1"
-                    checked={bfOn}
-                    onChange={(e) => setDraft((d) => (e.target.checked
-                      ? { ...d, bf: owedBefore }
-                      : { ...d, bf: undefined, bfPaid: undefined }))}
-                    className="h-4 w-4 accent-blue-600"
-                  />
-                  B/f old dues
-                </label>
-                {bfOn ? (
-                  <>
-                    <span className="text-sm text-muted">₹</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      data-bill-nav="1"
-                      value={draft.bf ?? ''}
-                      onChange={(e) => {
-                        const next = Math.max(0, Number(e.target.value) || 0)
-                        setDraft((d) => ({
-                          ...d,
-                          bf: e.target.value === '' ? 0 : next,
-                          bfPaid: Math.min(Number(d.bfPaid) || 0, next) || undefined,
-                        }))
-                      }}
-                      className="w-24 rounded-lg border border-stone-200 bg-white px-2 py-1 text-right text-sm dark:border-white/10 dark:bg-stone-900 dark:text-white"
-                    />
-                  </>
-                ) : (
-                  <span className="text-sm font-semibold text-stone-700 dark:text-stone-200">₹{owedBefore.toLocaleString('en-IN')}</span>
-                )}
-              </div>
-            )}
-            {!isMoneyVoucher && (draft.kind ?? 'sale') !== 'return' && (draft.kind ?? 'sale') !== 'grn' && !isQuotation(draft) && (
-              <div className="flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800">
-                <span className="text-sm text-muted">
-                  {(draft.kind ?? 'sale') === 'purchase' ? 'Paid' : 'Received'}
-                </span>
-                <span className="text-sm text-muted">₹</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={total + bf || undefined}
-                  data-bill-nav="1"
-                  readOnly={isWithoutBillSale}
-                  value={isWithoutBillSale
-                    ? total
-                    : bfOn && (draft.paidAmount !== undefined || draft.bfPaid !== undefined)
-                      ? (Number(draft.paidAmount) || 0) + (Number(draft.bfPaid) || 0)
-                      : draft.paidAmount ?? (paidByDefault(draft, total) ? total : '')}
-                  onChange={(e) => takeMoney(e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0))}
-                  className="w-24 rounded-lg border border-stone-200 bg-white px-2 py-1 text-right text-sm dark:border-white/10 dark:bg-stone-900 dark:text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => takeMoney(total + bf)}
-                  className="rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:bg-stone-200 dark:hover:bg-white/10"
-                >
-                  Full
-                </button>
-                {/* Said, so nobody goes looking for the old dues' money in this sale. */}
-                {bfOn && (draft.bfPaid ?? 0) > 0 && (
-                  <span className="text-xs text-muted" title="Posts as its own receipt when the bill is saved">
-                    ₹{(draft.bfPaid ?? 0).toLocaleString('en-IN')} to old dues — own receipt
-                  </span>
-                )}
-                {/* Said out loud, because a customer's account coming out
-                    square with nobody having touched this box would otherwise
-                    look like a mistake. */}
-                {paidByDefault(draft, total) && (
-                  <span className="text-xs text-muted" title="W/B is a cash sale, settled in full.">
-                    Cash sale — paid in full
-                  </span>
-                )}
-                {/* When the money came in. Blank is the usual counter sale —
-                    paid with the bill — so it only asks once there is money to
-                    date, and it defaults to the bill's own day. */}
-                {((draft.paidAmount ?? 0) > 0 || (bfOn && (draft.bfPaid ?? 0) > 0) || paidByDefault(draft, total)) && (
-                  <input
-                    type="date"
-                    data-bill-nav="1"
-                    title="Date the money was received"
-                    value={draft.paidDate ?? draft.date}
-                    onChange={(e) => setDraft((d) => ({ ...d, paidDate: e.target.value || undefined }))}
-                    className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-stone-900 dark:text-white"
-                  />
-                )}
-              </div>
-            )}
-            {(isMoneyVoucher || (draft.paidAmount ?? 0) > 0 || (bfOn && (draft.bfPaid ?? 0) > 0) || paidByDefault(draft, total)) && (
-              <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
-                {/* UPI first and picked on a new bill. An older bill marked
-                    "online" went to Bank the same way, so it shows as UPI; one
-                    with no mode at all was posted as cash, and shows as Cash. */}
-                {(['upi', 'cash'] as const).map((mode) => {
-                  const current = draft.paymentMode ?? 'cash'
-                  const on = mode === 'cash' ? current === 'cash' : current !== 'cash'
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setDraft((d) => ({ ...d, paymentMode: mode }))}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                        on
-                          ? 'bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white'
-                          : 'text-muted'
-                      }`}
-                    >
-                      {mode === 'cash' ? 'Cash' : 'UPI'}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <div className="rounded-xl bg-stone-100 px-5 py-2 dark:bg-stone-800">
-              <span className="text-sm text-muted">Total </span>
-              <span className="text-lg font-bold text-stone-900 dark:text-white">₹{(total + bf).toLocaleString('en-IN')}</span>
-              {bf > 0 && (
-                <span className="ml-2 text-xs text-muted">
-                  bill ₹{total.toLocaleString('en-IN')} + B/f ₹{bf.toLocaleString('en-IN')}
-                </span>
-              )}
-            </div>
-          </div>
+          {!inPosApp && moneyRow}
         </div>
 
+        <div className={inPosApp ? 'pos-bill-notes' : 'space-y-5'}>
         {/* Sales only. Delivered is on from the start: untick it and the sale
             waits on the Delivery list. Order and Guarantee card are off on
             every new sale and put it on the Work list / Guarantee list. A
@@ -5611,13 +5676,18 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
             onKeyDown={billArrowKeys}
             value={draft.notes ?? ''}
             onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
-            placeholder="e.g. goods sent by tempo"
+            aria-label="Narration"
+            placeholder={inPosApp ? 'Narration, e.g. goods sent by tempo' : 'e.g. goods sent by tempo'}
             className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-stone-800 dark:text-white"
           />
         </div>
 
+        </div>
+
         <ChecksNotice checks={checkList} />
 
+        <div className={inPosApp ? 'pos-bill-foot' : 'space-y-5'}>
+        {inPosApp && moneyRow}
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Cancel — intentionally small to avoid accidental taps */}
@@ -5628,6 +5698,11 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
           >
             Cancel
           </Button>
+          {inPosApp && (
+            <Button variant="outline" onClick={() => setPreviewing(true)}>
+              <Eye size={18} /> Preview
+            </Button>
+          )}
 
           {/* Save + Print */}
           <div className="flex flex-[1_1_250px] items-center gap-2">
@@ -5668,11 +5743,13 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
           )}
         </div>
 
+        </div>
+
         {/* The paper this was written from. Always open, under its own
             heading: most bills now go in from their photo, so the photo is
             where the entry starts, not something to go looking for.
             Quotations can keep the same supporting photos as a bill. */}
-        <div>
+        {!inPosApp && <div>
           <div className="flex items-center gap-2 border-b border-stone-200 pb-1.5 dark:border-white/10">
             <Camera size={15} className="text-muted" aria-hidden="true" />
             <h3 className="text-sm font-bold text-stone-900 dark:text-white">{photoLabel}</h3>
@@ -5697,10 +5774,18 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                 was?.index === pos?.index && was?.count === pos?.count && was?.label === pos?.label ? was : pos)}
             />
           </div>
-        </div>
+        </div>}
 
-        {/* Live print preview — scaled to fit phone width */}
-        <BillPreview bill={{ ...priced, total }} />
+        {/* Live print preview — scaled to fit phone width. At the POS it opens from its key. */}
+        {!inPosApp && <BillPreview bill={{ ...priced, total }} />}
+        {previewing && (
+          <PosBillPreview
+            bill={{ ...priced, total }}
+            printing={saving || readOnly}
+            onPrint={() => { setPreviewing(false); void handlePrint() }}
+            onClose={() => setPreviewing(false)}
+          />
+        )}
 
       </div>
 
