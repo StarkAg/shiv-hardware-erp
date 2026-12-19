@@ -120,7 +120,7 @@ const WIDE = '(min-width: 1280px) and (min-height: 560px) and (orientation: land
 /** Beside the page only for a box on the page itself: a dialog is centred on the whole screen and would run under it. */
 const canStandBeside = (el: NumberBox) => Boolean(el.closest('main')) && !el.closest('[role="dialog"], [aria-modal="true"], .fixed')
 
-const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'] as const
+type Key = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'back'
 
 export function PosNumberPad() {
   const [box, setBox] = useState<NumberBox | null>(null)
@@ -321,7 +321,7 @@ export function PosNumberPad() {
     setShown(typed.current)
   }
 
-  const press = (key: (typeof KEYS)[number]) => {
+  const press = (key: Key) => {
     const start = fresh.current ? '' : typed.current
     if (key === 'back') {
       if (!typed.current && box.dataset.posNext) {
@@ -352,6 +352,10 @@ export function PosNumberPad() {
     event.preventDefault()
   }
   const dot = takesDot(box)
+  // Only keys that do something (owner, 19 Dec 2026): the soot has 0 to 7, the 7
+  // wide in the place of the 8 and 9, and the 0 wide where there is no point. The
+  // rest stay where they were, so the fingers do not have to look for them.
+  const soot = !figureAllowed(box.dataset.posNext, box.max, '8')
   const label = labelOf(box)
 
   // Three shapes, every key buzzing as the finger lands (lib/haptics, data-haptic):
@@ -372,19 +376,17 @@ export function PosNumberPad() {
     },
     onClick: (event: ReactMouseEvent) => { if (event.detail === 0) act() },
   })
-  const figure = (key: (typeof KEYS)[number], extra = '') => {
-    const off = key === '.' ? !dot : key !== 'back' && !figureAllowed(box.dataset.posNext, box.max, key)
+  const figure = (key: Key, extra = '') => {
     return (
       <button
         key={key}
         type="button"
         tabIndex={-1}
-        disabled={off}
         data-haptic="key"
         {...onPress(() => press(key))}
         aria-label={key === 'back' ? 'Delete one figure' : key}
         style={KEY_LOOK}
-        className={`flex ${keyHeight} items-center justify-center bg-stone-100 font-[family-name:var(--sign)] ${large ? 'text-[2.6rem]' : 'text-3xl'} font-extrabold text-stone-900 active:translate-y-0.5 active:bg-stone-200 disabled:opacity-30 ${extra}`}
+        className={`flex ${keyHeight} items-center justify-center bg-stone-100 font-[family-name:var(--sign)] ${large ? 'text-[2.6rem]' : 'text-3xl'} font-extrabold text-stone-900 active:translate-y-0.5 active:bg-stone-200 ${extra}`}
       >
         {key === 'back' ? <Delete size={large ? 38 : 30} strokeWidth={2.4} /> : key}
       </button>
@@ -433,16 +435,19 @@ export function PosNumberPad() {
         <span className={`font-[family-name:var(--sign)] font-extrabold tabular-nums text-stone-900 ${large ? 'text-5xl' : 'text-3xl'}`}>{shown || '\u00a0'}</span>
       </div>
       {four ? (
-        // 7 8 9 Back / 4 5 6 Done / 1 2 3 Next / . 0 0 Next
+        // 7 8 9 Back / 4 5 6 Done / 1 2 3 Next / . 0 0 Next (soot: 7 7 7 Back, 0 0 0 Next)
         <div className="mx-auto grid max-w-[52rem] grid-cols-4 gap-2 p-3">
-          {figure('7')}{figure('8')}{figure('9')}{figure('back')}
+          {soot ? figure('7', 'col-span-3') : <>{figure('7')}{figure('8')}{figure('9')}</>}{figure('back')}
           {figure('4')}{figure('5')}{figure('6')}{done()}
           {figure('1')}{figure('2')}{figure('3')}{next('row-span-2')}
-          {figure('.')}{figure('0', 'col-span-2')}
+          {dot && figure('.')}{figure('0', dot ? 'col-span-2' : 'col-span-3')}
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-1.5 p-2">
-          {KEYS.map((key) => figure(key))}
+          {soot ? figure('7', 'col-span-3') : <>{figure('7')}{figure('8')}{figure('9')}</>}
+          {figure('4')}{figure('5')}{figure('6')}
+          {figure('1')}{figure('2')}{figure('3')}
+          {dot && figure('.')}{figure('0', dot ? '' : 'col-span-2')}{figure('back')}
           {done()}
           {next('col-span-2')}
         </div>

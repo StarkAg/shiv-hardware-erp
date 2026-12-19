@@ -17,3 +17,7 @@
   sent the pictures. It found one more fault, fixed: a button tapped within half a second
   of the last figure left the pad open. "Guarantee" and "Warranty" no longer run together on
   a smaller screen. Pushed; still not deployed, waiting for the owner's word.
+- **(Picture of the soot pad with 8, 9 and the point grey) You can instead make the keypad
+  for only till 8.** The soot's pad now has only 0 to 7 (8/8 is a whole inch), the 7 and the
+  0 wide, no grey keys; the other figures stay in their places. The point key shows only where
+  a point can be typed. Same touch test passes on the three sizes. Pushed, not deployed.

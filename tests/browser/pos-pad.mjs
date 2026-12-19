@@ -48,7 +48,7 @@ try {
     await one.end(); await two.end()
     assert.equal(await value('Height'), '84', 'two-finger typing keeps both figures')
     assert.equal(await focused(), 'Height soot')
-    assert.equal(await page.$eval('button[data-haptic][aria-label="8"]', (b) => b.disabled), true)
+    assert.equal(await page.$('button[data-haptic][aria-label="8"]'), null, 'no 8 for the soot')
     await tap('0')
     assert.equal(await focused(), 'Width', 'a 0 soot moves on')
     await tap('3'); await tap('6')
