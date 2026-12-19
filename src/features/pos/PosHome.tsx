@@ -106,15 +106,15 @@ export function PosHome() {
       <div className="mx-auto w-full max-w-6xl">
       {/* Four keys under the Bill: two across on a phone, one row of four from a small tablet up. */}
       <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 ${tablet ? 'gap-3 p-4' : 'p-3'}`}>
-        {/* The sale bill: the PC's own bill form, saving to the same books (counter.tsx). */}
+        {/* The sale bills: a new one, the half made and the made (PosBills). The form is the PC's own, saving to the same books (counter.tsx). */}
         <Link
-          to="/bills?new=sale"
+          to="/bill-list"
           style={{ touchAction: 'manipulation' }}
           data-haptic="confirm"
           className={`col-span-full flex items-center justify-center gap-4 bg-shiv-green text-white active:translate-y-0.5 ${tablet ? 'min-h-[9.5rem]' : 'min-h-[7rem] md:min-h-[9rem]'}`}
         >
           <ReceiptIndianRupee size={tablet ? 64 : 48} strokeWidth={2.4} />
-          <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-6xl' : 'text-4xl'}`}>Bill</span>
+          <span className={`font-[family-name:var(--sign)] font-extrabold uppercase leading-none tracking-wide ${tablet ? 'text-6xl' : 'text-4xl'}`}>Bills</span>
         </Link>
         {makeTiles.map((item) => (
           <Link

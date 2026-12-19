@@ -1,7 +1,8 @@
 import { useState, useDeferredValue, useRef, useCallback, useLayoutEffect, useMemo, useEffect, createContext, useContext, Fragment } from 'react'
 import { confirmPostingDate } from '../../lib/dateCheck'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, BookOpen, Camera, Download, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, Camera, Download, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
 import { WhatsAppSent } from '../../components/WhatsAppSent'
 import { useStore } from '../../lib/store'
 import { useShortcuts } from '../../lib/useShortcuts'
@@ -2637,6 +2638,9 @@ function BillPreview({ bill }: { bill: Bill }) {
   )
 }
 
+/** Where a finished bill goes back to: the POS has its own list of bills (features/pos/PosBills). */
+const BILLS_HOME = inPosApp ? '/bill-list' : '/day'
+
 /** Bills whose posting is still on its way to the server, by id. */
 const postingBills = new Set<string>()
 
@@ -2866,7 +2870,7 @@ export function BillBuilder() {
   const [view, setView] = useState<'list' | 'form'>(existing ? 'form' : 'list')
   // What the screen is waiting to be told: Alt+D, or walking away from a bill
   // that was never saved. Both used the browser's own dialog.
-  const [asking, setAsking] = useState<null | 'delete' | 'leave' | 'quote'>(null)
+  const [asking, setAsking] = useState<null | 'delete' | 'leave' | 'quote' | 'photo'>(null)
 
   /**
    * What the party's account stands at, shown under their name the way Tally's
@@ -2968,6 +2972,8 @@ export function BillBuilder() {
   // `&grn=` comes from "Enter bill" on a delivery: the purchase is written
   // against that delivery, with its lines already on it.
   const newGrn = pageParams.get('grn')
+  // `&draft=` comes from the POS list of bills: a half made one, by its id.
+  const newDraft = pageParams.get('draft')
   const [pendingGrn, setPendingGrn] = useState<string | null>(null)
   const clearPendingGrn = useCallback(() => setPendingGrn(null), [])
   useEffect(() => {
@@ -2992,13 +2998,14 @@ export function BillBuilder() {
     const current = draftRef.current
     const startedNow = view === 'form' && hasMeaningfulContent({ ...current, total: calcTotal(current.items) })
     const freshForm = !startedNow || (kind === 'quotation' && !!current.postedAt)
-    const fresh = emptyBill(numberFor(kind), kind)
+    const blank = emptyBill(numberFor(kind), kind)
+    const fresh = inPosApp && newDraft ? { ...blank, id: newDraft } : blank
     const freshBill = freshForm
       ? (newParty
         ? (() => { opened.current = fresh; quiet.current = false; setRestored(false); return { ...fresh, customerName: toProperCase(newParty) } })()
         // A kept new voucher takes today's next number: its old one may have
         // been issued since.
-        : (() => { const kept = openOn(fresh, draftKey({ kind, isNew: true })); return kept === fresh ? fresh : { ...kept, number: fresh.number } })())
+        : (() => { const kept = openOn(fresh, draftKey({ kind, isNew: true, own: inPosApp ? fresh.id : undefined })); if (inPosApp) setRestored(false); return kept === fresh ? fresh : { ...kept, number: fresh.number } })())
       : null
     setDraft((d) => {
       // A bill already in the books cannot become a quotation by switching —
@@ -3596,6 +3603,17 @@ export function BillBuilder() {
   useEffect(() => {
     if (view !== 'form' || readOnly) return
     const t = setTimeout(() => {
+      if (inPosApp) {
+        // An earlier bill is opened to look at or print: no keys over it. A
+        // half made one goes on from its next item, the name being there.
+        const now = draftRef.current
+        if (voucherId || bills.some((b) => b.id === now.id)) return
+        if (now.customerName.trim()) {
+          const last = [...document.querySelectorAll<HTMLInputElement>('[data-bill-item-desc]')].pop()
+          if (last && !last.value) last.focus()
+          return
+        }
+      }
       const el = document.querySelector<HTMLInputElement>('[data-bill-customer]')
       if (el && document.activeElement !== el) { el.focus(); el.select() }
     }, 50)
@@ -3719,9 +3737,11 @@ export function BillBuilder() {
     pendingDraft.current = null
     if (view !== 'form' || readOnly || quiet.current) return
     const isNew = !voucherId && !bills.some((b) => b.id === draft.id)
-    const key = draftKey({ billId: draft.id, voucherId, kind: draft.kind, isNew })
+    // At the POS every new bill has a place of its own, so leaving one never loses another.
+    const key = draftKey({ billId: draft.id, voucherId, kind: draft.kind, isNew, own: inPosApp ? draft.id : undefined })
     // A new voucher switched to another kind moves its typing with it.
-    if (lastDraftKey.current && lastDraftKey.current !== key && lastDraftKey.current.startsWith('new:')) {
+    if (lastDraftKey.current && lastDraftKey.current !== key && lastDraftKey.current.startsWith('new:')
+      && (!inPosApp || lastDraftKey.current.endsWith(`:${draft.id}`))) {
       clearFormDraft(lastDraftKey.current)
     }
     lastDraftKey.current = key
@@ -4264,7 +4284,7 @@ function updateItem(itemId: string, patch: Partial<BillItem>) {
       if (!quote) return
       finishDraft()
       setView('list')
-      navigate(quote.ledgerId && !isWithoutBillParty(quote.customerName) ? `/ledger/customers/${quote.ledgerId}` : '/day', { replace: true })
+      navigate(quote.ledgerId && !isWithoutBillParty(quote.customerName) ? `/ledger/customers/${quote.ledgerId}` : BILLS_HOME, { replace: true })
       return
     }
 
@@ -4295,7 +4315,7 @@ function updateItem(itemId: string, patch: Partial<BillItem>) {
       // W/B is every walk-in sale on one account: opening it after each
       // bill only buries the counter in a long list, so it goes to the Day Book.
       const party = isWithoutBillParty(draft.customerName) ? '' : saved.ledgerId || draft.ledgerId
-      navigate(party ? `/ledger/${partyTab}/${party}` : '/day', { replace: true })
+      navigate(party ? `/ledger/${partyTab}/${party}` : BILLS_HOME, { replace: true })
     } finally {
       postingBills.delete(draft.id)
     }
@@ -4431,7 +4451,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     if (bought) toast(`Filed as a delivery and a purchase, both on ${purchase.date}.`, 'ok')
     finishDraft()
     setView('list')
-    navigate(purchase.ledgerId ? `/ledger/suppliers/${purchase.ledgerId}` : '/day', { replace: true })
+    navigate(purchase.ledgerId ? `/ledger/suppliers/${purchase.ledgerId}` : BILLS_HOME, { replace: true })
   }
 
   function convertToSale() {
@@ -4462,7 +4482,32 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     finishDraft()
     myItems.sweep()
     setView('list')
-    navigate('/day', { replace: true })
+    navigate(BILLS_HOME, { replace: true })
+  }
+
+  /**
+   * Back, at the POS: the bill is left as it stands and kept as a draft, with
+   * nothing asked (owner, 19 Dec 2026). Photos chosen here go up first: a file
+   * cannot be kept in a draft. Photos from the phone stay in their queue.
+   */
+  async function goBack() {
+    if (photoFiles.length && !readOnly) {
+      try {
+        const uploaded: string[] = await upload(photoFiles)
+        const kept = { ...draft, attachments: [...(draft.attachments ?? []), ...uploaded.map((storageId) => ({ storageId, kind: 'bill' as const }))] }
+        setDraft(kept)
+        setPhotoFiles([])
+        if (lastDraftKey.current) saveFormDraft(lastDraftKey.current, kept)
+        quiet.current = true // Kept with its photo, even with no name yet.
+      } catch { setAsking('photo'); return }
+    }
+    goBackNow()
+  }
+  function goBackNow() {
+    // What was typed last is still waiting its 600ms; the list reads it now.
+    if (!quiet.current) pendingDraft.current?.()
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
+    else navigate(BILLS_HOME, { replace: true })
   }
 
   /** The voucher is saved, printed or discarded: its kept typing goes. */
@@ -4478,7 +4523,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     committedRef.current = true
     myItems.sweep()
     setView('list')
-    navigate('/day', { replace: true })
+    navigate(BILLS_HOME, { replace: true })
   }
 
   /**
@@ -4536,12 +4581,28 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     if (draft.postedAt) doPrint({ ...priced, total })
   }
 
+  const posFoot = inPosApp ? document.getElementById('pos-foot-left') : null
+
   // ---- FORM VIEW -----------------------------------------------------------
   if (view === 'form' && !onDayBook) {
     return (
       <ListPanelContext.Provider value={setPanelList}>
         <TallyListPanel list={panelList} />
         {inPosApp && convexEnabled() && forCustomer && <CustomerScreenFeed />}
+        {/* In the foot, left of Home: the form scrolls, the foot never does. */}
+        {posFoot && createPortal(
+          <button
+            type="button"
+            onClick={() => void goBack()}
+            disabled={saving}
+            style={{ touchAction: 'manipulation' }}
+            className="flex h-full items-center justify-center gap-2 border-r-2 border-stone-900 px-4 font-[family-name:var(--sign)] text-2xl font-extrabold uppercase tracking-wide text-stone-900 active:bg-stone-100 disabled:opacity-40 sm:w-56"
+          >
+            <ArrowLeft size={28} strokeWidth={2.6} />
+            Back
+          </button>,
+          posFoot,
+        )}
 
       {asking === 'delete' && (
         <Confirm
@@ -4565,6 +4626,16 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
           confirmLabel="Move to quotation"
           danger
           onConfirm={moveToQuotation}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking === 'photo' && (
+        <Confirm
+          title="Go back without the photo?"
+          body="The photo could not be sent up. The rest of the bill is kept."
+          confirmLabel="Go back"
+          danger
+          onConfirm={async () => goBackNow()}
           onClose={() => setAsking(null)}
         />
       )}

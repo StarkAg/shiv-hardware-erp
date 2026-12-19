@@ -54,7 +54,7 @@ try {
     // A bill for a saved customer.
     await go('#/pos')
     taps = 0
-    await tap(await button('Bill'), 'Bill'); await wait(1500)
+    await tap(await button('Bills'), 'Bills'); await wait(400); await tap(await button('New bill'), 'New bill'); await wait(1500)
     assert.equal(await on(), 'Customer name')
     assert.equal(await keys(), 'letters', 'the letters come up by themselves')
     const order = await page.$$eval('button[data-letter]', (all) => all.map((b) => b.dataset.letter).filter((c) => /[a-z]/.test(c)).join(''))

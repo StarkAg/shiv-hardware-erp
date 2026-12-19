@@ -217,3 +217,16 @@ installed fresh.
 7. Back walks back through pages; at the tiles it puts the app away.
 8. Airplane mode, open the app: "No internet", then Try again once back online.
 9. Open the website on a phone browser and on the PC: no tiles, no pad, nothing changed.
+
+## Bills in POS mode (19 Dec 2026)
+
+- The Bills key on the home screen opens `/bill-list` (`src/features/pos/PosBills.tsx`): New bill,
+  the bills left half made, then the sale bills made, newest first, with a search. New bill covers
+  the place the Bills key had, so two taps in one place start a bill.
+- Back, left of Home in the foot, leaves a bill with nothing asked and keeps it as a draft. Home
+  does the same. Each half made bill has its own place (`new:sale:<bill id>` in
+  `src/lib/formDrafts.ts`), so a second customer's bill never replaces the first's.
+- Drafts are on that device only, until saved. Cancel on the form, or the red bin in the list,
+  throws one away, and asks first.
+- An earlier bill opens with no keyboard over it. Changed and left, it says Changes not saved.
+- The Day Book is the key at the top right of the list. Test: `tests/browser/pos-drafts.mjs`.

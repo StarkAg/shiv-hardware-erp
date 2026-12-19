@@ -12,6 +12,7 @@ import { CounterLayout } from './components/CounterLayout'
 import { PosNumberPad } from './components/PosNumberPad'
 import { PosLetterKeys } from './components/PosLetterKeys'
 import { PosHome } from './features/pos/PosHome'
+import { PosBills } from './features/pos/PosBills'
 import { inPosApp, posLetterKeys, startPosApp } from './lib/posApp'
 import { ConvexSync } from './components/ConvexSync'
 import { PhoneQuotePrinter } from './components/PhoneQuotePrinter'
@@ -105,18 +106,19 @@ document.addEventListener(
  * The panel's own bill form and day book (features/bills/BillBuilder), saving
  * to the same books through the same cloud as the PC. Loaded on first use, and
  * only inside the Android app: the PC Counter and the website never fetch it.
- * Its links to an account's ledger come back to the day book, the ledger pages
+ * Its links to an account's ledger come back to the list of bills, the ledger pages
  * being the panel's.
  */
 const BillBuilder = React.lazy(() => import('./features/bills/BillBuilder').then((m) => ({ default: m.BillBuilder })))
 const bill = <React.Suspense fallback={null}><BillBuilder /></React.Suspense>
 const billRoutes = inPosApp
   ? [
+      { path: 'bill-list', element: <PosBills /> },
       { path: 'day', element: bill },
       { path: 'bills', element: bill },
       { path: 'bills/voucher/:voucherId', element: bill },
       { path: 'bills/:id', element: bill },
-      { path: 'ledger/*', element: <Navigate to="/day" replace /> },
+      { path: 'ledger/*', element: <Navigate to="/bill-list" replace /> },
     ]
   : []
 

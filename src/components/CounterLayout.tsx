@@ -147,7 +147,9 @@ export function CounterLayout() {
         // The POS foot (the Android app, or POS mode): one big Home button back to the tiles
         // (PosHome), in place of the swipe bar. Not on the tiles themselves.
         pathname === '/pos' ? null : (
-          <nav className="no-print flex flex-none border-t-4 border-stone-900 bg-white">
+          <nav className="no-print relative flex flex-none border-t-4 border-stone-900 bg-white">
+            {/* A page's own Back goes here (the bill form); Home keeps its place. */}
+            <div id="pos-foot-left" className="absolute inset-y-0 left-0 z-10" />
             <NavLink
               to="/pos"
               style={{ touchAction: 'manipulation' }}

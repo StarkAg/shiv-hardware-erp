@@ -13,11 +13,12 @@ import type { Bill } from './types'
 
 const PREFIX = 'shiv-panel:draft:'
 
-/** Which form a draft belongs to: a bill by its id, a ledger voucher by its id, or a new one by kind. */
-export function draftKey(o: { billId?: string; voucherId?: string; kind?: string; isNew: boolean }): string {
+/** Which form a draft belongs to: a bill by its id, a ledger voucher by its id, or a new one by kind.
+ * `own` (the POS): each new bill is kept apart by its id, so several can wait half made. */
+export function draftKey(o: { billId?: string; voucherId?: string; kind?: string; isNew: boolean; own?: string }): string {
   if (o.voucherId) return `vch:${o.voucherId}`
   if (!o.isNew && o.billId) return `bill:${o.billId}`
-  return `new:${o.kind ?? 'sale'}`
+  return `new:${o.kind ?? 'sale'}${o.own ? `:${o.own}` : ''}`
 }
 
 export function saveFormDraft(key: string, bill: Bill): boolean {
@@ -43,3 +44,30 @@ export function loadFormDraft(key: string): Bill | null {
 export function clearFormDraft(key: string) {
   try { localStorage.removeItem(PREFIX + key) } catch { /* nothing to clear */ }
 }
+
+export interface KeptDraft { key: string; bill: Bill; savedAt: number }
+
+const keptKeys = (start: string) => {
+  try {
+    return Object.keys(localStorage).filter((k) => k.startsWith(PREFIX + start)).map((k) => k.slice(PREFIX.length))
+  } catch { return [] }
+}
+
+/** New bills left half made on this device, the latest first (the POS Bills screen). */
+export function listNewDrafts(): KeptDraft[] {
+  const out: KeptDraft[] = []
+  for (const key of keptKeys('new:')) {
+    const bill = loadFormDraft(key)
+    if (!bill?.id || !Array.isArray(bill.items)) continue
+    // One kept before bills had a place each: given its own.
+    const own = draftKey({ kind: bill.kind, isNew: true, own: bill.id })
+    if (key !== own && saveFormDraft(own, bill)) clearFormDraft(key)
+    let savedAt = 0
+    try { savedAt = Number(JSON.parse(localStorage.getItem(PREFIX + own) ?? '{}').savedAt) || 0 } catch { /* shown last */ }
+    out.push({ key: own, bill: { ...bill, customerName: bill.customerName ?? '' }, savedAt })
+  }
+  return out.sort((a, b) => b.savedAt - a.savedAt)
+}
+
+/** Saved bills with changes typed on this device and not saved, by bill id. */
+export const changedBills = () => new Set(keptKeys('bill:').map((key) => key.slice('bill:'.length)))

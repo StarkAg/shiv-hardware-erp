@@ -51,8 +51,8 @@ says it is open every minute (`customerScreen:opened`) and when it is closed or 
 and sends from the moment there is one. Not heard from for two and a half minutes, it counts as
 closed. Two POS typing at once: the screen shows whichever typed last.
 
-This needs the functions in `convex/customerScreen.ts` deployed. Until they are, it works as
-before: the website and the Android app always send, the PC app does not.
+Its functions in `convex/customerScreen.ts` went live on 19 Dec 2026. On a cloud without them the
+website and the Android app always send, and the PC app does not.
 
 ## Bills typed on the phone POS
 

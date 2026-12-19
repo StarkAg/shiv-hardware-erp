@@ -76,3 +76,10 @@
   `npm run deploy:convex` refused: an untracked `Door_Brand_Comparison.xlsx` here, an old
   `package.json` on hp (4 weeks) and `qr-only.png` on mac (10 days), none of them server files.
   Not forced and nothing deployed: asked the owner.
+- **I override (the safety check).** Convex deployed past it: three functions added
+  (`customerScreen:opened`, `closed`, `screens`), none removed. The three leftover files were left alone.
+- **Bills should show the earlier bills and New bill, with a Back in a bill that keeps it as a
+  draft; do such things on your own, note the intelligence I expect.** Built (`docs/shiv-counter-android.md`,
+  "Bills in POS mode"). Back was first put at the top of the form, where it scrolled out of sight;
+  moved to the foot beside Home. Two half made bills, taking one up, deleting one and the search
+  were gone through by touch on a local copy. Put live on the Counter website and app.
