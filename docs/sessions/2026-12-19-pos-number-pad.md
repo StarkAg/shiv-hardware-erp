@@ -95,3 +95,4 @@
 - **Back button in each screen, around the top.** One strip on all 19 screens
   (`docs/shiv-counter-android.md`, "Back, on every screen"); the bill's Back moved up to it from the foot.
   Checked by touch on a local copy; put live on the Counter website and app.
+- Live: Counter website and app at 17d7d67, the Panel website (the customer screen page) by its push.
