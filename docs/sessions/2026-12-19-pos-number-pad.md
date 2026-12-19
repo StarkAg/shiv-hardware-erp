@@ -25,3 +25,8 @@
   7954062; both live copies checked to carry the new pad. `npm run deploy` needs `--yes`
   when it is not run in a terminal. Not deployed, not part of this: Convex and the WhatsApp
   bills server, which show changes waiting. Still to try on the real touch POS.
+- **You can auto open the keypad when a quote is opened; you can make such changes yourself,
+  please note.** A new quotation now opens with the pad up on its first size (Height; Length
+  for Bed Inner Ply). Not on a saved quotation, nor Size Rates, which starts with the brand.
+  The touch test opens both from the tiles and passes on the three sizes. The note is in
+  `AGENTS.md`. Pushed; asked about going live.

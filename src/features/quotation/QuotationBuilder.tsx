@@ -35,6 +35,7 @@ import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
 import { sendWhatsAppDocument } from '../../lib/printServer'
 import { defaultRatesUnlocked, lockDefaultRates, unlockDefaultRates } from '../../lib/defaultRates'
 import { canLocalPrint, useLocalPrint } from '../../lib/useLocalPrint'
+import { inPosApp } from '../../lib/posApp'
 import { quotationPrinter } from '../../lib/quotePrinter'
 import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
@@ -231,6 +232,20 @@ export function QuotationBuilder() {
   const { id, category } = useParams()
   const { quotations } = useStore()
   const kind = category ?? quotations.find((q) => q.id === id)?.category
+
+  // In the touch look a new quotation opens ready to type in: its first size box
+  // in hand, and so the number pad up (owner, 19 Dec 2026). Not on a saved one,
+  // opened to look at or print, nor on Size Rates, which starts with the brand.
+  useEffect(() => {
+    if (!inPosApp || id || kind === 'size-rates') return
+    // After the tile's own tap is over, and the pad is listening.
+    const timer = window.setTimeout(() => {
+      if (document.activeElement instanceof HTMLInputElement) return
+      document.querySelector<HTMLInputElement>('main :is([data-pad-first], [data-size-entry])')?.focus()
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [id, kind])
+
   if (kind === 'bed-inner-ply') return <BedPlyBuilder Preview={InlineQuotationPreview} />
   if (kind === 'size-rates') return <SizeRatesBuilder Preview={InlineQuotationPreview} />
   return <RateCardBuilder />

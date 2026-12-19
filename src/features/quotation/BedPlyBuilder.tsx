@@ -194,7 +194,7 @@ export function BedPlyBuilder({ Preview }: { Preview: ComponentType<{ quote: Quo
             return (
               <div key={p.id} className="mt-1.5 grid grid-cols-[3.5rem_1fr_auto_1fr_3rem_3.5rem_2.25rem] items-center gap-1.5 md:gap-2">
                 <input aria-label="Thickness in mm" inputMode="decimal" className={box} value={p.thickness} onChange={(e) => setPiece(p.id, { thickness: e.target.value })} />
-                <input aria-label="Length in feet" inputMode="decimal" className={box} value={p.length} onChange={(e) => setPiece(p.id, { length: e.target.value })} />
+                <input aria-label="Length in feet" data-pad-first inputMode="decimal" className={box} value={p.length} onChange={(e) => setPiece(p.id, { length: e.target.value })} />
                 <span className="text-muted">×</span>
                 <input aria-label="Width in feet" inputMode="decimal" className={box} value={p.width} onChange={(e) => setPiece(p.id, { width: e.target.value })} />
                 <input aria-label="Pieces" inputMode="numeric" className={box} value={p.qty} onChange={(e) => setPiece(p.id, { qty: e.target.value })} />

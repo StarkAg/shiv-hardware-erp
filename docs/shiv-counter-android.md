@@ -62,6 +62,8 @@ Counts and phone numbers have no point key. A box can opt out with
 
 For the touch POS (owner, 19 Dec 2026: "the buttons are not fast typing friendly"):
 
+- A new quotation opens with the pad up on its first size. Not a saved one, and not
+  Size Rates, which starts with the brand.
 - A key acts as the finger lands, not as it lifts. Before, a second finger landing
   before the first had lifted lost a figure.
 - On a wide screen (1280 and up, lying down) the pad stands at the right, with the

@@ -38,8 +38,9 @@ try {
     const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim())
     const tap = async (k) => page.touchscreen.tap(...(await key(k)))
 
-    await page.touchscreen.tap(...(await at('input[aria-label="Height"]')))
-    await page.waitForSelector('button[aria-label="Delete one figure"]')
+    // The pad is up by itself, on the height.
+    assert.equal(await focused(), 'Height', 'a new quotation opens on its height')
+    assert.ok(await page.$('button[aria-label="Delete one figure"]'), 'with the pad up')
     await new Promise((r) => setTimeout(r, 400))
     await shot('open')
     // Two fingers: the second lands before the first lifts.
@@ -71,6 +72,17 @@ try {
     assert.equal(await page.$('button[aria-label="Delete one figure"]'), null, 'the pad goes')
     assert.deepEqual(errors, [])
     await shot('closed')
+    // From the tiles, as at the counter: tap a product, the pad is up.
+    for (const [product, box] of [['readymade-door', 'Height'], ['bed-inner-ply', 'Length in feet']]) {
+      await page.evaluate(() => { location.hash = '#/quote-options' })
+      await page.waitForSelector(`a[href="#/product/${product}"]`)
+      await page.$eval(`a[href="#/product/${product}"]`, (a) => a.scrollIntoView({ block: 'center' }))
+      await new Promise((r) => setTimeout(r, 300))
+      await page.touchscreen.tap(...(await at(`a[href="#/product/${product}"]`)))
+      await new Promise((r) => setTimeout(r, 700))
+      assert.equal(await focused(), box, `${product} opens on its size`)
+      assert.ok(await page.$('button[aria-label="Delete one figure"]'), `${product} opens the pad`)
+    }
     console.log(`${width}x${height} ok${covered ? ' (price set under the pad)' : ''}`)
     await page.close()
   }
