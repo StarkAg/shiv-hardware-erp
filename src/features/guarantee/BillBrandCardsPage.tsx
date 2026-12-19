@@ -407,7 +407,7 @@ export function BillBrandCardsPage() {
       <div className="flex items-center gap-2 border-b border-stone-200/80 bg-stone-50/95 px-3 py-3 shadow-sm dark:border-white/10 dark:bg-stone-950/90">
         <button
           onClick={() => navigate(-1)}
-          className="rounded-lg p-2 text-muted hover:bg-stone-100 dark:hover:bg-white/10"
+          className="back-in-page rounded-lg p-2 text-muted hover:bg-stone-100 dark:hover:bg-white/10"
         >
           <ArrowLeft size={20} />
         </button>

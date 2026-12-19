@@ -47,7 +47,7 @@ export function PageHeader({
     <div className="no-print border-b border-stone-200/80 bg-stone-50/95 px-3 py-3 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 sm:px-4 md:px-6 md:py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-lg font-bold leading-tight text-stone-950 dark:text-stone-50 md:text-xl">{title}</h1>
+          <h1 className="pagetitle-pos text-lg font-bold leading-tight text-stone-950 dark:text-stone-50 md:text-xl">{title}</h1>
           {subtitle && <p className="text-sm font-medium text-muted">{subtitle}</p>}
         </div>
         {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}

@@ -223,10 +223,20 @@ installed fresh.
 - The Bills key on the home screen opens `/bill-list` (`src/features/pos/PosBills.tsx`): New bill,
   the bills left half made, then the sale bills made, newest first, with a search. New bill covers
   the place the Bills key had, so two taps in one place start a bill.
-- Back, left of Home in the foot, leaves a bill with nothing asked and keeps it as a draft. Home
+- Back, at the top left (below), leaves a bill with nothing asked and keeps it as a draft. Home
   does the same. Each half made bill has its own place (`new:sale:<bill id>` in
   `src/lib/formDrafts.ts`), so a second customer's bill never replaces the first's.
 - Drafts are on that device only, until saved. Cancel on the form, or the red bin in the list,
   throws one away, and asks first.
 - An earlier bill opens with no keyboard over it. Changed and left, it says Changes not saved.
 - The Day Book is the key at the top right of the list. Test: `tests/browser/pos-drafts.mjs`.
+
+### Back, on every screen
+
+Owner, 19 Dec 2026: "back button in each screen around top". Every POS screen but the tiles has
+the same strip at the top, outside the part that scrolls: Back in the left corner, then the
+screen's name (`src/components/PosBar.tsx`). Back goes to the screen before (`src/lib/posBack.ts`
+keeps its own list, so a saved bill's list is not shown twice and Back never goes in a ring);
+opened straight on a screen, to the tiles. A screen with something to keep or ask puts `OwnBack`
+on the page: a bill is kept as a draft, changed rates on a quotation are asked about. Home stays
+at the foot.

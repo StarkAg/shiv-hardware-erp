@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customerLines } from '../src/lib/customerDisplay'
+import { aadhaarFor, customerLines } from '../src/lib/customerDisplay'
 import { withCharges } from '../src/lib/billCharges'
 import type { BillItem } from '../src/lib/types'
 
@@ -26,5 +26,14 @@ describe('customer screen lines', () => {
     expect(out[0].worked).toBe(false)
     expect(out.slice(1).every((l) => l.worked && l.qty === 0 && l.rate === undefined)).toBe(true)
     expect(out.reduce((s, l) => s + l.amount, 0)).toBeCloseTo(323, 2)
+  })
+})
+
+describe('the Aadhaar number on the customer screen', () => {
+  it('is whole while it is typed, and its last four after', () => {
+    expect(aadhaarFor('12345', true)).toBe('12345')
+    expect(aadhaarFor('123456789012', true)).toBe('123456789012')
+    expect(aadhaarFor('123456789012', false)).toBe('XXXXXXXX9012')
+    expect(aadhaarFor('12345', false)).toBe('')
   })
 })

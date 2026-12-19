@@ -1,8 +1,7 @@
 import { useState, useDeferredValue, useRef, useCallback, useLayoutEffect, useMemo, useEffect, createContext, useContext, Fragment } from 'react'
 import { confirmPostingDate } from '../../lib/dateCheck'
-import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, BookOpen, Camera, Download, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, Camera, Download, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, QrCode, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
 import { WhatsAppSent } from '../../components/WhatsAppSent'
 import { useStore } from '../../lib/store'
 import { useShortcuts } from '../../lib/useShortcuts'
@@ -98,7 +97,8 @@ import { BillDock, readDockSize, type DockSize } from '../../components/BillDock
 import { postingTrouble } from '../../lib/postOutbox'
 import Confirm from '../ledger/components/Confirm'
 import { indiaDate, indiaToday } from '../../lib/businessDate'
-import { customerLines, showOnCustomerScreen } from '../../lib/customerDisplay'
+import { aadhaarFor, customerLines, showOnCustomerScreen } from '../../lib/customerDisplay'
+import { OwnBack, useLeaveScreen } from '../../lib/posBack'
 import { CustomerScreenFeed } from '../customer/CustomerScreenFeed'
 
 /** How long Save waits for the books before saying there was no answer. */
@@ -528,6 +528,8 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
    * then an open list is for looking through, and Enter passes on.
    */
   const [typed, setTyped] = useState(false)
+  /** The amount and rate of a line whose name is wiped and not yet retyped. */
+  const wiped = useRef<Pick<BillItem, 'amount' | 'rateSqft'> | null>(null)
   const [showDrop, setShowDrop] = useState(false)
   // First tap shows dropdown without keyboard; second tap unlocks keyboard
   const amountRef = useRef<HTMLInputElement>(null)
@@ -1165,11 +1167,22 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
                   if (atEnd && v !== el.value) {
                     requestAnimationFrame(() => el.setSelectionRange(v.length, v.length))
                   }
+                  // A line with no name shows no amount box, so its amount may not
+                  // stay behind and count in the total (a bill with nothing on it
+                  // said 48). Retyped before leaving the box, it keeps its figures.
+                  let figures: Partial<BillItem> = {}
+                  if (!v.trim() && Number(item.amount)) {
+                    wiped.current = { amount: item.amount, rateSqft: item.rateSqft }
+                    figures = { amount: 0, rateSqft: undefined }
+                  } else if (v.trim() && wiped.current) {
+                    figures = wiped.current
+                    wiped.current = null
+                  }
                   const mine = item.customEntryId
                   if (mine && !v.trim() && myItems.drop(mine, item.id)) {
                     // Clearing the name of an item this bill made takes the
                     // item with it: it was never anything but this line.
-                    onUpdate(item.id, {
+                    onUpdate(item.id, { ...figures,
                       category: undefined,
                       customEntryId: undefined,
                       brandName: undefined,
@@ -1182,12 +1195,12 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
                     // Correcting the name of an item this bill made corrects
                     // that item, and the line stays on it — otherwise Enter
                     // would add a second entry beside the misspelt first.
-                    onUpdate(item.id, { description: v })
+                    onUpdate(item.id, { ...figures, description: v })
                   } else if (isCatalog) {
                     // Editing a picked name is editing text: the line lets go
                     // of the catalogue item but keeps its qty, unit, rate and
                     // amount — renaming "1" Baffer" must not unprice it.
-                    onUpdate(item.id, {
+                    onUpdate(item.id, { ...figures,
                       category: undefined,
                       customEntryId: undefined,
                       brandName: undefined,
@@ -1197,7 +1210,7 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
                       description: v,
                     })
                   } else {
-                    onUpdate(item.id, { description: v })
+                    onUpdate(item.id, { ...figures, description: v })
                   }
                   setSearch(v)
                   setShowDrop(!!v.trim())
@@ -1278,6 +1291,7 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
                 }}
                 onBlur={() => {
                   walk.current = null
+                  wiped.current = null
                   setTimeout(() => { if (!addingNewRef.current) setShowDrop(false) }, 150)
                 }}
                 className={`w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-sm dark:border-white/10 dark:text-white ${
@@ -2300,6 +2314,16 @@ function withoutBlankLines(items: BillItem[]): BillItem[] {
   return kept.length ? kept : items
 }
 
+/** A new bill kept before a wiped name took its amount with it: the hidden amount goes. */
+function withoutHiddenFigures(bill: Bill | null, key: string): Bill | null {
+  if (!bill || !key.startsWith('new:') || !Array.isArray(bill.items)) return bill
+  return {
+    ...bill,
+    items: bill.items.map((i) => (!i.description?.trim() && !i.category && !i.customEntryId && !i.auto && !i.isRoundup && !i.isDiscount && Number(i.amount)
+      ? { ...i, amount: 0, rateSqft: undefined } : i)),
+  }
+}
+
 function emptyItem(): BillItem {
   return { id: uid(), description: '', qty: 1, unit: 'Pc', amount: 0 }
 }
@@ -2648,6 +2672,7 @@ const postingBills = new Set<string>()
 export function BillBuilder() {
   const { id, voucherId } = useParams<{ id?: string; voucherId?: string }>()
   const navigate = useNavigate()
+  const leaveScreen = useLeaveScreen()
   const { bills, saveBill, deleteBill, nextBillNumber, customCatalog, addCustomEntry, updateCustomEntry, removeCustomEntry } = useStore()
 
   const existing = id ? bills.find((b) => b.id === id) : undefined
@@ -2666,7 +2691,7 @@ export function BillBuilder() {
   const openOn = (bill: Bill, key: string): Bill => {
     opened.current = bill
     quiet.current = false
-    const kept = loadFormDraft(key)
+    const kept = withoutHiddenFigures(loadFormDraft(key), key)
     setRestored(!!kept)
     return kept ?? bill
   }
@@ -3826,6 +3851,21 @@ export function BillBuilder() {
    */
   const forCustomer = view === 'form' && (draft.kind === 'sale' || draft.kind === 'quotation' || !draft.kind)
   const customerName = isWithoutBillParty(draft.customerName) ? '' : draft.customerName.trim()
+  // The UPI code goes on the customer's screen only when asked for (owner,
+  // 19 Dec 2026), for the bill as it then stands: a change in the total takes
+  // it off again, so nobody pays a figure the bill has moved on from.
+  const [qrFor, setQrFor] = useState('')
+  const qrKey = `${draft.id}:${total}`
+  const qrOn = total > 0 && qrFor === qrKey
+  // The Aadhaar number typed here, shown to the customer in full until it has
+  // stood complete for half a minute (aadhaarFor).
+  const [uidTyped, setUidTyped] = useState('')
+  useEffect(() => {
+    if (uidTyped.length < 12) return
+    const t = setTimeout(() => setUidTyped(''), 30_000)
+    return () => clearTimeout(t)
+  }, [uidTyped])
+  const shownUid = aadhaarFor(draft.customerUid ?? '', !!uidTyped && uidTyped === draft.customerUid)
   useEffect(() => {
     if (!forCustomer) { showOnCustomerScreen({ mode: 'idle' }); return }
     showOnCustomerScreen({
@@ -3836,8 +3876,12 @@ export function BillBuilder() {
       total,
       paid: Math.min(total, Number(draft.paidAmount ?? (draft.paid ? total : 0)) || 0),
       quotation: draft.kind === 'quotation',
+      pay: qrOn,
+      phone: draft.customerPhone ?? '',
+      phone2: draft.customerPhone2 ?? '',
+      uid: shownUid,
     })
-  }, [forCustomer, priced, total, draft.number, draft.kind, draft.paidAmount, draft.paid, customerName])
+  }, [shownUid, draft.customerPhone, draft.customerPhone2, qrOn, forCustomer, priced, total, draft.number, draft.kind, draft.paidAmount, draft.paid, customerName])
   useEffect(() => () => showOnCustomerScreen({ mode: 'idle' }), [])
   const autoPicked = useRef<{ id: string; ids: string; hand: boolean }>({ id: '', ids: '', hand: false })
   if (autoPicked.current.id !== draft.id) autoPicked.current = { id: draft.id, ids: '', hand: false }
@@ -4506,8 +4550,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
   function goBackNow() {
     // What was typed last is still waiting its 600ms; the list reads it now.
     if (!quiet.current) pendingDraft.current?.()
-    if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
-    else navigate(BILLS_HOME, { replace: true })
+    leaveScreen()
   }
 
   /** The voucher is saved, printed or discarded: its kept typing goes. */
@@ -4581,28 +4624,14 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     if (draft.postedAt) doPrint({ ...priced, total })
   }
 
-  const posFoot = inPosApp ? document.getElementById('pos-foot-left') : null
-
   // ---- FORM VIEW -----------------------------------------------------------
   if (view === 'form' && !onDayBook) {
     return (
       <ListPanelContext.Provider value={setPanelList}>
         <TallyListPanel list={panelList} />
         {inPosApp && convexEnabled() && forCustomer && <CustomerScreenFeed />}
-        {/* In the foot, left of Home: the form scrolls, the foot never does. */}
-        {posFoot && createPortal(
-          <button
-            type="button"
-            onClick={() => void goBack()}
-            disabled={saving}
-            style={{ touchAction: 'manipulation' }}
-            className="flex h-full items-center justify-center gap-2 border-r-2 border-stone-900 px-4 font-[family-name:var(--sign)] text-2xl font-extrabold uppercase tracking-wide text-stone-900 active:bg-stone-100 disabled:opacity-40 sm:w-56"
-          >
-            <ArrowLeft size={28} strokeWidth={2.6} />
-            Back
-          </button>,
-          posFoot,
-        )}
+        {/* The Back key at the top (PosBar) keeps the bill as a draft first. */}
+        {inPosApp && <OwnBack then={() => { if (!saving) void goBack() }} />}
 
       {asking === 'delete' && (
         <Confirm
@@ -5148,6 +5177,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, '').slice(0, 12)
                 setDraft((d) => ({ ...d, customerUid: v }))
+                setUidTyped(v)
               }}
               className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors dark:bg-stone-800 dark:text-white ${
                 uidFromPhoto
@@ -5358,6 +5388,18 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
 
           {/* Running total, and what was taken against it */}
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            {forCustomer && !isQuotation(draft) && (
+              <Button
+                variant="outline"
+                aria-pressed={qrOn}
+                disabled={!(total > 0)}
+                onClick={() => setQrFor(qrOn ? '' : qrKey)}
+                className="mr-auto min-w-36"
+                title="The UPI code for this bill, on the customer's screen"
+              >
+                <QrCode size={18} /> {qrOn ? 'Hide QR' : 'Show QR'}
+              </Button>
+            )}
             {/* A receipt or a payment is the money itself, so it asks only
                 where it went. A sale or a purchase asks how much of it was
                 settled now — that amount posts as a line of this same

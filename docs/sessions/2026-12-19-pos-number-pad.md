@@ -83,3 +83,15 @@
   "Bills in POS mode"). Back was first put at the top of the form, where it scrolled out of sight;
   moved to the foot beside Home. Two half made bills, taking one up, deleting one and the search
   were gone through by touch on a local copy. Put live on the Counter website and app.
+- **48?** (an empty bill showing a total of 48). An item's name wiped off left its amount behind,
+  hidden. Wiping the name now clears the amount; kept drafts that had it are put right on opening.
+- **Don't show the QR upfront while billing.** Show QR key on the bill, left of the total; the code
+  is on the customer screen only then, and goes when the total changes.
+- **Show name, contact and Aadhaar live too, so the customer can check.** Done
+  (`docs/customer-screen.md`). Aadhaar whole only while typed, then its last four figures.
+- **Make it good looking (the guarantee card screen).** White, ruled in black, keys at the left,
+  number and date at the right, boxes that can be seen, black for the card in hand, no red years.
+  The card itself is not changed. Only in POS mode, from a tablet up.
+- **Back button in each screen, around the top.** One strip on all 19 screens
+  (`docs/shiv-counter-android.md`, "Back, on every screen"); the bill's Back moved up to it from the foot.
+  Checked by touch on a local copy; put live on the Counter website and app.

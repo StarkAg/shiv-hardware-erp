@@ -37,6 +37,7 @@ import { sendWhatsAppDocument } from '../../lib/printServer'
 import { defaultRatesUnlocked, lockDefaultRates, unlockDefaultRates } from '../../lib/defaultRates'
 import { canLocalPrint, useLocalPrint } from '../../lib/useLocalPrint'
 import { inPosApp } from '../../lib/posApp'
+import { OwnBack, useLeaveScreen } from '../../lib/posBack'
 import { quotationPrinter } from '../../lib/quotePrinter'
 import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
@@ -303,6 +304,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
   const [draft, setDraft] = useState<RateDraft | null>(null)
   const [picking, setPicking] = useState(false)
   const [codeFor, setCodeFor] = useState<string | null>(null)
+  const leaveScreen = useLeaveScreen()
   const [discarding, setDiscarding] = useState<null | (() => void)>(null)
   const sheetFor = (id: string) => sheetOfSet(aluCosting, id, sets[0]?.id)
   const draftOf = (id: string): RateDraft => ({
@@ -961,6 +963,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
                 onClose={() => setCodeFor(null)}
               />
             )}
+            {inPosApp && dirty && <OwnBack then={() => leaveDraft(leaveScreen)} />}
             {discarding && (
               <Confirm
                 title="Leave without saving?"

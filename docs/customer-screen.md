@@ -11,7 +11,14 @@ series, on a COM port) is a different thing and is not covered here.
 - A sale or quotation being typed: every line (item, qty, rate, amount), the
   newest lit yellow for a moment, then discount/GST/round-off and the total
   in big figures. With money taken: Paid and Balance.
-- A UPI code for the amount due, to the shop's UPI ID 8709964141@ptyes
+- The customer's name, phone, other phone and Aadhaar as they are typed, so the customer can
+  check them: large under "Please check your details" until the first item, then one line over
+  the items (owner, 19 Dec 2026). The Aadhaar is whole only while it is typed by hand and for 30
+  seconds after; then, and when it comes with a picked name, only its last four figures, since
+  others in the shop can see the screen.
+- A UPI code for the amount due, **only after Show QR is pressed on the bill** (left of the
+  total; owner, 19 Dec 2026: "don't show QR upfront while billing"). Hide QR takes it off, and
+  so does any change to the total. It pays to the shop's UPI ID 8709964141@ptyes
   (`VITE_SHOP_UPI_ID` overrides it; `VITE_SHOP_UPI_NAME` the payee name).
 - The sale saved: "Thank you", the total, for 8 seconds, then back to the name.
 
@@ -22,7 +29,8 @@ Purchases, payments and the other vouchers never reach it.
 - Page: `#/customer` (`src/features/customer/CustomerScreen.tsx`). It only reads.
 - The bill form (`BillBuilder`) sends what it shows through
   `src/lib/customerDisplay.ts`: Electron IPC in the desktop app, a
-  BroadcastChannel and localStorage in a browser. Nothing goes to a server.
+  BroadcastChannel and localStorage in a browser. From a Counter in POS mode it also goes
+  through Convex to a screen open on another device ("On a phone" below).
 - The desktop panel (`electron/main.cjs`) finds the monitor it is not on,
   and opens `#/customer` there full screen, unfocusable (a customer's tap
   never takes the keyboard from the counter). It looks again when a monitor

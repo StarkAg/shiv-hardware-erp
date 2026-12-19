@@ -1,7 +1,8 @@
 /**
  * The customer's screen (#/customer): the POS's second display, facing the
  * customer across the counter. It shows the bill as the counter types it,
- * the total, a UPI code for that total, and thanks once the bill is saved.
+ * the total, a UPI code for it when the counter presses Show QR, and thanks
+ * once the bill is saved.
  *
  * It only reads: no keys, no buttons, nothing a customer's finger can change.
  * What it shows comes from src/lib/customerDisplay.ts.
@@ -118,7 +119,7 @@ function useScreenState() {
     // The bill form goes back to its list as it saves, which says "idle" a
     // moment after "thanks"; thanks stays. A new bill with a line ends it.
     else if (Date.now() < thanksUntil.current) {
-      const started = next.mode === 'bill' && next.lines.length > 0
+      const started = next.mode === 'bill' && (next.lines.length > 0 || Boolean(next.customerName || next.phone))
       if (!started) return
       thanksUntil.current = 0
     }
@@ -157,6 +158,18 @@ function UpiCode({ total }: { total: number }) {
       <p className="cd-upi-id">{UPI_ID}</p>
     </div>
   )
+}
+
+const spaced = (digits: string, group: number) => digits.replace(new RegExp(`(.{${group}})(?=.)`, 'g'), '$1 ')
+
+/** What there is of the customer's details, in the order they are typed. */
+function detailsOf(bill: Extract<CustomerScreenState, { mode: 'bill' }>) {
+  return [
+    { label: 'Name', value: bill.customerName },
+    { label: 'Mobile', value: spaced(bill.phone ?? '', 5) },
+    { label: 'Other mobile', value: spaced(bill.phone2 ?? '', 5) },
+    { label: 'Aadhaar', value: spaced(bill.uid ?? '', 4) },
+  ].filter((d) => d.value)
 }
 
 function Header({ right }: { right?: string }) {
@@ -224,7 +237,24 @@ function Screen({ state }: { state: CustomerScreenState }) {
     )
   }
 
-  if (state.mode === 'idle' || (state.mode === 'bill' && !state.lines.length && !state.total)) {
+  const details = state.mode === 'bill' ? detailsOf(state) : []
+
+  // Before the first item: their own details, large, to be checked.
+  if (state.mode === 'bill' && !state.lines.length && !state.total && details.length) {
+    return (
+      <div className="cd cd-check">
+        <Header right={state.quotation ? 'Quotation' : `Bill ${state.number}`} />
+        <main>
+          <h1>Please check your details</h1>
+          <dl>
+            {details.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
+          </dl>
+        </main>
+      </div>
+    )
+  }
+
+  if (state.mode === 'idle' || (!state.lines.length && !state.total)) {
     return (
       <div className="cd cd-idle">
         <main>
@@ -248,6 +278,9 @@ function Screen({ state }: { state: CustomerScreenState }) {
       <div className="cd-body">
         <section className="cd-lines">
           {state.customerName && <p className="cd-for">{state.customerName}</p>}
+          {details.some((d) => d.label !== 'Name') && (
+            <p className="cd-contact">{details.filter((d) => d.label !== 'Name').map((d) => <span key={d.label}>{d.label} <b>{d.value}</b></span>)}</p>
+          )}
           <div className="cd-row cd-row-head">
             <span>Item</span>
             <span className="cd-num">Qty</span>
@@ -289,7 +322,7 @@ function Screen({ state }: { state: CustomerScreenState }) {
               </>
             )}
           </div>
-          {!state.quotation && <UpiCode total={state.paid > 0 ? due : state.total} />}
+          {state.pay && !state.quotation && <UpiCode total={state.paid > 0 ? due : state.total} />}
         </aside>
       </div>
     </div>

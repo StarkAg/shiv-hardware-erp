@@ -46,7 +46,7 @@ export function Transport() {
   return (
     <Page>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-950 dark:text-white">
+        <h1 className="pagetitle-pos flex items-center gap-2 text-2xl font-bold text-stone-950 dark:text-white">
           <Truck size={28} className="text-shiv-green" />
           Transport
         </h1>

@@ -4,6 +4,7 @@ import { House, TabletSmartphone } from 'lucide-react'
 import { ClaimsBadge } from '../features/guarantee/GuaranteeClaims'
 import { inPosApp, setPosMode } from '../lib/posApp'
 import { ALL_ROWS, NAV, owns } from './counterNav'
+import { PosBar } from './PosBar'
 import { Toaster } from './Toast'
 import AppVersion from './AppVersion'
 
@@ -134,7 +135,8 @@ export function CounterLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto pt-[env(safe-area-inset-top,0px)] md:pt-0">
+      {inPosApp && <PosBar />}
+      <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto md:pt-0 ${inPosApp && pathname !== '/pos' ? '' : 'pt-[env(safe-area-inset-top,0px)]'}`}>
         <Outlet />
       </main>
 
@@ -147,9 +149,7 @@ export function CounterLayout() {
         // The POS foot (the Android app, or POS mode): one big Home button back to the tiles
         // (PosHome), in place of the swipe bar. Not on the tiles themselves.
         pathname === '/pos' ? null : (
-          <nav className="no-print relative flex flex-none border-t-4 border-stone-900 bg-white">
-            {/* A page's own Back goes here (the bill form); Home keeps its place. */}
-            <div id="pos-foot-left" className="absolute inset-y-0 left-0 z-10" />
+          <nav className="no-print flex flex-none border-t-4 border-stone-900 bg-white">
             <NavLink
               to="/pos"
               style={{ touchAction: 'manipulation' }}

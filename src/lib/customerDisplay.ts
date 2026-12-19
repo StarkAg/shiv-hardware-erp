@@ -34,9 +34,28 @@ export type CustomerLine = {
   worked?: boolean
 }
 
+/** The customer's own details, for them to check as they are typed. */
+export type CustomerDetails = {
+  phone?: string
+  phone2?: string
+  /** As it is to be shown: in full only while it is typed (aadhaarFor). */
+  uid?: string
+}
+
+/**
+ * The Aadhaar number as the customer's screen shows it. In full while it is
+ * being typed, so the customer can check it; otherwise its last four figures.
+ * The screen faces the shop, and a wrong name picked from the list must not
+ * put another customer's number on it.
+ */
+export function aadhaarFor(uid: string, typing: boolean) {
+  if (typing) return uid
+  return uid.length === 12 ? `XXXXXXXX${uid.slice(-4)}` : ''
+}
+
 export type CustomerScreenState =
   | { mode: 'idle' }
-  | { mode: 'bill'; number: string; customerName: string; lines: CustomerLine[]; total: number; paid: number; quotation: boolean }
+  | { mode: 'bill'; number: string; customerName: string; lines: CustomerLine[]; total: number; paid: number; quotation: boolean; /** Show the UPI code: only when the counter asks for it. */ pay?: boolean } & CustomerDetails
   | { mode: 'thanks'; total: number; customerName: string }
 
 const CHANNEL = 'shiv-customer-screen'

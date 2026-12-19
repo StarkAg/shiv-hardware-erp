@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from 'convex/react'
-import { Camera, Check, Copy, Eye, FilePlus, FileText, Plus, Printer, Save, Send, Trash2, X } from 'lucide-react'
+import { Camera, Copy, Eye, FilePlus, FileText, Plus, Printer, Save, Send, Trash2, X } from 'lucide-react'
 import { Button, Card } from '../../components/ui'
 import { mintCardToken } from '../../lib/cardToken'
 import { useStore } from '../../lib/store'
@@ -820,7 +820,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   }
 
   return (
-    <div className="mobile-panel-screen flex flex-col overflow-hidden">
+    <div className="gc-screen mobile-panel-screen flex flex-col overflow-hidden">
       {docked && billShown && (
         <BillDock size={dockSize} onResize={setDockSize} besideList={false}>
           <BillViewer voucher={billShown} docked onExpand={() => setPaperFull(true)} onClose={() => setPaperOpen(false)} />
@@ -835,8 +835,9 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
             (slot 1 above slot 2) stays put on the right. Narrower, it sits below. */}
         <div className={layout === 'card' ? 'flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4' : 'flex flex-col gap-3'}>
           <div className="flex min-w-0 flex-col gap-3">
+            <div className="gc-head flex flex-col gap-3">
             {editing ? (
-              <div className="no-print flex flex-wrap items-center justify-center gap-3">
+              <div className="gc-keys no-print flex flex-wrap items-center justify-center gap-3">
                 <Button onClick={saveChanges} disabled={!hasRows || generating} data-enter-submit className="flex min-w-32 items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold">
                   <Save size={20} /> Save changes
                 </Button>
@@ -848,7 +849,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                 </Button>
               </div>
             ) : (
-              <div className="no-print flex flex-wrap items-center justify-center gap-3">
+              <div className="gc-keys no-print flex flex-wrap items-center justify-center gap-3">
                 {/* On a phone these live in the bar at the bottom, next to where the card is filled in. */}
                 <Button variant="outline" onClick={newCard} disabled={generating} className="hidden min-w-32 items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold md:flex">
                   <FilePlus size={20} /> New
@@ -877,7 +878,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                     already have it, one tap away on every screen. */}
               </div>
             )}
-            <div className="no-print text-center text-xs font-semibold uppercase tracking-wide text-muted">
+            <div className="gc-ref no-print text-center text-xs font-semibold uppercase tracking-wide text-muted">
               {editing ? 'Editing' : 'Next Ref No:'} <span className="ml-1 rounded bg-stone-100 px-2 py-0.5 font-mono text-sm text-stone-700 dark:bg-white/10 dark:text-stone-200">{ref.number}</span>
               {editing && <span className="ml-2 normal-case">· same number & QR</span>}
               <label className="ml-3 inline-flex items-center gap-1.5">
@@ -894,9 +895,10 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                 <span className="ml-2">Slot 2: <span className="ml-1 rounded bg-stone-100 px-2 py-0.5 font-mono text-sm text-stone-700 dark:bg-white/10 dark:text-stone-200">{ref2.number}</span></span>
               )}
             </div>
+            </div>
 
             {layout === 'card' && (
-              <div className="no-print flex flex-wrap items-center gap-2" role="tablist" aria-label="Cards in this tray pass">
+              <div className="gc-tabs no-print flex flex-wrap items-center gap-2" role="tablist" aria-label="Cards in this tray pass">
                 <CardTab title="Card 1" name={customer.name} years={years1} active={!onCard2} onSelect={() => setTab(1)} />
                 {editing ? null : secondCardOn ? (
                   <CardTab
@@ -919,7 +921,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
               </div>
             )}
 
-            <Card className="shrink-0 p-4 text-stone-800 dark:text-stone-100">
+            <Card className="gc-part shrink-0 p-4 text-stone-800 dark:text-stone-100">
               <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted">Customer</h2>
               {onCard2
                 ? <CustomerFields key="c2" value={customer2} onChange={setCustomer2} accounts={accounts} />
@@ -928,8 +930,8 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
             </Card>
 
             {/* Not overflow-hidden: a Type/Thickness list opens below its row and may pass the card's edge. */}
-            <Card className="min-h-0 shrink-0 text-stone-800 dark:text-stone-100">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 dark:border-white/10">
+            <Card className="gc-part gc-items min-h-0 shrink-0 text-stone-800 dark:text-stone-100">
+              <div className="gc-items-head flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 dark:border-white/10">
                 <div>
                   <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Items</h2>
                 </div>
@@ -975,7 +977,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
             </button>
           )}
           {layout === 'card' && (
-            <aside className={`pad-takes-place ${previewOpen ? '' : 'hidden'} md:block lg:sticky lg:top-0 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto`}>
+            <aside className={`gc-preview pad-takes-place ${previewOpen ? '' : 'hidden'} md:block lg:sticky lg:top-0 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto`}>
                 <Card className="shrink-0 p-4 text-stone-800 dark:text-stone-100">
                   {/* Slot 1 above slot 2. Stacked, the two 86 mm cards can be taller than
                       the window, so the panel (the <aside>) scrolls on its own rather
@@ -1029,7 +1031,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                           className="hidden h-[86mm] w-[54mm] flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed md:flex border-stone-300 bg-stone-50 text-muted transition hover:border-shiv-green hover:text-shiv-green dark:border-white/15 dark:bg-white/5"
                         >
                           <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-current">
-                            <Check size={16} />
+                            <Plus size={16} />
                           </span>
                           <span className="text-xs font-semibold">Add 2nd card</span>
                         </button>
@@ -1206,7 +1208,8 @@ function CardTab({ title, name, years, active, onSelect, onRemove }: {
 }) {
   return (
     <div
-      className={`flex items-center rounded-xl border transition ${
+      data-on={active ? '' : undefined}
+      className={`gc-tab flex items-center rounded-xl border transition ${
         active
           ? 'border-shiv-green bg-white shadow-sm dark:bg-stone-900'
           : 'border-stone-300 bg-stone-50 dark:border-white/15 dark:bg-white/5'
@@ -1248,7 +1251,7 @@ function GuaranteeSelect({
     <select
       value={value}
       onChange={(e) => onChange(Number(e.target.value) as GuaranteeYears)}
-      className={`${className} cursor-pointer ${value ? 'font-semibold text-shiv-red' : 'text-muted'}`}
+      className={`gc-years ${className} cursor-pointer ${value ? 'font-semibold text-shiv-red' : 'text-muted'}`}
       aria-label="Guarantee period"
     >
       <option value={0}>None</option>
@@ -1569,7 +1572,7 @@ function SizeTable({
   const cellClass =
     'w-full min-w-0 rounded border border-stone-200 bg-transparent px-2 py-1.5 text-sm text-stone-800 outline-none transition focus:border-shiv-green focus:bg-white md:border-transparent dark:border-white/10 dark:text-stone-100 dark:focus:bg-stone-950 md:dark:border-transparent'
   const sootClass =
-    'w-9 shrink-0 rounded border border-stone-200 bg-transparent px-1 py-1.5 text-sm text-muted outline-none transition focus:border-shiv-green focus:bg-white md:border-transparent dark:border-white/10 dark:focus:bg-stone-950 md:dark:border-transparent'
+    'gc-soot w-9 shrink-0 rounded border border-stone-200 bg-transparent px-1 py-1.5 text-sm text-muted outline-none transition focus:border-shiv-green focus:bg-white md:border-transparent dark:border-white/10 dark:focus:bg-stone-950 md:dark:border-transparent'
 
   // Copy the last filled row into a new row (same size/brand for the next door)
   // at the quotation's default rate, keeping a trailing blank so the table still
@@ -1630,8 +1633,8 @@ function SizeTable({
   return (
     // A brand goes on the card as it is typed: the panel's proper-case rule
     // (lib/properInputs) took "DDLED" for caps lock and made it "Ddled".
-    <div data-case="raw">
-      <div className="border-b border-stone-100 px-4 py-3 dark:border-white/10">
+    <div data-case="raw" className="gc-table">
+      <div className="gc-brand border-b border-stone-100 px-4 py-3 dark:border-white/10">
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold text-muted">Brand for this card</span>
           <ComboBox
@@ -1649,7 +1652,7 @@ function SizeTable({
         </label>
       </div>
       <div
-        className={`hidden gap-1 border-b border-stone-200 bg-stone-100 px-1 py-2 text-xs font-bold uppercase tracking-wide text-muted md:grid dark:border-white/10 dark:bg-white/5 ${gridCols}`}
+        className={`gc-cols hidden gap-1 border-b border-stone-200 bg-stone-100 px-1 py-2 text-xs font-bold uppercase tracking-wide text-muted md:grid dark:border-white/10 dark:bg-white/5 ${gridCols}`}
       >
         <span className="truncate px-2">Thickness</span>
         <span className="px-2">Type</span>
@@ -1667,7 +1670,7 @@ function SizeTable({
             key={row.id}
             onFocusCapture={() => setActiveId(row.id)}
             onPointerDown={() => setActiveId(row.id)}
-            className={`relative grid grid-cols-6 gap-x-2 gap-y-1.5 rounded-lg border p-2 pr-9 md:items-center md:gap-1 md:rounded-none md:border-0 md:border-b md:border-stone-100 md:bg-transparent md:p-0.5 md:pr-0.5 md:last:border-b-0 dark:border-white/10 md:dark:border-white/5 ${row.id === active ? 'border-shiv-green/60 bg-shiv-green/5' : 'border-stone-200'} ${gridCols}`}
+            className={`gc-row relative grid grid-cols-6 gap-x-2 gap-y-1.5 rounded-lg border p-2 pr-9 md:items-center md:gap-1 md:rounded-none md:border-0 md:border-b md:border-stone-100 md:bg-transparent md:p-0.5 md:pr-0.5 md:last:border-b-0 dark:border-white/10 md:dark:border-white/5 ${row.id === active ? 'border-shiv-green/60 bg-shiv-green/5' : 'border-stone-200'} ${gridCols}`}
           >
             {row.id !== active && (
               <button
@@ -1874,7 +1877,7 @@ function SizeTable({
           </div>
         ))}
       </div>
-      <button type="button" onClick={duplicateRow} className={rowActionClass}>
+      <button type="button" onClick={duplicateRow} className={`gc-copy ${rowActionClass}`}>
         <Copy size={15} /> Duplicate last row
       </button>
     </div>

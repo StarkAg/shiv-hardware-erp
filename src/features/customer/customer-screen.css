@@ -110,6 +110,16 @@ html.cd-page, html.cd-page body { background: #ffffff; color-scheme: light; curs
 .cd-upi-label { font: 800 2.6vh/1.1 var(--sign); text-transform: uppercase; margin-top: 1vh; padding: .6vh 1.2vh; background: var(--must); color: #ffffff; }
 .cd-upi-id { font-size: 1.9vh; color: var(--dim); margin-top: .6vh; }
 
+/* ── The customer's details, to check ──────────────────────────────── */
+.cd .cd-contact { display: flex; flex-wrap: wrap; gap: .4vh 2.4vw; color: var(--dim); font-size: 2.6vh; margin-bottom: 1.6vh; }
+.cd .cd-contact b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-check main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 3vh 5vw; }
+.cd-check h1 { font: 800 5vh/1 var(--sign); text-transform: uppercase; color: var(--must); padding-bottom: 2vh; border-bottom: 2px solid var(--ink); }
+.cd-check dl { margin: 0; }
+.cd-check dl > div { padding: 2.2vh 0; border-bottom: 1px solid var(--line); }
+.cd-check dt { font: 700 2.8vh/1.2 var(--sign); text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.cd-check dd { margin: 0; font: 700 min(9vh, 9vw)/1.1 var(--sign); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
 /* ── Waiting for a bill ───────────────────────────────────────────── */
 .cd-idle main, .cd-thanks main {
   flex: 1;

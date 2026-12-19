@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '../../lib/store'
@@ -47,6 +48,8 @@ export function PosBills() {
   const [shown, setShown] = useState(FIRST)
   const [drafts, setDrafts] = useState<KeptDraft[]>([])
   const [changed, setChanged] = useState<Set<string>>(new Set())
+  const [bar, setBar] = useState<HTMLElement | null>(null)
+  useEffect(() => setBar(document.getElementById('pos-bar-right')), [])
   const [deleting, setDeleting] = useState<KeptDraft | null>(null)
 
   // Read once the bill form has closed: it keeps its last typing as it goes.
@@ -67,15 +70,17 @@ export function PosBills() {
 
   return (
     <div className="mobile-panel-screen flex flex-col overflow-y-auto bg-white">
-      <header className="flex items-center justify-between gap-3 border-b-4 border-stone-900 px-3 py-1.5 sm:px-4 sm:pb-3 sm:pt-4">
-        <h1 className="font-[family-name:var(--sign)] text-3xl font-extrabold uppercase leading-none tracking-wide text-stone-900">Bills</h1>
+      {/* At the right end of the bar that has Back and the screen's name (PosBar). */}
+      {bar && createPortal(
         <Link
           to="/day"
-          className="flex min-h-14 items-center gap-2 border-2 border-stone-900 bg-white px-3 font-[family-name:var(--sign)] text-lg font-bold uppercase text-stone-900 active:translate-y-0.5 max-sm:min-h-11"
+          style={{ touchAction: 'manipulation' }}
+          className="flex items-center gap-2 border-l-2 border-stone-900 px-4 font-[family-name:var(--sign)] text-lg font-bold uppercase text-stone-900 active:bg-stone-100"
         >
           <BookOpen size={20} strokeWidth={2.4} /> Day Book
-        </Link>
-      </header>
+        </Link>,
+        bar,
+      )}
 
       <div className="mx-auto w-full max-w-6xl">
         <div className="p-3">
