@@ -22,6 +22,20 @@ Balances and bank details are left out: the repo is public.
    unchanged. Not live, waiting for the owner's word.
 6. **Owner: "its professional?"** Yes: Windows' own font, already on the panel's totals.
 
+7. **Owner: "Put it live".** Built on the latest main and pushed (e5988b6); the panel
+   website was checked and has the new amount font.
+8. **Owner: four AMPJ bills and two ledgers.** AMPJ is Amrapali Steels, Jolly's sister
+   firm. Posted: invoices 13273, 13527, 13753 and 1710 (BILL-1488, 1489, 1490, 1493),
+   five payments (1491, 1492, 1495 to 1497), the cash discount (1494, as a return: no
+   goods) and that discount paid back to the shop (1498). The account matches their
+   ledger to 17/9/25. The 2024 lines that cancel out are not posted.
+9. **Owner: the Amrapali return "was tried but rejected same".** BILL-565 was the shop's
+   own invoice 299 entered as a purchase. In the Trash; return BILL-1499 and its
+   cancelling entry BILL-1500 keep the trail.
+10. **Open.** The ledger with no supplier name looks like Amrapali's for 2026-27. Its
+    opening is lower than the books: the entries between 17/9/25 and 31/3/26 are
+    missing. Their ledger for 2025-26 is needed.
+
 ## A rejected return
 
 A return the supplier refuses is not deleted: keep the return, say "rejected" in its
