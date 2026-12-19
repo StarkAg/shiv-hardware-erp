@@ -1,9 +1,10 @@
 import type React from 'react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from 'convex/react'
 import { Camera, Copy, Eye, FilePlus, FileText, MessageCircle, Plus, Printer, Save, Send, Trash2, X } from 'lucide-react'
 import { Button, Card } from '../../components/ui'
+import { cardMobiles, MOST_MOBILES, withCardMobiles } from '../../lib/cardMobiles'
 import { mintCardToken } from '../../lib/cardToken'
 import { useStore } from '../../lib/store'
 import {
@@ -253,7 +254,7 @@ function cardKey(d: GuaranteeDocument): string {
   const t = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
   const dim = (x?: { inches?: number; soot?: number } | null) => (x ? `${x.inches ?? 0}.${x.soot ?? 0}` : '')
   return JSON.stringify([
-    t(d.customer?.name), String(d.customer?.mobile ?? '').replace(/\D/g, ''), String(d.date ?? '').slice(0, 10),
+    t(d.customer?.name), cardMobiles(d.customer).map((m) => m.replace(/\D/g, '')).join(), String(d.date ?? '').slice(0, 10),
     (d.items ?? []).map((it) => [t(it.brandName), t(it.thickness), t(it.sizeLabel), dim(it.height), dim(it.width), it.qty ?? '', it.amount ?? '', it.guaranteeYears ?? '']),
     d.termiteNote !== false,
   ])
@@ -532,6 +533,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
       ...c,
       name: bill.customerName || c.name,
       mobile: bill.customerPhone || c.mobile,
+      otherMobiles: bill.customerPhone2 ? [bill.customerPhone2] : bill.customerPhone ? [] : c.otherMobiles,
       uid: bill.customerUid || c.uid,
     }))
 
@@ -583,7 +585,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
       token: uuid.token,
       date: cardDateIso(),
       updatedAt: Date.now(),
-      customer: { ...customer, name: toProperCase(customer.name) },
+      customer: withCardMobiles({ ...customer, name: toProperCase(customer.name) }),
       category: DEFAULT_CATEGORY,
       height: (primary && rowDim(primary.length, primary.lengthSoot)) ?? blankDim(),
       width: (primary && rowDim(primary.height, primary.heightSoot)) ?? blankDim(),
@@ -602,7 +604,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
       token: uuid.token,
       date: cardDateIso(),
       updatedAt: Date.now(),
-      customer: { ...customer2, name: toProperCase(customer2.name) },
+      customer: withCardMobiles({ ...customer2, name: toProperCase(customer2.name) }),
       category: DEFAULT_CATEGORY,
       height: (primary && rowDim(primary.length, primary.lengthSoot)) ?? blankDim(),
       width: (primary && rowDim(primary.height, primary.heightSoot)) ?? blankDim(),
@@ -619,7 +621,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   // Customers account is opened if there is none, and a mobile or UID it
   // lacks is filled in (one already there is never overwritten).
   function saveCardCustomers() {
-    for (const c of [customer, ...(secondCardOn ? [customer2] : [])]) {
+    for (const c of [customer, ...(secondCardOn ? [customer2] : [])].map(withCardMobiles)) {
       const name = c.name.trim()
       if (!name) continue
       upsertCustomer(c)
@@ -654,8 +656,8 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   async function notifyCustomers(minted: MintedRefs) {
     const label = mintedLabel(minted)
     const recipients = [
-      { mobile: customer.mobile.trim(), name: customer.name.trim() },
-      ...(secondCardOn ? [{ mobile: customer2.mobile.trim(), name: customer2.name.trim() }] : []),
+      { mobile: cardMobiles(customer)[0] ?? '', name: customer.name.trim() },
+      ...(secondCardOn ? [{ mobile: cardMobiles(customer2)[0] ?? '', name: customer2.name.trim() }] : []),
     ].filter((r) => r.mobile)
     const seen = new Set<string>()
     const uniqueRecipients = recipients.filter((r) => (seen.has(r.mobile) ? false : seen.add(r.mobile)))
@@ -1089,7 +1091,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   )
 }
 
-type CustomerInfo = { id: string; name: string; mobile: string; uid: string; address: string }
+type CustomerInfo = { id: string; name: string; mobile: string; otherMobiles?: string[]; uid: string; address: string }
 
 /** Name, mobile and UID for one card; the same fields for card 1 and card 2. */
 /** A customer account as the name box offers it: the name without "M/s", with what the account holds. */
@@ -1149,9 +1151,19 @@ export function customerNames(
   return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const digits = (typed: string) => typed.replace(/\D/g, '').slice(0, 10)
+const mobileBox = (mobile: string) => `w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 transition ${
+  mobile.length === 10
+    ? 'border-green-500 bg-green-50 focus:border-green-600 focus:ring-green-600/20 dark:border-green-600 dark:bg-green-950/30'
+    : 'border-stone-300 bg-stone-50 focus:border-shiv-green focus:ring-shiv-green/20 dark:border-white/15 dark:bg-stone-950'
+} dark:text-stone-100`
+
 function CustomerFields({ value, onChange, accounts = [] }: { value: CustomerInfo; onChange: (next: CustomerInfo) => void; accounts?: CustomerAccount[] }) {
   const byName = useMemo(() => new Map(accounts.map((a) => [brandKey(a.name), a])), [accounts])
   const names = useMemo(() => accounts.map((a) => a.name), [accounts])
+  const others = value.otherMobiles ?? []
+  const setOthers = (next: string[]) => onChange({ ...value, otherMobiles: next })
+  const added = useRef(false)
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       {(
@@ -1169,6 +1181,8 @@ function CustomerFields({ value, onChange, accounts = [] }: { value: CustomerInf
               onChange({
                 ...value,
                 name,
+                // Another customer's first number takes the last one's others with it.
+                ...(account?.phone && account.phone !== value.mobile ? { otherMobiles: [] } : {}),
                 ...(account ? { mobile: account.phone || value.mobile, uid: account.aadhaar || value.uid } : {}),
               })
             }}
@@ -1176,24 +1190,42 @@ function CustomerFields({ value, onChange, accounts = [] }: { value: CustomerInf
           />
         </label>
       )}
-      <label className="block">
-        <span className="mb-1 block text-xs font-semibold text-muted">Mobile</span>
-        <input
-          type="tel"
-          inputMode="numeric"
-          maxLength={10}
-          value={value.mobile}
-          onChange={(e) => {
-            const typed = e.target.value.replace(/\D/g, '').slice(0, 10)
-            onChange({ ...value, mobile: typed })
-          }}
-          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 transition ${
-            value.mobile.length === 10
-              ? 'border-green-500 bg-green-50 focus:border-green-600 focus:ring-green-600/20 dark:border-green-600 dark:bg-green-950/30'
-              : 'border-stone-300 bg-stone-50 focus:border-shiv-green focus:ring-shiv-green/20 dark:border-white/15 dark:bg-stone-950'
-          } dark:text-stone-100`}
-        />
-      </label>
+      {/* The first number and a key for another; the rest come up under it, each with its own remove key. */}
+      <div className="gc-mob grid grid-cols-[minmax(0,1fr)_auto] content-start items-end gap-2">
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-muted">Mobile</span>
+          <input type="tel" inputMode="numeric" maxLength={10} value={value.mobile} onChange={(e) => onChange({ ...value, mobile: digits(e.target.value) })} className={mobileBox(value.mobile)} />
+        </label>
+        <button
+          type="button"
+          aria-label="Add another mobile number"
+          title="Add another number"
+          disabled={others.length >= MOST_MOBILES - 1}
+          onClick={() => { added.current = true; setOthers([...others, '']) }}
+          className="gc-more rounded-lg border border-stone-300 px-3 py-2"
+        >
+          <Plus size={20} />
+        </button>
+        {others.map((m, i) => (
+          <Fragment key={i}>
+            <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              aria-label={`Mobile ${i + 2}`}
+              placeholder={`Mobile ${i + 2}`}
+              value={m}
+              // Only a box just asked for takes the typing, not one that came with a saved card.
+              ref={(el) => { if (el && added.current && i === others.length - 1) { added.current = false; el.focus() } }}
+              onChange={(e) => setOthers(others.map((was, n) => (n === i ? digits(e.target.value) : was)))}
+              className={mobileBox(m)}
+            />
+            <button type="button" aria-label={`Remove mobile ${i + 2}`} title="Remove this number" onClick={() => setOthers(others.filter((_, n) => n !== i))} className="gc-more gc-less rounded-lg border border-stone-300 px-3 py-2">
+              <X size={20} />
+            </button>
+          </Fragment>
+        ))}
+      </div>
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-muted">UID</span>
         <input

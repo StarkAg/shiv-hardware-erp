@@ -2,7 +2,7 @@ import type { GuaranteeDocument, GuaranteeYears } from './types'
 import type { SizeRow } from './guaranteeRate'
 
 /** The customer box on the Card screen: every field a plain string. */
-export type CardCustomer = { id: string; name: string; mobile: string; uid: string; address: string }
+export type CardCustomer = { id: string; name: string; mobile: string; otherMobiles?: string[]; uid: string; address: string }
 
 /**
  * What a saved card puts back into the Card screen's form. No number, no QR
@@ -39,6 +39,7 @@ export function cardFill(g: GuaranteeDocument, newId: () => string): CardFill {
       id: c.id || newId(),
       name: c.name || '',
       mobile: c.mobile || '',
+      ...(c.otherMobiles?.length ? { otherMobiles: c.otherMobiles } : {}),
       uid: c.uid || '',
       address: c.address || '',
     },

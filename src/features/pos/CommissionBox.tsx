@@ -6,7 +6,7 @@ import { commissionOn, readPercent } from '../../lib/commission'
 import type { Bill } from '../../lib/types'
 
 const KEY = 'shiv-counter:commission-percent'
-const QUICK = ['5', '10', '15', '20']
+const QUICK = ['5', '10', '13', '15']
 
 /**
  * The commission on a bill, from the C on its row (owner, 19 Dec 2026): the

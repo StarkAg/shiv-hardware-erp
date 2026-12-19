@@ -504,7 +504,7 @@ export async function buildGuaranteeHtml(document, layout = 'a4') {
       </div>
       <div style="margin-top:2mm;line-height:1.5">
         <div><b>M/s </b>${esc(document.customer?.name || '—')}</div>
-        <div style="font-size:12px"><b>UID - </b>${esc(document.customer?.uid || 'N/A')} &nbsp;&nbsp;&nbsp; <b>Mobile - </b>${esc(document.customer?.mobile || 'N/A')}</div>
+        <div style="font-size:12px"><b>UID - </b>${esc(document.customer?.uid || 'N/A')} &nbsp;&nbsp;&nbsp; <b>Mobile - </b>${esc([document.customer?.mobile, ...(document.customer?.otherMobiles ?? [])].filter(Boolean).join(', ') || 'N/A')}</div>
       </div>
       <div style="display:flex;gap:6mm;margin:3mm 0;border:1px solid #999;background:#f8fafc;padding:2mm 4mm">
         <b>${esc(category)}</b><span>Size: <b>${esc(size)}</b></span><span>Qty: <b>${esc(document.qty)}</b></span>

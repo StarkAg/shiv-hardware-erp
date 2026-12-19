@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useConvex, useQuery } from 'convex/react'
 import { CloudDownload, Copy, ExternalLink, Eye, MessageCircle, Pencil, Printer, ScanLine, Trash2, X } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { cardMobiles } from '../../lib/cardMobiles'
 import { useStore } from '../../lib/store'
 import { Button, Card, Input, Page, PageHeader } from '../../components/ui'
 import { PrintPreview } from '../print/PrintPreview'
@@ -226,7 +227,7 @@ export function GuaranteeHistory() {
       (x) =>
         x.number.toLowerCase().includes(needle) ||
         (x.customer?.name ?? '').toLowerCase().includes(needle) ||
-        (x.customer?.mobile ?? '').includes(q),
+        cardMobiles(x.customer).join(' ').includes(q),
     )
     .sort((a, b) => day(b).localeCompare(day(a)) || b.number.localeCompare(a.number))
 
@@ -317,7 +318,7 @@ export function GuaranteeHistory() {
               </div>
               <div className="mt-1 text-sm">
                 {x.customer?.name || '—'}
-                {x.customer?.mobile && <span className="text-muted"> · {x.customer.mobile}</span>}
+                {x.customer?.mobile && <span className="text-muted"> · {cardMobiles(x.customer).join(', ')}</span>}
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
                 <span>{itemSummary(x)}</span>
@@ -348,7 +349,7 @@ export function GuaranteeHistory() {
                   <td className="px-4 py-2">{new Date(x.date).toLocaleDateString('en-GB')}</td>
                   <td className="px-4 py-2">
                     {x.customer?.name || '—'}
-                    <div className="text-xs text-muted">{x.customer?.mobile}</div>
+                    <div className="text-xs text-muted">{cardMobiles(x.customer).join(', ')}</div>
                   </td>
                   <td className="px-4 py-2">{itemSummary(x)}</td>
                   {convexReady && <td className="px-4 py-2"><ScanCount id={x.id} /></td>}

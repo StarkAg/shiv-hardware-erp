@@ -81,6 +81,8 @@ export interface Customer {
   name: string // "M/s ..."
   mobile: string
   altMobile?: string
+  /** More numbers on a guarantee card, after `mobile` (lib/cardMobiles). */
+  otherMobiles?: string[]
   uid?: string
   address?: string
 }

@@ -116,3 +116,8 @@
 - **Auto calculate commission in a box, from a C button in the bill row, with an editable %, by the
   total.** Built on the POS Bills list (`docs/shiv-counter-android.md`, "Bills in POS mode"). A sum only,
   nothing saved. This, the Send card and the brand in the design names go live together.
+- Live: Counter website and app at 1e19a11 (Send card, brand in the design names, C for commission).
+- **It's 5, 10, 13, 15 (the quick percents of the commission box).** Changed.
+- **In the guarantee card allow more than 1 number.** Up to three, with a plus key beside Mobile; on the
+  printed card, in Card History and to pick from in Send (`docs/send-guarantee-card.md`, last part). The
+  page the QR opens still shows the first only: both its copies have to change together, so asked.

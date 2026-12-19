@@ -167,7 +167,7 @@ export async function buildCardHtml(document) {
       <div style="position:relative;width:${CARD_W_MM}mm;height:${CARD_H_MM}mm;overflow:hidden;font-family:Arial,sans-serif;color:#000">
         <div style="position:absolute;left:${CARD_SAFE_MM}mm;top:4mm;right:${CARD_SAFE_MM}mm;font-size:7pt;font-weight:600;line-height:1.18">
           <div data-fit style="white-space:nowrap;overflow:hidden">${fitInner(`M/s ${esc(commaSpace(`${customer.name || ''}${customer.address ? `,${customer.address}` : ''}`))}`)}</div>
-          <div data-fit style="white-space:nowrap;overflow:hidden">${fitInner(`Mob - ${esc(customer.mobile || '')}`)}</div>
+          <div data-fit style="white-space:nowrap;overflow:hidden">${fitInner(`Mob - ${esc([customer.mobile, ...(customer.otherMobiles ?? [])].filter(Boolean).join(', '))}`)}</div>
           <div data-fit style="white-space:nowrap;overflow:hidden">${fitInner(`UID - ${esc(customer.uid || 'N/A')}`)}</div>
         </div>
         <div style="position:absolute;right:${CARD_SAFE_MM}mm;top:13.9mm;font-size:7pt;font-weight:500">${cardDate}</div>

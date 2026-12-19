@@ -1,3 +1,4 @@
+import { cardMobiles } from '../../lib/cardMobiles'
 import type { GuaranteeDocument } from '../../lib/types'
 import { CATEGORY_LABELS, SHOP } from '../../lib/types'
 import { formatSize, sealForYears } from '../../lib/pricing'
@@ -66,7 +67,7 @@ export function GuaranteeCard({
           <div><span className="font-bold">M/s </span>{document.customer.name || '—'}</div>
           <div className="flex gap-8 text-[12px]">
             <span><span className="font-bold">UID - </span>{document.customer.uid || 'N/A'}</span>
-            <span><span className="font-bold">Mobile - </span>{document.customer.mobile || 'N/A'}</span>
+            <span><span className="font-bold">Mobile - </span>{cardMobiles(document.customer).join(', ') || 'N/A'}</span>
           </div>
         </div>
 
@@ -186,7 +187,7 @@ export function GuaranteeCardFace({ document }: { document: GuaranteeDocument })
     <>
       <div className="absolute left-[3mm] right-[3mm] top-[4mm] text-[6pt] font-semibold leading-[1.18]">
         <FitText>M/s {commaSpace(`${customer.name || ''}${customer.address ? `,${customer.address}` : ''}`)}</FitText>
-        <FitText>Mob - {customer.mobile || ''}</FitText>
+        <FitText>Mob - {cardMobiles(customer).join(', ')}</FitText>
         <FitText>UID - {customer.uid || 'N/A'}</FitText>
       </div>
 

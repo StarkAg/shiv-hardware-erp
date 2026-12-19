@@ -204,6 +204,9 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
   :root .gc-part :is(input, select)::placeholder { color: #6b757f; font-weight: 500; }
   :root .gc-part input.bg-green-50 { border: 2px solid var(--safe); }
   :root .gc-part :is(input, select):focus { outline: 3px solid var(--ink); outline-offset: 0; border-color: var(--ink); box-shadow: none; }
+  :root .gc-more { display: grid; place-items: center; width: var(--gc-box); height: var(--gc-box); padding: 0; border: 2px solid var(--ink); border-radius: 0; background: var(--wall); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line); }
+  :root .gc-more:disabled { opacity: 1; border-color: var(--line); background: var(--key); color: #6b757f; }
+  :root .gc-less { border-color: var(--stop); color: var(--stop); }
   :root .gc-years { min-width: 9.5rem; font: 700 var(--gc-sign)/1 var(--sign) !important; }
   :root .gc-brand { padding: 0.75rem 0; border: 0; }
 

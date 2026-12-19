@@ -36,3 +36,17 @@ What is typed in "Brand for this card" shows in every line's Type box as it is t
 A line left so prints the brand; a design number typed over it stays when the brand
 changes. Nothing is stored in the line itself (a blank Type has always printed the
 brand), so the empty line at the foot, where it shows in grey, is not a line on the card.
+
+## More than one number on a card
+
+The plus key beside Mobile adds a second and a third number (owner, 19 Dec 2026). Three is
+the most the card's one "Mob" line holds at a size that can be read. They print as
+"Mob - first, second, third"; Card History shows and finds all of them; the Send box has a
+key for each, and sends to one at a time. Card from a bill brings the bill's second number.
+
+- The first number is still the customer's own: their account in the books, and the
+  WhatsApp message that goes by itself on Print, use that one only.
+- Kept as `customer.otherMobiles` on the card (`src/lib/cardMobiles.ts`); a card with one
+  number is saved exactly as before, so nothing on the server changed.
+- The page the QR opens (both copies, `qr-redirect/` and the shop site) still shows the
+  first number only. Test: `tests/browser/card-mobiles.mjs`.

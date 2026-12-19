@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, Copy, ExternalLink, Loader2, MessageCircle, Share2, X } from 'lucide-react'
 import type { GuaranteeDocument } from '../../lib/types'
 import { backForCard, backMemoryKey, cardYears, copyMessage, type CardBack } from '../../lib/cardCopy'
+import { cardMobiles } from '../../lib/cardMobiles'
 import { elementToJpeg, shareFiles } from '../../lib/shareImage'
 import { guaranteeOnlineUrl, isWhatsAppNotConnectedError, sendWhatsAppDocument } from '../../lib/printServer'
 import { shopApi, shopWhatsApp } from '../../lib/shopWhatsApp'
@@ -86,7 +87,8 @@ export function SendCardCopy({ doc, brand = '', onClose }: {
     try { was = localStorage.getItem(memory) } catch { /* no storage: matched by name */ }
     return was === 'none' ? null : ALL.find((b) => b.file === was) ?? backForCard(doc, ALL, brand)
   })
-  const [mobile, setMobile] = useState(() => (doc.customer?.mobile ?? '').replace(/\D/g, '').slice(-10))
+  const numbers = useMemo(() => cardMobiles(doc.customer).map((m) => m.replace(/\D/g, '').slice(-10)), [doc])
+  const [mobile, setMobile] = useState(numbers[0] ?? '')
   const [front, setFront] = useState<Blob | null>(null)
   const [backShot, setBackShot] = useState<Blob | null>(null)
   const [allBacks, setAllBacks] = useState(false)
@@ -130,6 +132,9 @@ export function SendCardCopy({ doc, brand = '', onClose }: {
     setError('')
     try { localStorage.setItem(memory, next?.file ?? 'none') } catch { /* asked again next time */ }
   }
+
+  /** Another number has had nothing yet, so both pictures go to it. */
+  const sendTo = (next: string) => { setMobile(next); setSent({}); setError('') }
 
   const ready = !!front && back !== undefined && (back === null || !!backShot)
   const done = !!sent.front && (back === null || (!!back && sent.back === back.file))
@@ -240,9 +245,14 @@ export function SendCardCopy({ doc, brand = '', onClose }: {
                 placeholder="10-digit mobile"
                 value={mobile}
                 disabled={!!busy}
-                onChange={(e) => { setMobile(e.target.value.replace(/\D/g, '').slice(0, 10)); setSent({}); setError('') }}
+                onChange={(e) => sendTo(e.target.value.replace(/\D/g, '').slice(0, 10))}
               />
             </label>
+            {numbers.length > 1 && (
+              <div className="scc-row scc-numbers" role="group" aria-label="Numbers on the card">
+                {numbers.map((n) => <button key={n} type="button" className="scc-key" aria-pressed={mobile === n} disabled={!!busy} onClick={() => { if (n !== mobile) sendTo(n) }}>{n}</button>)}
+              </div>
+            )}
           </div>
         </div>
 
