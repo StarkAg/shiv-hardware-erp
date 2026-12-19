@@ -1,15 +1,17 @@
 /**
  * The Signature card backs, 7, 10 and 20 years, in one look (owner, 19 Dec 2026):
- * black card, gold logo and the years seal. No frame and no GOLD / GOLD CLUB
- * line; only the years on the seal differ.
+ * black card, gold logo at the very top, years seal at the bottom left. No
+ * frame and no GOLD / GOLD CLUB line; only the years on the seal differ.
  *
  *   node scripts/make-signature-backs.mjs [folder]
  *
- * Rewrites signature-7yrs, -10yrs and -20yrs (print JPEG and thumb) from the
- * cards in public/card-backs. Give a folder to write drafts there instead: the
- * shop's print server prints whatever is in public/card-backs.
+ * Takes the logo and seals from the first, framed cards, as they were in git at
+ * commit 3277405, so it can be run any number of times. Rewrites the three print
+ * JPEGs and thumbs in public/card-backs, or writes drafts to the folder given:
+ * the shop's print server prints whatever is in public/card-backs.
  * Run it again after scripts/export-card-backs.ps1.
  */
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,58 +19,99 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const { createCanvas, loadImage } = createRequire(join(root, 'print-server', 'package.json'))('@napi-rs/canvas')
-const cards = join(root, 'public/card-backs')
-const out = process.argv[2] ?? cards
+const out = process.argv[2] ?? join(root, 'public/card-backs')
 
-const own = {}
-for (const years of [7, 10, 20]) own[years] = await loadImage(join(cards, `signature-${years}yrs.jpg`))
-const W = own[20].width
-const H = own[20].height
+const LOGO = [270, 395, 1160, 215] // x, y, width, height on the old card
+const SEAL = [236, 1858, 486, 492]
+const LOGO_SCALE = 1.18 // nearly the full width, so the name leads
+const LOGO_TOP = 150 // the cut is at 85, so about 2 mm of black above the logo
+const SEAL_SCALE = 1.28
+const SEAL_AT = { left: 172, bottom: 170 } // its left edge lines up with the logo's
 
-// x, y, width, height. The 7-year card has plain black where the variant line goes.
-const VARIANT = [235, 630, 1226, 105]
-const SEAL = [230, 1850, 500, 498]
+const original = (years) =>
+  loadImage(execFileSync('git', ['show', `3277405:public/card-backs/signature-${years}yrs.jpg`], { cwd: root, maxBuffer: 1 << 26 }))
+const first = await original(20)
+const W = first.width
+const H = first.height
 
-// The gold-logo card without its variant line and frame.
-const base = createCanvas(W, H)
-const bx = base.getContext('2d')
-bx.drawImage(own[20], 0, 0)
-bx.drawImage(own[7], ...VARIANT, ...VARIANT)
+const pixels = (image) => {
+  const c = createCanvas(image.width, image.height)
+  const x = c.getContext('2d')
+  x.drawImage(image, 0, 0)
+  return x.getImageData(0, 0, image.width, image.height).data
+}
 
-// Blend the frame out between the clean black on either side of it: the two
-// sides first, then the top and bottom bands, which take in the round corners.
-const img = bx.getImageData(0, 0, W, H)
-const d = img.data
-function blend(x0, y0, x1, y1) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))
-  const at = (t) => (Math.round(y0 + (y1 - y0) * t) * W + Math.round(x0 + (x1 - x0) * t)) * 4
-  // The card is a neutral black: grey ends keep the JPEG's gold fringe out.
-  const grey = (k) => (d[k] + d[k + 1] + d[k + 2]) / 3
-  const a = grey(at(0))
-  const b = grey(at(1))
-  for (let i = 1; i < n; i += 1) {
-    const t = i / n
-    // A little grain, so the soft shading does not show as bands.
-    const grain = Math.random() - 0.5
-    const k = at(t)
-    d[k] = d[k + 1] = d[k + 2] = Math.round(a * (1 - t) + b * t + grain)
+// The card's black is a soft round glow. Read its brightness at each distance
+// from the middle, off the right-hand part of the card where nothing is printed.
+const CX = 848
+const CY = 1107
+const sum = []
+const count = []
+const p = pixels(first)
+const read = (x0, y0, x1, y1) => {
+  for (let y = y0; y < y1; y += 2) {
+    for (let x = x0; x < x1; x += 2) {
+      const r = Math.round(Math.hypot(x - CX, y - CY) / 8)
+      const k = (y * W + x) * 4
+      sum[r] = (sum[r] ?? 0) + (p[k] + p[k + 1] + p[k + 2]) / 3
+      count[r] = (count[r] ?? 0) + 1
+    }
   }
 }
-for (let y = 262; y <= H - 250; y += 1) {
-  blend(150, y, 232, y)
-  blend(W - 151, y, W - 233, y)
+read(260, 780, 1440, 1800)
+read(780, 1800, 1440, 2340)
+read(0, 2450, W, H)
+read(0, 0, W, 145)
+const glow = []
+for (let r = 0; r < 260; r += 1) {
+  let s = 0
+  let n = 0
+  for (let k = Math.max(0, r - 4); k <= r + 4; k += 1) if (count[k]) { s += sum[k]; n += count[k] }
+  glow[r] = n ? s / n : glow[r - 1]
 }
-for (let x = 150; x < W - 150; x += 1) {
-  blend(x, 150, x, 276)
-  blend(x, H - 151, x, H - 250)
+const black = (x, y) => {
+  const r = Math.hypot(x - CX, y - CY) / 8
+  const i = Math.floor(r)
+  return glow[i] * (1 - r + i) + glow[i + 1] * (r - i)
 }
-bx.putImageData(img, 0, 0)
+
+// Lay a part of an old card on the new one: what it adds to the black there is
+// added to the black here, so no edge shows.
+function place(d, source, [sx, sy, sw, sh], dx, dy, scale) {
+  const w = Math.round(sw * scale)
+  const h = Math.round(sh * scale)
+  const c = createCanvas(w, h)
+  const x = c.getContext('2d')
+  x.imageSmoothingQuality = 'high'
+  x.drawImage(source, sx, sy, sw, sh, 0, 0, w, h)
+  const part = x.getImageData(0, 0, w, h).data
+  for (let j = 0; j < h; j += 1) {
+    for (let i = 0; i < w; i += 1) {
+      const k = (j * w + i) * 4
+      const t = ((dy + j) * W + dx + i) * 4
+      const was = black(sx + i / scale, sy + j / scale)
+      if (Math.max(Math.abs(part[k] - was), Math.abs(part[k + 1] - was), Math.abs(part[k + 2] - was)) < 5) continue
+      const now = black(dx + i, dy + j)
+      for (let n = 0; n < 3; n += 1) d[t + n] = part[k + n] - was + now
+    }
+  }
+}
 
 for (const years of [7, 10, 20]) {
   const canvas = createCanvas(W, H)
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(base, 0, 0)
-  ctx.drawImage(own[years], ...SEAL, ...SEAL)
+  const img = ctx.createImageData(W, H)
+  const d = img.data
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      const k = (y * W + x) * 4
+      d[k] = d[k + 1] = d[k + 2] = Math.round(black(x, y) + Math.random() - 0.5)
+      d[k + 3] = 255
+    }
+  }
+  place(d, first, LOGO, Math.round((W - LOGO[2] * LOGO_SCALE) / 2), LOGO_TOP, LOGO_SCALE)
+  place(d, await original(years), SEAL, SEAL_AT.left, H - SEAL_AT.bottom - Math.round(SEAL[3] * SEAL_SCALE), SEAL_SCALE)
+  ctx.putImageData(img, 0, 0)
   writeFileSync(join(out, `signature-${years}yrs.jpg`), canvas.toBuffer('image/jpeg', 95))
   const thumb = createCanvas(260, Math.round((H * 260) / W))
   thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height)

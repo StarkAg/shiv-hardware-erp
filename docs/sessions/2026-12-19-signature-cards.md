@@ -17,3 +17,14 @@ Session on the shop PC. Each owner message, then what Claude did.
   (7, 10, 20) are the black card with the gold SRT Signature logo and the years seal,
   with no frame and no GOLD / GOLD CLUB line. Still drafts: the live card images are
   not changed, waiting for the owner's word.
+- **Slot 1 + 2; Milton Super Black 5Yrs, remove this.** Sent the Signature 20 (logo
+  lower, small seal, before the changes below) once to the Epson, the same card in both
+  slots. Milton Super Black 5Yrs taken off the Card backs list and its images deleted.
+- **Remove frames from all.** `scripts/remove-card-frames.mjs` takes the frame off
+  every card back; on the wood cards the grain carries on.
+- **Logo to the top, no gap, warranty stamp bigger; don't print, just show; then make
+  the lettering and stamp sizes look good.** Signature 7, 10 and 20: logo at the top at
+  118%, seal at 128%, both on the same left margin. Nothing more printed.
+- State: the scripts and the Milton removal are on branch `feat/signature-cards-match`.
+  The new card images are drafts only, not in `public/card-backs`, and nothing is
+  deployed, waiting for the owner's word.
