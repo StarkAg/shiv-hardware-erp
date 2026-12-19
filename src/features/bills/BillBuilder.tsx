@@ -98,6 +98,7 @@ import { postingTrouble } from '../../lib/postOutbox'
 import Confirm from '../ledger/components/Confirm'
 import { indiaDate, indiaToday } from '../../lib/businessDate'
 import { customerLines, showOnCustomerScreen } from '../../lib/customerDisplay'
+import { CustomerScreenFeed } from '../customer/CustomerScreenFeed'
 
 /** How long Save waits for the books before saying there was no answer. */
 const POST_WAIT_MS = 25_000
@@ -2110,6 +2111,13 @@ function UnitField({ value, options, onPick, onNavKey, onCommit }: {
   useEffect(() => { setText(value) }, [value])
 
   const real = options.filter((o) => o.value !== '__add__')
+  // The touch look: the units are big keys under the box, one tap each, and
+  // the box is typed in only for a unit the shop has not used (owner, 19 Dec 2026).
+  const [writing, setWriting] = useState(!inPosApp)
+  const [unitKeys, setUnitKeys] = useState(false)
+  const box = useRef<HTMLInputElement>(null)
+  const keysRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (unitKeys) keysRef.current?.scrollIntoView({ block: 'nearest' }) }, [unitKeys])
   /**
    * Ranked the way a counter expects: what the typing starts, before what
    * merely contains it. Typing "s" must offer Set before Bags, or the first
@@ -2182,7 +2190,11 @@ function UnitField({ value, options, onPick, onNavKey, onCommit }: {
        which is the whole job of a picker. */
     <div className="relative w-16 shrink-0">
     <input
+      ref={box}
       type="text"
+      aria-label="Unit"
+      readOnly={!writing}
+      onClick={() => { if (!writing) setUnitKeys((on) => !on) }}
       data-bill-nav="1"
       data-bill-hist="unit"
       value={text}
@@ -2191,7 +2203,7 @@ function UnitField({ value, options, onPick, onNavKey, onCommit }: {
          the highlighted row, or keeps what you typed if nothing matches. */
       onChange={(e) => { setText(e.target.value); setOpen(!!e.target.value.trim()) }}
       onFocus={(e) => e.target.select()}
-      onBlur={() => { setTimeout(() => setOpen(false), 120); if (text.trim() && text.trim() !== value) commit(resolveTypedUnit(text)) }}
+      onBlur={() => { setTimeout(() => setOpen(false), 120); setUnitKeys(false); if (inPosApp) setWriting(false); if (text.trim() && text.trim() !== value) commit(resolveTypedUnit(text)) }}
       onKeyDown={(e) => {
         if (open && rows.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
           e.preventDefault()
@@ -2215,6 +2227,44 @@ function UnitField({ value, options, onPick, onNavKey, onCommit }: {
       }}
       className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 text-sm dark:border-white/10 dark:bg-stone-800 dark:text-white"
     />
+    {unitKeys && (
+      <div
+        ref={keysRef}
+        role="listbox"
+        aria-label="Units"
+        onMouseDown={(e) => e.preventDefault()}
+        className="absolute right-0 top-full z-30 mt-1 grid max-h-80 w-[19rem] scroll-mb-4 grid-cols-3 gap-1.5 overflow-y-auto border-2 border-stone-900 bg-white p-2"
+      >
+        {real.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="option"
+            aria-selected={o.value === value}
+            data-haptic="tap"
+            onClick={() => { setUnitKeys(false); commit(o.value); box.current?.focus(); onCommit() }}
+            className={`min-h-14 truncate px-1 text-lg font-bold ${o.value === value ? 'bg-shiv-green text-white' : 'bg-stone-100 text-stone-900'}`}
+          >
+            {o.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          data-haptic="tap"
+          onClick={() => {
+            setUnitKeys(false)
+            // Out of the box and in again, so the letters come up for it.
+            box.current?.blur()
+            setWriting(true)
+            setText('')
+            requestAnimationFrame(() => box.current?.focus())
+          }}
+          className="col-span-3 flex min-h-14 items-center justify-center gap-1.5 border border-stone-400 text-base font-semibold text-stone-900"
+        >
+          <Plus size={18} /> New unit
+        </button>
+      </div>
+    )}
     {open && rows.length > 0 && (
       /* Wider than the 4rem box so "Set" and "Sqft" are not clipped, and it
          opens leftwards because the unit sits mid-row with the amount to its
@@ -4491,6 +4541,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     return (
       <ListPanelContext.Provider value={setPanelList}>
         <TallyListPanel list={panelList} />
+        {inPosApp && convexEnabled() && forCustomer && <CustomerScreenFeed />}
 
       {asking === 'delete' && (
         <Confirm

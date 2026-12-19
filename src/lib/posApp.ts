@@ -30,7 +30,7 @@ export const inAndroidApp = typeof navigator !== 'undefined' && (
   /ShivCounterApp\//.test(navigator.userAgent) ||
   // Trying the POS look in a phone's browser against `npm run dev`:
   // http://<pc>:5180/counter.html?pos#/pos. Never in a build.
-  (import.meta.env.DEV && /[?&]pos\b/.test(location.search))
+  (import.meta.env.DEV && typeof location !== 'undefined' && /[?&]pos\b/.test(location.search))
 )
 
 /**

@@ -7,10 +7,13 @@ import { Button, Input, Page, PageHeader, Select } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { convexEnabled } from '../../lib/convexSync'
 import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
+import { inPosApp } from '../../lib/posApp'
 import PadPaper from './PadPaper'
 import { dropFirstSheets, mergeSheets, needsSending, newPadBill, normalisePad, padDate, toShared, type PadBill, type SharedSheet } from './pad'
 
 const STORE_KEY = 'shiv.pad.bills'
+/** The sheet last printed or sent from here: at the POS the page then opens on a blank one. */
+const DONE_KEY = 'shiv.pad.done'
 
 /**
  * The Advance history as this device has it, oldest first: the shared one
@@ -128,11 +131,29 @@ const COPIES = 2
  * not the books, like the Slip.
  */
 export function PadMaker() {
-  const [book, setBook] = useState<Book>(readBook)
+  const [book, setBook] = useState<Book>(() => {
+    const kept = readBook()
+    let done: string | null = null
+    try { done = localStorage.getItem(DONE_KEY) } catch { /* private window */ }
+    if (!inPosApp || !done || done !== kept.curId) return kept
+    // The last customer's sheet is in the history; this one is the next customer's.
+    const sheet = newPadBill()
+    return { ...kept, curId: sheet.id, bills: [...kept.bills, sheet] }
+  })
+  const finished = () => { try { localStorage.setItem(DONE_KEY, bill.id) } catch { /* private window */ } }
   const [printing, setPrinting] = useState<PadBill[] | null>(null)
   const [busy, setBusy] = useState(false)
   const cur = Math.max(0, book.bills.findIndex((item) => item.id === book.curId))
   const bill = book.bills[cur]
+
+  // A blank sheet at the POS opens on the customer's name, the keys up.
+  useEffect(() => {
+    if (!inPosApp || bill.customer.trim() || bill.lines.trim()) return
+    const timer = setTimeout(() => document.querySelector<HTMLInputElement>('[data-pad-customer]')?.focus(), 80)
+    return () => clearTimeout(timer)
+    // Only as a sheet is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill.id])
 
   useEffect(() => {
     try {
@@ -179,6 +200,7 @@ export function PadMaker() {
     const done = () => {
       document.body.classList.remove('printing-pad')
       setPrinting(null)
+      finished()
     }
     window.addEventListener('afterprint', done, { once: true })
     // The letterhead must be loaded before the page is laid out for the printer.
@@ -192,6 +214,7 @@ export function PadMaker() {
       const blob = await elementToJpeg(<div><PadPaper bill={bill} /></div>, { scale: 2, quality: 0.93 })
       const name = (bill.customer.trim() || 'sheet').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')
       const how = await shareJpeg(blob, `pad-${padDate(bill.date).replace(/\//g, '-')}-${name}.jpg`)
+      finished()
       if (how === 'saved') toast('Sheet saved as a picture')
     } catch {
       toast('Could not make the picture', 'error')
@@ -233,7 +256,7 @@ export function PadMaker() {
               <Input label="Date" type="date" value={bill.date} onChange={(e) => set('date', e.target.value)} />
               <Input label="Ref. No." data-case="raw" value={bill.refNo} onChange={(e) => set('refNo', e.target.value)} />
             </div>
-            <Input label="M/s. (customer)" value={bill.customer} onChange={(e) => set('customer', e.target.value)} />
+            <Input label="M/s. (customer)" data-pad-customer="" value={bill.customer} onChange={(e) => set('customer', e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
               <Input label="Place" value={bill.place} onChange={(e) => set('place', e.target.value)} />
               <Input label="Mob." inputMode="tel" value={bill.phone} onChange={(e) => set('phone', e.target.value)} />

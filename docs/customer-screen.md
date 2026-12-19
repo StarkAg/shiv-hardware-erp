@@ -42,9 +42,17 @@ In the desktop app on one screen:
 ## On a phone
 
 `https://shiv-panel.vercel.app/#/customer`, opened in the phone's browser (the shop PIN once).
-It shows the bill being typed on a Counter in POS mode on the website or in the Android app,
-through the cloud. A bill typed in the PC app stays on the PC's own second screen and does not
-reach the phone.
+It shows the bill as it is typed on any Counter in POS mode: the website, the Android app or
+the PC app.
+
+The bill is sent only while this page is open on another device (owner, 19 Dec 2026). The page
+says it is open every minute (`customerScreen:opened`) and when it is closed or put away
+(`closed`); the bill form on the POS listens (`src/features/customer/CustomerScreenFeed.tsx`)
+and sends from the moment there is one. Not heard from for two and a half minutes, it counts as
+closed. Two POS typing at once: the screen shows whichever typed last.
+
+This needs the functions in `convex/customerScreen.ts` deployed. Until they are, it works as
+before: the website and the Android app always send, the PC app does not.
 
 ## Bills typed on the phone POS
 

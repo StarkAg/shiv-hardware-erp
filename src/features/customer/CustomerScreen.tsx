@@ -12,9 +12,10 @@
  */
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import QRCode from 'qrcode'
-import { useQuery } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
-import { onCustomerScreen, PHONE_FRESH_MS, type CustomerScreenState } from '../../lib/customerDisplay'
+import { onCustomerScreen, PHONE_FRESH_MS, SCREEN_BEAT_MS, type CustomerScreenState } from '../../lib/customerDisplay'
+import { deviceId } from '../../lib/device'
 import { assetPath } from '../../lib/assets'
 import './customer-screen.css'
 
@@ -31,8 +32,8 @@ const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximum
 const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 const rs = (n: number) => `₹${money.format(n)}`
 
-/** Where a state came from: this PC's bill form, or the phone POS through the cloud. */
-type Source = 'here' | 'phone'
+/** Where a state came from: 'here' (this PC's bill form), or the id of the POS that sent it through the cloud. */
+type Source = string
 type Take = (next: CustomerScreenState, source: Source) => void
 
 // The cloud feed (the phone POS's bills) needs Convex, which main.tsx only
@@ -45,16 +46,52 @@ const cloudReady = Boolean((import.meta.env.VITE_CONVEX_URL as string | undefine
  */
 function PhoneFeed({ take }: { take: Take }) {
   const row = useQuery(anyApi.customerScreen.current, {}) as
-    | { state: CustomerScreenState; at: number }
+    | { state: CustomerScreenState; from: string; at: number }
     | null
     | undefined
   const seen = useRef(0)
   useEffect(() => {
     if (!row || row.at === seen.current) return
     seen.current = row.at
+    // This PC's own bill, come back round through the cloud: shown already, and newer.
+    if (row.from === deviceId()) return
     if (Date.now() - row.at > PHONE_FRESH_MS) return
-    take(row.state, 'phone')
+    take(row.state, row.from)
   }, [row, take])
+  return null
+}
+
+/**
+ * Says this screen is open, every minute while it is looked at, so a POS sends
+ * its bill here (CustomerScreenFeed); and says so when it is closed or put away.
+ * A phone or tablet is kept from going dark meanwhile, where it allows that.
+ */
+function SayOpen() {
+  const seen = useMutation(anyApi.customerScreen.opened)
+  const gone = useMutation(anyApi.customerScreen.closed)
+  useEffect(() => {
+    const device = deviceId()
+    let awake: { release(): Promise<void> } | null = null
+    // Not there yet, or no signal: the bill still comes the way it did before.
+    const beat = () => { if (!document.hidden) void seen({ device }).catch(() => undefined) }
+    const away = () => { void gone({ device }).catch(() => undefined) }
+    const stayOn = async () => {
+      try { awake = await (navigator as unknown as { wakeLock?: { request(kind: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen') ?? null } catch { /* not allowed */ }
+    }
+    const turned = () => { if (document.hidden) away(); else { beat(); void stayOn() } }
+    beat()
+    void stayOn()
+    const every = setInterval(beat, SCREEN_BEAT_MS)
+    document.addEventListener('visibilitychange', turned)
+    window.addEventListener('pagehide', away)
+    return () => {
+      clearInterval(every)
+      document.removeEventListener('visibilitychange', turned)
+      window.removeEventListener('pagehide', away)
+      void awake?.release().catch(() => undefined)
+      away()
+    }
+  }, [seen, gone])
   return null
 }
 
@@ -140,6 +177,7 @@ export function CustomerScreen() {
   return (
     <>
       {cloudReady && <QuietFail><PhoneFeed take={take} /></QuietFail>}
+      {cloudReady && <QuietFail><SayOpen /></QuietFail>}
       <Screen state={state} />
     </>
   )

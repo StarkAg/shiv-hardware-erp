@@ -29,6 +29,7 @@ try {
       const brands = [{ id: 'a', category: 'readymade-door', name: 'Arya Membrane', rate: 170, guaranteeYears: 0 }]
       if (!localStorage.getItem('shiv-panel:v7')) localStorage.setItem('shiv-panel:v7', JSON.stringify({
         bills: [bill('1', 'Rajesh Kumar', '9000000001'), bill('2', 'Ramesh Sharma', '')],
+        units: ['Pc', 'Set', 'Kg', 'Sheet', 'Pkt'],
         sets: [{ id: 'C1', name: 'C1', brands }],
       }))
     })

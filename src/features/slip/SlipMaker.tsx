@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ImageDown, Plus, Printer, RotateCcw, X } from 'lucide-react'
-import { Button, Input, Page, PageHeader } from '../../components/ui'
+import { History, ImageDown, Plus, Printer, RotateCcw, X } from 'lucide-react'
+import { Button, Input, Page, PageHeader, Select } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { elementToJpeg, shareJpeg } from '../../lib/shareImage'
+import { inPosApp } from '../../lib/posApp'
 import SlipPaper from './SlipPaper'
 import {
   amountFromRate,
@@ -19,16 +20,34 @@ import {
 } from './slip'
 
 const DRAFT_KEY = 'shiv.slip.draft'
+/** Set once the slip on the screen has been printed or sent: the next time the page opens it is a new customer's. */
+const DONE_KEY = 'shiv.slip.done'
+/** That finished slip, kept so it can be brought back and printed again. */
+const LAST_KEY = 'shiv.slip.last'
+
+const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
+const keep = (key: string, value: string | null) => {
+  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value) } catch { /* private window */ }
+}
+const blankAfter = (slip: Slip): Slip => ({ number: nextNumber(slip.number), previous: '', note: DEFAULT_NOTE, rows: [newRow()] })
 
 function readDraft(): Slip {
   try {
     const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') as Slip | null
-    if (saved && Array.isArray(saved.rows)) return saved
+    if (saved && Array.isArray(saved.rows)) {
+      // At the POS a finished slip does not meet the next customer.
+      if (!inPosApp || !read(DONE_KEY)) return saved
+      keep(LAST_KEY, JSON.stringify(saved))
+      keep(DONE_KEY, null)
+      return blankAfter(saved)
+    }
   } catch {
     // A draft that will not read is no worse than no draft.
   }
-  return FIRST_SLIP
+  return inPosApp ? blankAfter(FIRST_SLIP) : FIRST_SLIP
 }
+
+const UNITS = ['Pc', 'Set', 'Kg', 'Mtr', 'Box', 'Pkt']
 
 const cellClass = 'px-2 py-1.5'
 // A phone gives the item its own line above the figures; wider, one line each.
@@ -46,6 +65,24 @@ export function SlipMaker() {
       // Private window or full storage: the slip on screen still works.
     }
   }, [slip])
+
+  // The first item in hand as a blank slip opens at the POS, and so the keys up.
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    if (!inPosApp || printedRows(slip.rows).length) return
+    const timer = setTimeout(() => document.querySelector<HTMLInputElement>('[data-slip-item]')?.focus(), 80)
+    return () => clearTimeout(timer)
+    // Only as it opens, and on New slip.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round])
+
+  const [last, setLast] = useState<string | null>(() => (inPosApp ? read(LAST_KEY) : null))
+  const bringBack = () => {
+    if (!last) return
+    if (printedRows(slip.rows).length && !window.confirm('Put this slip away and bring the last one back?')) return
+    try { setSlip(JSON.parse(last) as Slip); keep(DONE_KEY, '1') } catch { setLast(null) }
+  }
+  const finished = () => { keep(DONE_KEY, '1'); keep(LAST_KEY, JSON.stringify(slip)); if (inPosApp) setLast(JSON.stringify(slip)) }
 
   const setField = (field: 'number' | 'previous' | 'note', value: string) =>
     setSlip((current) => ({ ...current, [field]: value }))
@@ -72,8 +109,11 @@ export function SlipMaker() {
     })
 
   const startNew = () => {
-    if (printedRows(slip.rows).length && !window.confirm('Clear this slip and start the next number?')) return
-    setSlip({ number: nextNumber(slip.number), previous: '', note: DEFAULT_NOTE, rows: [newRow()] })
+    const done = inPosApp && Boolean(read(DONE_KEY))
+    if (!done && printedRows(slip.rows).length && !window.confirm('Clear this slip and start the next number?')) return
+    keep(DONE_KEY, null)
+    setSlip(blankAfter(slip))
+    setRound((n) => n + 1)
   }
 
   const saveImage = async () => {
@@ -82,6 +122,7 @@ export function SlipMaker() {
       // The wrapper takes the white the picture maker paints on its outermost element, not the paper.
       const blob = await elementToJpeg(<div><SlipPaper slip={slip} /></div>, { scale: 3, quality: 0.95 })
       const how = await shareJpeg(blob, `slip-${stampedNumber(slip.number)}.jpg`)
+      finished()
       if (how === 'saved') toast('Slip saved as a picture')
     } catch {
       toast('Could not make the picture', 'error')
@@ -94,6 +135,7 @@ export function SlipMaker() {
     document.body.classList.add('printing-slip')
     window.addEventListener('afterprint', () => document.body.classList.remove('printing-slip'), { once: true })
     window.print()
+    finished()
   }
 
   return (
@@ -103,8 +145,9 @@ export function SlipMaker() {
         subtitle="Written the way the shop's slip is. Not entered in the books."
         actions={
           <>
+            {last && <Button variant="outline" onClick={bringBack}><History />Last slip</Button>}
             <Button variant="outline" onClick={startNew}><RotateCcw />New slip</Button>
-            <Button variant="outline" onClick={print}><Printer />Print</Button>
+            <Button variant="outline" onClick={print} data-slip-print=""><Printer />Print</Button>
             <Button onClick={saveImage} disabled={busy}><ImageDown />{busy ? 'Making...' : 'Save image'}</Button>
           </>
         }
@@ -133,15 +176,28 @@ export function SlipMaker() {
               {slip.rows.map((row, index) => (
                 <div key={row.id} className={`${rowClass} mb-3 grid md:mb-1`}>
                   <div className="col-span-5 md:col-span-1">
-                    <Input className={cellClass} placeholder="Item" aria-label="Item" autoFocus={index > 0 && index === slip.rows.length - 1 && !row.item} value={row.item} onChange={(e) => setRow(row.id, { item: e.target.value })} />
+                    <Input className={cellClass} placeholder="Item" aria-label="Item" data-slip-item={index} onKeyDown={(e) => {
+                      // Enter on an empty line after the goods: the slip is done, to Print.
+                      if (e.key !== 'Enter' || row.item.trim() || index === 0) return
+                      e.preventDefault()
+                      document.querySelector<HTMLButtonElement>('[data-slip-print]')?.focus()
+                    }} autoFocus={index > 0 && index === slip.rows.length - 1 && !row.item} value={row.item} onChange={(e) => setRow(row.id, { item: e.target.value })} />
                   </div>
-                  <Input className={cellClass} placeholder="Qty" aria-label="Qty" inputMode="decimal" value={row.qty} onChange={(e) => setRow(row.id, { qty: e.target.value })} />
-                  <Input className={cellClass} placeholder="Unit" aria-label="Unit" list="slip-units" value={row.unit} onChange={(e) => setRow(row.id, { unit: e.target.value })} />
+                  <Input className={cellClass} placeholder="Qty" aria-label="Qty" inputMode="decimal" data-pos-after={`[data-slip-amount="${index}"]`} value={row.qty} onChange={(e) => setRow(row.id, { qty: e.target.value })} />
+                  {inPosApp ? (
+                    <Select className={cellClass} aria-label="Unit" value={row.unit} onChange={(e) => setRow(row.id, { unit: e.target.value })}>
+                      {(UNITS.includes(row.unit) ? UNITS : [row.unit, ...UNITS]).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                    </Select>
+                  ) : (
+                    <Input className={cellClass} placeholder="Unit" aria-label="Unit" list="slip-units" value={row.unit} onChange={(e) => setRow(row.id, { unit: e.target.value })} />
+                  )}
                   <Input className={cellClass} placeholder="Rate" aria-label="Rate" inputMode="decimal" value={row.rate} onChange={(e) => setRow(row.id, { rate: e.target.value })} />
                   <Input
                     className={cellClass}
                     placeholder="Amount"
                     aria-label="Amount"
+                    data-slip-amount={index}
+                    data-pos-enter=""
                     inputMode="decimal"
                     value={row.amount}
                     onChange={(e) => setRow(row.id, { amount: e.target.value })}
@@ -166,12 +222,7 @@ export function SlipMaker() {
               ))}
             </div>
             <datalist id="slip-units">
-              <option value="Pc" />
-              <option value="Set" />
-              <option value="Kg" />
-              <option value="Mtr" />
-              <option value="Box" />
-              <option value="Pkt" />
+              {UNITS.map((unit) => <option key={unit} value={unit} />)}
             </datalist>
 
             <div className="flex items-center justify-between">

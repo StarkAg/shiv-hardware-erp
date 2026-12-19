@@ -231,6 +231,13 @@ export function PosNumberPad() {
         return
       }
     }
+    // A box with an Enter of its own (a slip's amount, which opens the next line).
+    if (dir === 1 && from.dataset.posEnter !== undefined) {
+      movedAt.current = 0
+      padAt.current = 0
+      from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      return
+    }
     movedAt.current = Date.now()
     // A box that says where Next goes: past the ones a counter sale leaves empty.
     const after = dir === 1 && from.dataset.posAfter ? document.querySelector<HTMLInputElement>(from.dataset.posAfter) : null

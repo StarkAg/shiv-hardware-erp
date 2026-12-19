@@ -59,3 +59,14 @@
 - **There is a customer side screen too; a link to open it on a phone.**
   shiv-panel.vercel.app/#/customer (`docs/customer-screen.md`, "On a phone").
   All of the above is pushed; the Counter is not deployed yet, asked.
+- **Make it live.** Counter website and app deployed at 886764d: the letter keyboard and fixes.
+- **How can we make it 10?** Fewer taps, and one real run on the POS. The slip and the pad bill
+  now open blank with the keys up once the last one is printed or sent; a slip's Next goes item,
+  quantity, amount, next line; Last slip brings the printed one back.
+- **The bill should show live on the customer screen, only when that page is open on some
+  device.** Built (`docs/customer-screen.md`, "On a phone"); needs the Convex deploy, asked.
+- **A drop-down can be given for units.** Tapping Unit on a bill at the POS opens the shop's
+  units as big keys; New unit to type one.
+- **Please update the Shiv Counter app. Do not do much testing, I test myself.** Type check and
+  build only, then deployed to the Counter website and app. The new slip, pad bill and unit
+  picking were not walked through by touch.

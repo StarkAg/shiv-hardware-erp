@@ -13,11 +13,13 @@
  *   - a customer window opened after the bill was started: the last message,
  *     kept in localStorage.
  *
- * Nothing is sent to a server. The screen only shows what this PC's bill
- * form tells it.
+ * And a fourth, for a POS: through the cloud to the screen on another device (a
+ * phone or tablet facing the customer), sent only while that screen is open
+ * somewhere (CustomerScreenFeed tells setCustomerScreenOpen).
  */
 import type { BillItem } from './types'
 import { anyApi } from 'convex/server'
+import { deviceId } from './device'
 import { inPosApp } from './posApp'
 
 export type CustomerLine = {
@@ -57,10 +59,35 @@ export function showOnCustomerScreen(state: CustomerScreenState) {
   try { localStorage.setItem(KEPT, json) } catch { /* private window */ }
   try { open()?.postMessage(state) } catch { /* closed */ }
   try { window.shivDesktop?.customerScreen?.send(state) } catch { /* old shell */ }
-  // The phone POS has no screen of its own facing the customer: it sends the
-  // bill through the cloud to the counter's (convex/customerScreen.ts). The PC
-  // app in POS mode has its own screen beside it, so it keeps to that.
-  if (inPosApp && !window.shivDesktop) toCloud(state)
+  lastState = state
+  if (goesToCloud()) toCloud(state)
+}
+
+let lastState: CustomerScreenState | null = null
+/** Whether the customer screen is open on another device; null while that is not known. */
+let screenOpen: boolean | null = null
+
+/**
+ * A POS sends its bill through the cloud (convex/customerScreen.ts) while a
+ * customer screen is open on another device, and not otherwise. While it is not
+ * known (no answer yet, or a cloud without the question), it is as it was: the
+ * phone and the website send, the PC app, with a screen of its own, does not.
+ */
+const goesToCloud = () => inPosApp && (screenOpen ?? !window.shivDesktop)
+
+/** A screen that says nothing for this long is taken as closed: it speaks every minute. */
+export const SCREEN_GONE_MS = 150_000
+export const SCREEN_BEAT_MS = 60_000
+
+/** Told by the bill form's feed. A screen just opened gets the bill in hand at once. */
+export function setCustomerScreenOpen(open: boolean | null) {
+  const was = screenOpen
+  if (open === was) return
+  screenOpen = open
+  if (!inPosApp) return
+  if (open && lastState) toCloud(lastState)
+  // Closed half way through a bill: the next one to open must not find it there.
+  else if (open === false && was) toCloud({ mode: 'idle' })
 }
 
 /** How long a bill put in the cloud by the phone is still worth showing. */
@@ -87,7 +114,7 @@ function toCloud(state: CustomerScreenState) {
         const client = convexHttp()
         if (!client) break
         try {
-          await withTimeout(client.mutation(anyApi.customerScreen.show, { state: sending, from: 'phone' }), 8000)
+          await withTimeout(client.mutation(anyApi.customerScreen.show, { state: sending, from: deviceId() }), 8000)
         } catch { /* no signal: the next change tries again */ }
       }
     } finally {
