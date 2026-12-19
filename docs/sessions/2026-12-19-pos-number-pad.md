@@ -132,4 +132,5 @@
 - **In POS mode make the billing page clean; no pic needed, a 0 pic flow. Use the full display size the
   best way. Give a preview button to see the bill.** Built, POS mode only (`docs/shiv-counter-android.md`,
   "The bill form at the POS"). The keyboard form is the same, compared picture to picture. Bills made by
-  touch on a local copy at four screen sizes; no real save or print. Not live yet: asked.
+  touch on a local copy at four screen sizes; no real save or print. Asked first.
+- **Make it live.** Live: the new POS bill page, Counter website and app at 5189ce8.
