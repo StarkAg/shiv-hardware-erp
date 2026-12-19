@@ -134,3 +134,6 @@
   "The bill form at the POS"). The keyboard form is the same, compared picture to picture. Bills made by
   touch on a local copy at four screen sizes; no real save or print. Asked first.
 - **Make it live.** Live: the new POS bill page, Counter website and app at 5189ce8.
+- **Hide the quotation's print preview in a button.** A Preview key after Print, on every quotation, POS
+  mode only (`docs/shiv-counter-android.md`, "The quotation at the POS"). Checked by touch on a local copy
+  at four screen sizes. Put live on the Counter website and app.

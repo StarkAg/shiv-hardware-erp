@@ -256,6 +256,14 @@ last part of `src/counter-look.css`).
 - "Open a downloaded copy" and the "Accounting Voucher Creation" line are not at the POS.
 - Test: `tests/browser/pos-bill.mjs`.
 
+### The quotation at the POS
+
+Owner, 19 Dec 2026, of the print preview beside the sizes: "hide it in a button". In POS mode every
+quotation has a Preview key after Print (`src/features/quotation/QuotePreview.tsx`); the page opens
+over the screen, and Back, Close, Escape or a touch beside it shuts it. The sizes and prices have the
+whole width. The Water proof only switch, on block board, stands beside Customer details. The keyboard
+Counter keeps the page at the side.
+
 ### Back, on every screen
 
 Owner, 19 Dec 2026: "back button in each screen around top". Every POS screen but the tiles has

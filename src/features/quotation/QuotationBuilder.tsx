@@ -1,8 +1,7 @@
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { workingDate } from '../../lib/businessDate'
 import { Link, useParams } from 'react-router-dom'
-import { createPortal } from 'react-dom'
-import { ArrowRight, Calculator, Maximize2, Minus, Plus, Printer, Save, Share2, Trash2, X } from 'lucide-react'
+import { ArrowRight, Calculator, Maximize2, Minus, Plus, Printer, Save, Share2, Trash2 } from 'lucide-react'
 import { MAX_SETS, useStore } from '../../lib/store'
 import {
   CATEGORY_LABELS,
@@ -25,6 +24,7 @@ import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstShee
 import { saveAluCosting, saveAluCostingNow, useAluCosting } from '../../lib/aluCostingStore'
 import { sheetSize, type AluSheet } from '../../lib/aluSheet'
 import { NextCustomerKeys } from './NextCustomerKeys'
+import { BigPreview, QuotePreviewKey } from './QuotePreview'
 import { AluSheetCostTable } from './AluSheetCostTable'
 import { calcAllUpvcBrands, isUpvc } from '../../lib/upvc'
 import { FIXED_CARDS, FIXED_CARD_META, isFixedCard } from '../../lib/data/fixedCards'
@@ -575,6 +575,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
               {printState === 'printing' ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
               {printState === 'printing' ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
             </Button>
+            <QuotePreviewKey quote={doc} />
           </div>
           {/* The next customer, without going Home: the same product empty, or another product. */}
           <NextCustomerKeys onNew={!fixed && !id ? onNew : undefined} guard={leaveDraft} />
@@ -589,9 +590,10 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
             above the prices on a tablet. */}
         <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-3 xl:overflow-y-auto">
         {/* Optional customer details — hidden for fixed rate cards (no inputs) */}
-        {!fixed && (
-        <div className="shrink-0">
-          <Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" />
+        {(!fixed || (inPosApp && hasSections(cat))) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
+          {!fixed && <Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" />}
+          {inPosApp && hasSections(cat) && <Toggle checked={waterProofOnly} onChange={toggleWaterProofOnly} label="Water proof only" />}
         </div>
         )}
 
@@ -1010,7 +1012,8 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
           </div>
         )}
         </div>
-        <div className="order-last md:order-none xl:flex xl:w-[min(50%,calc((100dvh-280px)*0.707+30px))] xl:shrink-0 xl:flex-col">
+        {/* At the POS the page opens from its Preview key, and the prices have the whole width. */}
+        {!inPosApp && <div className="order-last md:order-none xl:flex xl:w-[min(50%,calc((100dvh-280px)*0.707+30px))] xl:shrink-0 xl:flex-col">
           {/* What goes on the page is decided right above the page itself. */}
           {hasSections(cat) && (
               <button
@@ -1026,7 +1029,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
               </button>
             )}
           <InlineQuotationPreview quote={doc} side />
-        </div>
+        </div>}
       </div>
 
       {(!alu || bySheet) && (
@@ -1198,52 +1201,6 @@ function InlineQuotationPreview({ quote: latest, side = false }: { quote: Quotat
         </div>
       </div>
     </div>
-  )
-}
-
-/**
- * The page as it prints, over the whole screen: as wide as the window allows
- * (up to half again its printed size), scrolling down the page. Close, Escape
- * or a tap beside the page puts it away.
- */
-function BigPreview({ quote, onClose }: { quote: Quotation; onClose: () => void }) {
-  const fit = () => Math.min(1.5, Math.max(0.3, (window.innerWidth - 48) / A4_W))
-  const [scale, setScale] = useState(fit)
-  useEffect(() => {
-    const resize = () => setScale(fit())
-    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('resize', resize)
-    window.addEventListener('keydown', key)
-    return () => { window.removeEventListener('resize', resize); window.removeEventListener('keydown', key) }
-  }, [onClose])
-
-  return createPortal(
-    <div className="no-print fixed inset-0 z-[80] flex flex-col bg-stone-950/85" role="dialog" aria-modal="true" aria-label="Print preview, enlarged">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white">
-        <span className="text-sm font-bold uppercase tracking-wide">Print Preview</span>
-        <button
-          type="button"
-          onClick={onClose}
-          autoFocus
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-semibold text-stone-900 shadow active:translate-y-px"
-        >
-          <X className="h-4 w-4" aria-hidden />
-          Close
-        </button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto px-4 pb-6" onClick={onClose}>
-        <div
-          className="mx-auto overflow-hidden bg-white shadow-2xl"
-          style={{ width: Math.round(A4_W * scale), height: Math.round(A4_H * scale) }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div style={{ width: A4_W, height: A4_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-            <QuotationPrint quote={quote} />
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body,
   )
 }
 

@@ -17,6 +17,8 @@ import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
 import { NextCustomerKeys } from './NextCustomerKeys'
+import { QuotePreviewKey } from './QuotePreview'
+import { inPosApp } from '../../lib/posApp'
 
 /**
  * The Bed Inner Ply quotation: boards in feet, their total sq ft, and what that
@@ -138,7 +140,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
             {CATEGORY_LABELS['bed-inner-ply']}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className={`flex gap-2 ${inPosApp ? 'max-md:flex-wrap' : ''}`}>
           <Button variant="outline" onClick={share} disabled={!ready || sharing} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
             <Share2 size={16} /> {sharing ? 'Sharing' : 'WhatsApp'}
           </Button>
@@ -147,6 +149,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
             {printing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
             {printing ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
           </Button>
+          <QuotePreviewKey quote={ready ? buildQuote() : undefined} />
           <span className="ml-auto"><NextCustomerKeys onNew={id ? undefined : onNew} /></span>
         </div>
       </div>
@@ -246,7 +249,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
           </ul>
         </div>
 
-        {ready && <Preview quote={buildQuote()} />}
+        {ready && !inPosApp && <Preview quote={buildQuote()} />}
       </div>
     </div>
   )

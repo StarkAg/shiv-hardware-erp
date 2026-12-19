@@ -16,6 +16,8 @@ import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
 import { NextCustomerKeys } from './NextCustomerKeys'
+import { QuotePreviewKey } from './QuotePreview'
+import { inPosApp } from '../../lib/posApp'
 import { DimInput } from './DimInput'
 
 /**
@@ -258,7 +260,7 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
             {CATEGORY_LABELS['size-rates']}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className={`flex gap-2 ${inPosApp ? 'max-md:flex-wrap' : ''}`}>
           <Button variant="outline" onClick={share} disabled={!ready || sharing} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
             <Share2 size={16} /> {sharing ? 'Sharing' : 'WhatsApp'}
           </Button>
@@ -270,6 +272,7 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
             {printing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
             {printing ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
           </Button>
+          <QuotePreviewKey quote={ready ? buildQuote() : undefined} />
           <span className="ml-auto"><NextCustomerKeys onNew={id ? undefined : onNew} /></span>
         </div>
       </div>
@@ -472,7 +475,7 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
           </div>
         </div>
 
-        {ready && <Preview quote={buildQuote()} />}
+        {ready && !inPosApp && <Preview quote={buildQuote()} />}
       </div>
     </div>
   )
