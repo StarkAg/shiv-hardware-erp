@@ -57,7 +57,7 @@ Every number box (type number or tel, or inputmode numeric / decimal / tel)
 gets the pad instead of the phone's keyboard. The first key replaces what is
 in the box, as on a till. **Next** is the PC's Enter (`lib/enterFlow`): past
 the last box it lands on the screen's Print button. **Done** puts it away.
-Counts and phone numbers have no point key. A box can opt out with
+The point key is off for counts and phone numbers. A box can opt out with
 `data-pos-pad="off"`.
 
 For the touch POS (owner, 19 Dec 2026: "the buttons are not fast typing friendly"):
@@ -72,8 +72,9 @@ For the touch POS (owner, 19 Dec 2026: "the buttons are not fast typing friendly
   always at the foot.
 - The pad closes only after the finger is up, so a tap on a price set or Print with
   the pad open does not miss its button as the page moves.
-- A 0 in the soot moves on. The soot's pad has only 0 to 7, the 7 and
-  the 0 wide (an 8 or 9 was taken as 7). The point is shown only where one can be typed.
+- A 0 in the soot moves on. 8 and 9 are greyed there (they were taken as 7).
+- Every box has the same keys in the same places; what a box cannot take is greyed, never
+  removed. A soot pad of 0 to 7 alone was tried and taken back: the hand works by habit.
 - Delete in an empty size box goes back to the size box before it.
 - The print preview follows a moment behind the typing (`useDeferredValue`).
 - A Windows PC clicks, since Chrome there has `vibrate()` but no motor.

@@ -120,6 +120,19 @@ one line or two. No time on the tile. Example: `gallery-web/src/App.jsx`
 Sizes that do not change: tap targets at least 44px (main buttons 56 to
 64px), 12px side margins, app column at most 640px wide on a big screen.
 
+### Habit: a key never moves
+
+Owner, 19 Dec 2026: "habit is better if it's the same". The hand learns where a key is.
+
+- The same keys, in the same place and size, on every box and every screen.
+- A key that does not apply is greyed where it stands. It is never removed, and its
+  neighbours never grow into its place.
+- If someone asks for a change that breaks this, the owner included, say what it costs in
+  one line and recommend against it before changing anything.
+
+What taught it: the number pad for the soot was cut to 0 to 7 with a wide 7 and 0. It was
+taken back the same day.
+
 ## Words
 
 - App names: one plain word for what the app does, no "Shiv" in front (`docs/app-names.md`).

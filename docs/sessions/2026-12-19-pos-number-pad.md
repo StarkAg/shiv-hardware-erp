@@ -32,3 +32,9 @@
   `AGENTS.md`. Pushed; asked about going live.
 - **(Should small Counter changes like this go live without asking too?) Yes, always.** Noted
   in `AGENTS.md`. The keypad opening by itself deployed to the Counter website and app.
+- **(Picture of the soot pad with the wide 7 and 0) No, revert to the earlier one; habit is
+  better if it's the same, so you should have stopped me from changing it. Then: note in .md
+  for future.** Every box has the same keys in the same places again, 8, 9 and the point
+  greyed for the soot. The rule, and to speak up before a change that breaks it, is in
+  `DESIGN.md` ("Habit: a key never moves") and `AGENTS.md`. The touch test now checks that no
+  key moves from box to box. Deployed to the Counter website and app.
