@@ -38,3 +38,8 @@ Session on the shop PC. Each owner message, then what Claude did.
   sharpened, on the 7 and 10 year cards. The 10-year seal's rough outline replaced with
   the clean one, on DDoor, Signature and Provo. Still drafts, nothing printed or live.
 - **Ok, show me all.** Sent one picture of all 19 new cards, trimmed as they will be cut.
+- **Ok, live in app; see and do in the print server as well.** The 19 new cards are in
+  `public/card-backs`, which the shop PC's print server prints from. The six seal
+  pictures it puts on quotations and A4 guarantee sheets (`public/assets/seals`) now say
+  GUARANTEE too (`scripts/fix-seal-images.mjs`). Merged to main; Counter website and
+  Shiv Counter app deployed.
