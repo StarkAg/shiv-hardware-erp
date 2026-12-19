@@ -4849,7 +4849,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
         {/* Tally's voucher chrome: what screen this is on the left, whose books
             on the right, then the voucher's own type and number under it. The
             colours are the panel's brass and parchment, not Tally's blue. */}
-        <div className="overflow-hidden rounded-xl border border-stone-300 dark:border-white/15">
+        <div className="voucher-head overflow-hidden rounded-xl border border-stone-300 dark:border-white/15">
           <div className="flex items-center justify-between gap-3 bg-shiv-green px-3 py-1.5 text-stone-950">
             <span className="truncate text-[13px] font-bold">
               Accounting Voucher {existing ? 'Alteration' : 'Creation'}
@@ -4859,11 +4859,11 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
             </span>
           </div>
           <div className="flex items-center gap-3 bg-stone-100 px-3 py-2 dark:bg-white/5">
-            <span className="rounded bg-shiv-green/20 px-2 py-0.5 text-sm font-bold text-stone-900 dark:text-white">
+            <span className="voucher-kind rounded bg-shiv-green/20 px-2 py-0.5 text-sm font-bold text-stone-900 dark:text-white">
               {BILL_KINDS[draft.kind ?? 'sale'].title}
             </span>
             <span className="text-sm text-muted">No.</span>
-            <span className="text-sm font-bold text-stone-900 dark:text-white">{draft.number}</span>
+            <span className="voucher-no text-sm font-bold text-stone-900 dark:text-white">{draft.number}</span>
             <div className="ml-auto flex items-center gap-2">
               <ReceiptText size={16} className="text-shiv-green" />
               <input
@@ -5310,7 +5310,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               then one line per item, no cards. */}
           {/* No overflow-hidden here: the item and unit dropdowns are absolutely
               positioned inside these rows and would be clipped by it. */}
-          <div className="rounded-lg border border-stone-300 dark:border-white/15">
+          <div className="item-grid rounded-lg border border-stone-300 dark:border-white/15">
             <div className="flex flex-wrap items-center gap-2 rounded-t-lg border-b border-stone-300 bg-stone-100 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted dark:border-white/15 dark:bg-white/5">
               {/* Mirrors a row exactly: index, particulars, then the control
                   group with its own tighter gap, then the actions column. */}

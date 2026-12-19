@@ -29,6 +29,7 @@ try {
     }))
     localStorage.setItem('shiv-panel:v7', JSON.stringify({ guarantees }))
     localStorage.setItem('guarantee-test-seeded', '1')
+    localStorage.setItem('shiv-device-token', 'test-local-only') // past the PIN screen
   })
   await page.goto(`${base}/counter.html#/guarantee/history`)
   const rowCount = () => page.$$eval('tbody tr button[title="Delete"]', (buttons) => buttons.length)
@@ -76,7 +77,7 @@ try {
   await page.reload()
   await page.waitForSelector('tbody tr button[title="Delete"]')
   assert.equal(await rowCount(), 2)
-  assert.equal(await page.$eval('tbody', (el) => el.textContent.includes('GC-TEST-0001')), false)
+  assert.equal(await page.$eval('tbody', (el) => el.textContent.includes('GC-TEST-0003')), false) // the newest is the first row
   await page.setViewport({ width: 390, height: 844 })
   await page.evaluate(() => document.documentElement.classList.add('dark'))
   await open()

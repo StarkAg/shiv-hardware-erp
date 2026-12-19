@@ -80,7 +80,7 @@ export function CounterLayout() {
     // Worked out from the panel's tab bar instead, it stopped short of the
     // counter's, and an iPhone could slide the page up, leaving a grey band.
     <div
-      className="flex h-[100dvh] overflow-hidden bg-stone-100"
+      className="flex h-[100dvh] overflow-hidden bg-white"
       style={{ '--mobile-topbar-height': 'env(safe-area-inset-top, 0px)' } as CSSProperties}
     >
       {/* In POS mode the tiles are the menu, so the side menu goes. */}

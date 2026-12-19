@@ -8,6 +8,7 @@ import { PinGate } from './lib/deviceTrust/PinGate.jsx'
 import './index.css'
 // The Signs look over the shared screens (DESIGN.md); the panel keeps its own.
 import './counter-signs.css'
+import './counter-look.css'
 import { CounterLayout } from './components/CounterLayout'
 import { PosNumberPad } from './components/PosNumberPad'
 import { PosLetterKeys } from './components/PosLetterKeys'

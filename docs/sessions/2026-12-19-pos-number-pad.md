@@ -121,3 +121,9 @@
 - **In the guarantee card allow more than 1 number.** Up to three, with a plus key beside Mobile; on the
   printed card, in Card History and to pick from in Send (`docs/send-guarantee-card.md`, last part). The
   page the QR opens still shows the first only: both its copies have to change together, so asked.
+- Live: Counter website and app at d5eb137 (more numbers on a card, 5 / 10 / 13 / 15).
+- **Pass all screens through this clean look, for both POS and non POS.** Done for all 29 screens
+  (`src/counter-look.css`, row in `DESIGN.md`). No key has moved; the guarantee card screen and everything that
+  prints are the same as before, checked element by element. Two old faults on a phone in POS mode put
+  right on the way: the Pad bill's boxes were squeezed beside its picture, and Toto's marks covered the
+  drivers' names. The Day Book was seen only while loading (no cloud on the test copy). Not live yet: asked.

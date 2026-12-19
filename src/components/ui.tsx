@@ -44,7 +44,7 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <div className="no-print border-b border-stone-200/80 bg-stone-50/95 px-3 py-3 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 sm:px-4 md:px-6 md:py-4">
+    <div className="page-head no-print border-b border-stone-200/80 bg-stone-50/95 px-3 py-3 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 sm:px-4 md:px-6 md:py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="pagetitle-pos text-lg font-bold leading-tight text-stone-950 dark:text-stone-50 md:text-xl">{title}</h1>
@@ -93,7 +93,7 @@ export function Input({ label, className = '', ...props }: React.InputHTMLAttrib
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-stone-200/90 bg-stone-50 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 ${className}`}>{children}</div>
+  return <div className={`ui-card rounded-xl border border-stone-200/90 bg-stone-50 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 ${className}`}>{children}</div>
 }
 
 /** Styled select dropdown — consistent across all screens. */

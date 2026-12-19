@@ -83,6 +83,21 @@ for (const [mode, width, height, pos] of SIZES) {
       return wide.slice(0, 2).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`)
     })
     if (out) await page.screenshot({ path: `${out}/${mode}-${screen.replace(/\W+/g, '_')}.png` })
+    // What prints, and the guarantee card screen, must look the same with counter-look.css off as on.
+    const touched = await page.evaluate(() => {
+      const style = [...document.querySelectorAll('style')].find((x) => (x.dataset.viteDevId ?? '').includes('counter-look'))
+      if (!style) return ['counter-look.css is not loaded']
+      const kept = innerWidth >= 768 ? '.gc-screen, .gc-screen *, ' : ''
+      const all = [...document.querySelectorAll(`${kept}.a4-page *, .print-root *, .print-doc, .print-doc *, .pad-sheet *, .sheet *`)].filter((e) => e.getClientRects().length)
+      const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'color', 'backgroundColor', 'borderTopWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopColor', 'paddingLeft', 'paddingTop', 'opacity']
+      const look = () => all.map((e) => { const c = getComputedStyle(e); return LOOK.map((k) => c[k]) })
+      const on = look()
+      style.disabled = true
+      const without = look()
+      style.disabled = false
+      return [...new Set(all.flatMap((e, i) => LOOK.filter((_, k) => on[i][k] !== without[i][k]).map((k) => `${k} of ${e.tagName}.${String(e.className?.baseVal ?? e.className).slice(0, 50)}`)))]
+    })
+    if (touched.length) { bad++; console.log(mode, screen, 'CHANGED', touched.length, touched.slice(0, process.env.ALL ? 99 : 6)) }
     if (off.length || errors.length) { bad++; console.log(mode, screen, off, errors.splice(0).slice(0, 2)) }
   }
 }

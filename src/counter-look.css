@@ -1,0 +1,145 @@
+/*
+ * The clean look of the guarantee card screen on every other Counter screen
+ * (owner, 19 Dec 2026: "pass all screens by this clean look for both pos and
+ * non pos"). After counter-signs.css, by src/counter.tsx alone; the panel never
+ * loads it. A white wall, parts ruled off in black instead of boxed, boxes that
+ * can be seen, keys in capitals. Looks only: nothing moves from its place.
+ *
+ * Never inside what prints: every rule that could reach a document has the same
+ * :not() as counter-signs.css. The guarantee card screen (.gc-screen) has its own
+ * rules there and is left out here.
+ */
+:root { --bg: #ffffff; --box-line: #7a838c; --quiet: #6b757f; }
+
+/* ── The page ── */
+/* The name of the screen, over a thick black rule (at the POS, PosBar says it). */
+:root .page-head { background: var(--wall); border-bottom: 4px solid var(--ink); backdrop-filter: none; }
+.page-head .pagetitle-pos, .ledger-root .pagetitle { font: 800 1.75rem/1.05 var(--sign); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+.page-head p { font-size: 1rem; }
+/* A part of a page: a black rule over it, and no box. */
+:root .ui-card:not(.gc-screen *) { border: 0; border-top: 2px solid var(--ink); background: none; }
+
+/* Small print a size up. */
+main .text-xs:not(:is(.a4-page, .print-root, .print-doc), :is(.a4-page, .print-root, .print-doc, .gc-screen) *) { font-size: 0.875rem; line-height: 1.25; }
+main .text-sm:not(:is(.a4-page, .print-root, .print-doc), :is(.a4-page, .print-root, .print-doc, .gc-screen) *) { font-size: 1rem; line-height: 1.35; }
+
+/* ── Keys ── */
+:root .panel-button { font-weight: 800; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.03em; }
+:root .panel-button.bg-stone-50:enabled { border: 2px solid var(--ink); background: var(--wall); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line) !important; }
+:root .panel-button.bg-stone-50:enabled:active { box-shadow: none !important; background: var(--key); }
+/* Not now: solid grey, the same on every key, so it cannot be taken for a pale blue one. */
+:root .panel-button:disabled { opacity: 1; border: 2px solid var(--line); background: var(--key) !important; color: var(--quiet) !important; }
+:root .panel-button:disabled * { color: var(--quiet) !important; }
+
+/* ── Boxes to fill ── */
+:is(main, [role="dialog"], .fixed) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea)[class~="border"]:not(:is(.a4-page, .print-root, .print-doc) *) {
+  border-color: var(--box-line); background-color: var(--wall); color: var(--ink); font-weight: 600;
+}
+:is(main, [role="dialog"], .fixed) :is(input, select, textarea)[class~="border"][class~="bg-green-50"]:not(:is(.a4-page, .print-root, .print-doc) *) { border: 2px solid var(--safe); }
+:is(main, [role="dialog"], .fixed) :is(input, select, textarea)[class~="border"]:focus:not(:is(.a4-page, .print-root, .print-doc) *) { outline: 3px solid var(--ink); outline-offset: 0; border-color: var(--ink); --tw-ring-color: transparent; }
+main :is(input, textarea)::placeholder { color: var(--quiet); font-weight: 500; }
+:root [data-dropdown-trigger] { border-color: var(--box-line); background: var(--wall); color: var(--ink); font-weight: 600; }
+
+/* ── Tables ── */
+main table:not(.print, :is(.a4-page, .print-root, .print-doc, .sheet) *) thead :is(tr, th) { background: none; }
+main table:not(.print, :is(.a4-page, .print-root, .print-doc, .sheet) *) thead { border-bottom: 2px solid var(--ink); background: none; }
+main table:not(.print, :is(.a4-page, .print-root, .print-doc, .sheet) *) th { font: 700 1rem/1.15 var(--sign); letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+
+/* ── The Day Book, the books' dialogs and what else comes from the ledger ── */
+.ledger-root { font-family: var(--text); background: var(--wall); }
+:root .ledger-root.portal { background: none; }
+.ledger-root :is(.btn, .tab, .actbtn) { font: 800 1.05rem/1.1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; }
+:root .ledger-root .btn.ghost { border: 2px solid var(--ink); background: var(--wall); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line); }
+:root .ledger-root .btn.ghost.del { border-color: var(--stop); color: var(--stop); }
+:root .ledger-root .btn:disabled { opacity: 1; border: 2px solid var(--line); background: var(--key); color: var(--quiet); box-shadow: none; }
+:root .ledger-root .iconbtn { border: 2px solid var(--ink); background: var(--wall); }
+:root .ledger-root :is(select, input[type="text"], input[type="number"], input[type="date"], input[type="file"], input:not([type])) { border-color: var(--box-line); background-color: var(--wall); font-weight: 600; }
+:root .ledger-root :is(select, input):focus { border-color: var(--ink); outline: 3px solid var(--ink); outline-offset: 0; }
+:root .ledger-root :is(.btn, .iconbtn, .card, .table-wrap, .modal, .pill, .clip, .tab, .stages, .stages *, .chip, .vchbadge, .actbtn, .stage, .stage img, .logo, .modal label.check) { border-radius: 0; }
+:root .ledger-root .card { border: 0; border-top: 2px solid var(--ink); background: none; }
+:root .ledger-root .card.on { border-top-width: 6px; box-shadow: none; }
+:root .ledger-root .card-name { font: 700 1rem/1.15 var(--sign); letter-spacing: 0.04em; }
+:root .ledger-root .card-amt { font: 800 1.9rem/1.1 var(--sign); letter-spacing: 0; color: var(--ink); }
+:root .ledger-root .card-meta { font-size: 0.95rem; }
+:root .ledger-root .table-wrap { border: 0; border-top: 2px solid var(--ink); background: none; }
+:root .ledger-root .ledger th { font: 700 1rem/1.15 var(--sign); letter-spacing: 0.04em; background: var(--wall); border-bottom: 2px solid var(--ink); }
+:root .ledger-root .ledger td { border-bottom: 1px solid var(--line); }
+:root .ledger-root .bal { background: none; }
+:root .ledger-root .mono { font-family: var(--sign); font-size: 1.1rem; letter-spacing: 0.02em; }
+:root .ledger-root .modal { border: 2px solid var(--ink); }
+:root .ledger-root .modal h2 { font: 800 1.6rem/1.1 var(--sign); text-transform: uppercase; }
+:root .ledger-root .modal label:not(.check) { font: 600 1rem/1.2 var(--text); letter-spacing: 0; text-transform: none; color: var(--dim); }
+:root .ledger-root .clip { border: 2px solid var(--ink); background: var(--wall); color: var(--ink); }
+
+/* ── Boxes the screens draw by hand ──
+ * The same part of a page as .ui-card, written out in the quotation and the
+ * inventory. Found by the classes they share, so each screen stays as it is.
+ */
+:root main :is(div, section)[class~="rounded-xl"][class*="border-stone-200/90"] { border: 0; border-top: 2px solid var(--ink); background: none; padding-inline: 0; }
+:root main div[class~="rounded-xl"][class~="border-stone-200"][class~="bg-white"] { border: 0; border-bottom: 1px solid var(--line); }
+main div[class~="rounded-xl"][class~="border-stone-200"][class~="bg-white"] > button .font-semibold { font: 700 1.25rem/1.2 var(--sign); letter-spacing: 0.02em; color: var(--ink); }
+/* The bars at the head and the foot of a screen. */
+:root main div[class*="border-stone-200/80"][class~="border-b"] { border-bottom: 2px solid var(--ink); background: var(--wall); }
+:root main div[class*="border-stone-200/80"][class~="border-t"] { border-top: 2px solid var(--ink); background: var(--wall); }
+:root:not(.pos-app) main div[class*="border-stone-200/80"][class~="border-b"]:first-child { border-bottom-width: 4px; }
+:root main .sticky[class~="border-b"][class~="border-stone-200"] { border-bottom: 4px solid var(--ink); background: var(--wall); }
+:root main .sticky[class~="border-b"][class~="border-stone-200"] button { font: 800 1.15rem/1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; }
+/* What is being quoted: the screen's name, not a pill. */
+:root main span[class~="rounded-full"][class~="px-3"][class~="uppercase"] { border: 0; background: none; padding: 0; font: 800 1.4rem/1.1 var(--sign) !important; letter-spacing: 0.02em; color: var(--ink); }
+main :is(h2, h3)[class~="uppercase"]:not(.gc-screen *) { font: 800 1.2rem/1.2 var(--sign); letter-spacing: 0.02em; color: var(--ink); }
+/* A heading that already has a black rule does not get a second one under it. */
+:root :is(.page-head + .ui-card, .page-head + * > .ui-card:first-child) { border-top-color: transparent; }
+/* Keys a screen draws itself: choices, sets, switches. */
+main button[class*="rounded-"][class~="border"]:not([data-dropdown-trigger], .panel-button, [role="option"], .print-doc, :has(.a4-page, .print-root, .print-doc, .card-preview), :is(.a4-page, .print-root, .print-doc, .ledger-root, .gc-screen) *) { border-color: var(--ink); font-family: var(--sign); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+main button[class*="rounded-"][class~="border-dashed"]:not(:is(.a4-page, .print-root, .print-doc, .gc-screen) *) { border-width: 2px; border-color: var(--dim); }
+/* A box made of an icon or a unit and a bare input: the ring goes round all of it. */
+main :is(label, div)[class~="border"]:has(> input[class~="bg-transparent"]) { border-color: var(--box-line); }
+main :is(label, div)[class~="border"]:has(> input[class~="bg-transparent"]):focus-within { outline: 3px solid var(--ink); outline-offset: 0; }
+main :is(label, div)[class~="border"] > input[class~="bg-transparent"]:focus { outline: none; }
+/* Typing in a box is the size of the print round it, never the small print. */
+main :is(input, select, textarea)[class~="text-xs"]:not(:is(.a4-page, .print-root, .print-doc) *) { font-size: 1rem; }
+
+/* ── The bill ── */
+/* Blue is for keys: the voucher's strip is print over a rule, its kind and number the size of a heading. */
+:root .voucher-head { border: 0; border-bottom: 4px solid var(--ink); overflow: visible; }
+:root .voucher-head > div { background: none !important; padding-inline: 0; }
+.voucher-head > :first-child * { color: var(--dim) !important; font-weight: 600; }
+:root .voucher-head .voucher-kind { background: none; padding: 0; }
+:root .voucher-head :is(.voucher-kind, .voucher-no) { font: 800 1.75rem/1 var(--sign); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+:root .item-grid { border: 0; }
+:root .item-grid > :first-child { border-bottom: 2px solid var(--ink); background: none; font: 700 1rem/1.15 var(--sign); letter-spacing: 0.04em; }
+:root .bill-list-panel { border-left: 2px solid var(--ink); background: var(--wall); }
+:root .bill-list-panel > :first-child { border-bottom: 2px solid var(--ink); background: none; font: 800 1.1rem/1.2 var(--sign); letter-spacing: 0.04em; color: var(--ink); }
+
+/* ── What opens over a screen ── */
+:root .fixed > [class~="bg-white"][class*="rounded-"] { border: 2px solid var(--ink); }
+:root .bg-slate-900 { background-color: var(--ink); }
+:root [class~="bg-slate-800/95"] { background-color: rgba(14, 19, 24, 0.92); }
+:root .bg-slate-900 button { font: 800 1.05rem/1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; }
+:root .bg-slate-900 .bg-slate-700 { border: 2px solid #fff; background: none; }
+
+@media (max-width: 760px) {
+  :root .ledger-root .table-wrap { border: 0; }
+  :root .ledger-root .ledger td { border-bottom: 0; }
+  :root .ledger-root .table-wrap .ledger tr { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+}
+@media (max-width: 500px) { :root .panel-button { font-size: 0.95rem; letter-spacing: 0.01em; padding-inline: 0.5rem; } }
+
+/* ── Odds and ends ── */
+main :is(input, select)[class*="text-[11px]"]:not(:is(.a4-page, .print-root, .print-doc) *) { font-size: 1rem !important; }
+main h1.pagetitle-pos { font: 800 1.75rem/1.05 var(--sign); text-transform: uppercase; color: var(--ink); }
+@media (min-width: 768px) {
+  main :is(input, select)[class*="md:text-sm"]:not(:is(.a4-page, .print-root, .print-doc) *) { font-size: 1rem !important; }
+  main table[class*="md:text-sm"]:not(:is(.a4-page, .print-root, .print-doc, .sheet) *) { font-size: 1rem !important; }
+}
+/* On a phone in POS mode the three marks, a thumb wide each, covered the driver's name: it gets its own line. */
+@media (max-width: 640px) {
+  .pos-app .call-row { flex-wrap: wrap; row-gap: 0.25rem; }
+  .pos-app .call-row > :first-child { flex-basis: 100%; }
+}
+/* From a tablet up the guarantee card screen is as the owner approved it (counter-signs.css). */
+@media (min-width: 768px) {
+  :root main .gc-screen .ui-card[class*="rounded"][class*="border"] { border: 0; padding-inline: 0; }
+  :root main .gc-screen .gc-preview > .ui-card[class*="rounded"][class*="border"] { padding-inline: 0.5rem; }
+  :root main .gc-screen .gc-ref input[class~="border"] { border-color: var(--ink); font-weight: 700; }
+}

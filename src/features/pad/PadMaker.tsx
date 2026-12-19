@@ -240,7 +240,7 @@ export function PadMaker() {
       {convexEnabled() && <PadSync book={book} setBook={setBook} />}
       <Page>
         <div className="flex flex-wrap items-start gap-6">
-          <div className="w-full min-w-0 flex-1 space-y-3 md:w-auto md:min-w-[420px] md:max-w-[560px]">
+          <div className="w-full min-w-0 flex-1 basis-full space-y-3 md:w-auto md:basis-0 md:min-w-[420px] md:max-w-[560px]">
             <div className="flex items-end gap-2">
               <Button variant="outline" aria-label="Previous sheet" onClick={() => go(cur - 1)} disabled={cur === 0}><ChevronLeft /></Button>
               <div className="min-w-0 flex-1">

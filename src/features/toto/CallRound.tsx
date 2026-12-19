@@ -103,7 +103,7 @@ export function CallRound({ called, onCalled }: { called: string[]; onCalled: (i
           )
         }
         return (
-          <div key={d.id} className={`flex items-center gap-3 px-4 py-3 ${done ? 'opacity-45' : ''}`}>
+          <div key={d.id} className={`call-row flex items-center gap-3 px-4 py-3 ${done ? 'opacity-45' : ''}`}>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="truncate font-medium">{d.name}</span>
