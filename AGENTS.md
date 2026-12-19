@@ -43,6 +43,9 @@ copy of the tool there).
 - Every app's icon, a new app's included from day one: a blue square with one white
   sign, drawn in `design/icons/icons.mjs` and written by `scripts/make-app-icons.mjs`
   ("App icons" in `DESIGN.md`).
+- Shiv Counter's POS mode will run on a touch POS machine (owner, 19 Dec 2026): every Counter
+  screen must be fast, easy and robust there. Big keys, few taps, no hover or keyboard needed,
+  no double print on a double tap. Where things stand: `context.md`.
 - Planned, not built: one-tap printing from a phone straight to the Epson over the
   shop Wi-Fi, with the PC off (a Capacitor counter app sending IPP). What was found
   and the plan: `docs/one-tap-phone-print.md`.

@@ -47,3 +47,7 @@ Session on the shop PC. Each owner message, then what Claude did.
   websites match the repo, the installed Shiv Counter app has the new screens, and
   Milton Super Black is gone from all three. Not changed: the seals on the online
   guarantee page (`qr-redirect` and the shop site), which have their own copies.
+- **Keep in mind that POS mode will run on a touch POS; Shiv Counter should be fast, easy
+  and robust.** Written into `AGENTS.md` as a standing rule. Looked at POS mode and the
+  Card backs screen in the code; nothing changed in the app.
+- **Save all context to context.md.** Written: `context.md`.
