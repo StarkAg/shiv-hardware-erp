@@ -80,6 +80,7 @@ export function scrollerOf(el: HTMLElement): HTMLElement | null {
  * when any of it is out of that space. Asked again once the room under the
  * page is in, since a box near the foot can only go up once there is room.
  * `under` is room kept below the box as well, for the list that opens there.
+ * A foot that stays in view above the keys (the bill's Save) takes its room too.
  */
 export function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pad: HTMLElement | null, under = 0) {
   const place = (smooth: boolean) => {
@@ -91,6 +92,8 @@ export function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pa
     const bottom = Math.min(pad?.getBoundingClientRect().top ?? window.innerHeight, area?.bottom ?? Infinity)
     const at = box.getBoundingClientRect()
     const margin = 12
+    const foot = scroller.querySelector<HTMLElement>('.pos-bill-foot')
+    if (foot && !foot.contains(box) && getComputedStyle(foot).position === 'sticky') under = Math.max(under, foot.offsetHeight)
     if (at.top >= top + margin && at.bottom + under <= bottom - margin) return
     const want = top + Math.max(margin, Math.min((bottom - top - at.height) / 3, bottom - top - at.height - under - margin))
     scroller.scrollBy({ top: at.top - want, behavior: smooth ? 'smooth' : 'auto' })

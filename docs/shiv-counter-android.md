@@ -256,6 +256,15 @@ last part of `src/counter-look.css`).
 - "Open a downloaded copy" and the "Accounting Voucher Creation" line are not at the POS.
 - Test: `tests/browser/pos-bill.mjs`.
 
+Since then (owner, 19 Dec 2026):
+
+- **Ref fills itself** on a new sale in POS mode: `SH-` the day `-` the bill number, SH-191226-1478
+  (`src/lib/billRef.ts`). It follows the number and the date; one typed by hand is never changed.
+- **The foot stays right above the keys** while they are up, so Save is never scrolled to.
+- **No bin on the lines**, as in Tally. Wipe the line's name and press Next, or press Ctrl+D on a
+  keyboard. This is the bill form everywhere, the Panel too.
+- **On a phone** there are no column names, line numbers or names over the boxes.
+
 ### The quotation at the POS
 
 Owner, 19 Dec 2026, of the print preview beside the sizes: "hide it in a button". In POS mode every

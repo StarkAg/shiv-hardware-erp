@@ -63,6 +63,23 @@ try {
       assert.equal(await page.$('.pos-preview'), null, 'Back closes the preview')
       assert.ok(await page.$('[data-bill-save]'), 'and the bill is still open')
     }
+
+    // No bin on the lines. A name wiped and Next takes its line off, the next one moving up; Ctrl+D does it at once.
+    const names = () => page.$$eval('input[aria-label="Item"]', (all) => all.map((el) => el.value))
+    const had = await names()
+    const line = (await page.$$('input[aria-label="Item"]'))[3]
+    await line.focus(); await wait(500)
+    if (width >= 768) {
+      assert.ok(await inView('[data-bill-save]'), 'Save stays in view over the keys')
+      assert.ok(await line.evaluate((el) => { const b = el.getBoundingClientRect(); return el === document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) }), 'and not over the line in hand')
+      await shot('42-keys')
+    }
+    await line.evaluate((el) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })) }); await wait(200)
+    await (await page.evaluateHandle(() => [...document.querySelectorAll('button[data-haptic=confirm]')].find((b) => /^Next/.test(b.textContent.trim())))).asElement().tap(); await wait(500)
+    assert.deepEqual(await names(), had.filter((_, i) => i !== 3), 'the wiped line is gone')
+    assert.equal(await page.evaluate(() => document.activeElement.value), had[4], 'on with the line that moved up')
+    await page.keyboard.down('Control'); await page.keyboard.press('d'); await page.keyboard.up('Control'); await wait(400)
+    assert.deepEqual(await names(), had.filter((_, i) => i !== 3 && i !== 4), 'Ctrl+D takes off the line in hand')
     assert.deepEqual(errors, [])
     await page.close()
   }

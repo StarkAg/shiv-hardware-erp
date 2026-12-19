@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useState, useDeferredValue, useRef, useCallback, useLayoutEffect, useMemo, useEffect, createContext, useContext, Fragment } from 'react'
 import { confirmPostingDate } from '../../lib/dateCheck'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, BookOpen, Camera, Download, Eye, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, QrCode, ReceiptText, Redo2, RefreshCw, ScanText, Trash2, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, Camera, Download, Eye, FolderOpen, RotateCcw, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, IndianRupee, Loader2, Lock, Minus, Paperclip, Pencil, Plus, Printer, QrCode, ReceiptText, Redo2, RefreshCw, ScanText, Truck, Undo2, X } from 'lucide-react'
 import { WhatsAppSent } from '../../components/WhatsAppSent'
 import { useStore } from '../../lib/store'
 import { useShortcuts } from '../../lib/useShortcuts'
@@ -90,6 +90,7 @@ import { StockMoves, stockGoesOut } from './StockMoves'
 import { convexEnabled, withTimeout } from '../../lib/convexSync'
 import { Button, DropDown } from '../../components/ui'
 import { inPosApp } from '../../lib/posApp'
+import { withAutoRef } from '../../lib/billRef'
 import { toast } from '../../components/Toast'
 import { queueBillPhotos } from '../../lib/billPhotoOutbox'
 import { photoAsJpeg } from '../../lib/photoAsJpeg'
@@ -413,7 +414,6 @@ interface SmartItemRowProps {
   item: BillItem
   idx: number
   onUpdate: (id: string, patch: Partial<BillItem>) => void
-  onRemove: (id: string) => void
   /** Enter on the last field of the row: open the next line, adding one if needed. */
   onRowDone: (idx: number) => void
   /** Enter on an untouched row: discard it and finish entering lines. */
@@ -427,7 +427,6 @@ interface SmartItemRowProps {
   }
   /** Which side of the books this line is on — see saveCustomEntryRate. */
   kind: BillKind
-  disabled?: boolean
   /** What this side of the books has billed lately — units, and Up's recall. */
   history: ItemHistory
   /** The last price each item was sold at, as Shiv Rates shows it — see rateFill. */
@@ -438,7 +437,7 @@ interface SmartItemRowProps {
   linesAbove: BillItem[]
 }
 
-function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone, myItems, kind, supplierSide = false, disabled, history, sold, lines, linesAbove }: SmartItemRowProps) {
+function SmartItemRow({ item, idx, onUpdate, onRowDone, onBlankRowDone, myItems, kind, supplierSide = false, history, sold, lines, linesAbove }: SmartItemRowProps) {
   const { sets, hardwareCatalog, setHardwareCatalog, customCatalog, addCustomEntry, updateCustomEntry, units, addUnit } = useStore()
 
   /** Stored units plus an "add" row, so the list only holds what the shop uses. */
@@ -2014,13 +2013,6 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
 
         </div>
 
-        <button
-          onClick={() => onRemove(item.id)}
-          disabled={disabled}
-          className="mt-1 rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-danger disabled:opacity-30 dark:hover:bg-red-900/30"
-        >
-          <Trash2 size={15} />
-        </button>
       </div>
     </div>
   )
@@ -2700,6 +2692,9 @@ const usePhotoQueue: () => ReturnType<typeof usePhoneQueue> = inPosApp ? () => u
 /** The Show QR key and the UPI code it puts on the customer's screen: hidden for now (owner, 19 Dec 2026). true brings both back. */
 const SHOW_QR_KEY: boolean = false
 
+/** At the POS a sale's Ref is filled in by itself and keeps to its number and date, until one is typed. */
+const withPosRef = (bill: Bill): Bill => (inPosApp ? withAutoRef(bill) : bill)
+
 /** Where a finished bill goes back to: the POS has its own list of bills (features/pos/PosBills). */
 const BILLS_HOME = inPosApp ? '/bill-list' : '/day'
 
@@ -3061,14 +3056,14 @@ export function BillBuilder() {
     const current = draftRef.current
     const startedNow = view === 'form' && hasMeaningfulContent({ ...current, total: calcTotal(current.items) })
     const freshForm = !startedNow || (kind === 'quotation' && !!current.postedAt)
-    const blank = emptyBill(numberFor(kind), kind)
+    const blank = withPosRef(emptyBill(numberFor(kind), kind))
     const fresh = inPosApp && newDraft ? { ...blank, id: newDraft } : blank
     const freshBill = freshForm
       ? (newParty
         ? (() => { opened.current = fresh; quiet.current = false; setRestored(false); return { ...fresh, customerName: toProperCase(newParty) } })()
         // A kept new voucher takes today's next number: its old one may have
         // been issued since.
-        : (() => { const kept = openOn(fresh, draftKey({ kind, isNew: true, own: inPosApp ? fresh.id : undefined })); if (inPosApp) setRestored(false); return kept === fresh ? fresh : { ...kept, number: fresh.number } })())
+        : (() => { const kept = openOn(fresh, draftKey({ kind, isNew: true, own: inPosApp ? fresh.id : undefined })); if (inPosApp) setRestored(false); return kept === fresh ? fresh : withPosRef({ ...kept, number: fresh.number }) })())
       : null
     setDraft((d) => {
       // A bill already in the books cannot become a quotation by switching —
@@ -3076,7 +3071,7 @@ export function BillBuilder() {
       if (freshBill) return freshBill
       // Into a goods return the party always carries — it takes either side.
       const crossed = PARTY_SIDE[kind] !== 'both' && PARTY_SIDE[d.kind ?? 'sale'] !== PARTY_SIDE[kind]
-      return {
+      return withPosRef({
         ...d,
         kind,
         // Moving into or out of a quotation moves between the two series.
@@ -3086,7 +3081,7 @@ export function BillBuilder() {
           : crossed
             ? { customerName: '', customerPhone: '', customerPhone2: '', customerUid: '', ledgerId: undefined }
             : {}),
-      }
+      })
     })
     // The bill photo open beside the form stays open across the switch. Only
     // marked when the switch starts a fresh voucher (a new id); a type changed
@@ -3959,7 +3954,7 @@ export function BillBuilder() {
    */
   function startNew(kind: BillKind = 'sale') {
     if (onDayBook) { navigate(`/bills?new=${kind}`); return }
-    setDraft(emptyBill(numberFor(kind), kind))
+    setDraft(withPosRef(emptyBill(numberFor(kind), kind)))
     setView('form')
   }
 
@@ -4021,8 +4016,13 @@ function updateItem(itemId: string, patch: Partial<BillItem>) {
         ? d.items.filter((i) => i.id !== itemId)
         : d.items,
     }))
+    // A line wiped in the middle: on with the one that moves up into its place.
+    const at = draft.items.findIndex((i) => i.id === itemId)
+    const more = at < draft.items.length - 1
     requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>('[data-bill-save]')?.focus()
+      const rows = document.querySelectorAll<HTMLInputElement>('[data-bill-item-desc]')
+      if (more && rows[at]) rows[at].focus()
+      else document.querySelector<HTMLButtonElement>('[data-bill-save]')?.focus()
     })
   }
 
@@ -4094,6 +4094,23 @@ function updateItem(itemId: string, patch: Partial<BillItem>) {
     [entryIsThisLineAlone, updateCustomEntry, removeCustomEntry, bills],
   )
 
+  /**
+   * Ctrl+D, Tally's key: takes off the line the cursor is in. There is no bin
+   * on the lines (owner, 19 Dec 2026: Tally has none). By touch a line goes as
+   * it does there: wipe its name and press Next (finishItemEntry).
+   */
+  function removeLineInHand() {
+    const row = (document.activeElement as HTMLElement | null)?.dataset.billRow
+    const line = row === undefined ? undefined : draft.items[Number(row)]
+    if (!line || readOnly) return
+    if (draft.items.length === 1) setDraft((d) => ({ ...d, items: [emptyItem()] }))
+    else removeItem(line.id)
+    requestAnimationFrame(() => {
+      const rows = document.querySelectorAll<HTMLInputElement>('[data-bill-item-desc]')
+      rows[Math.min(Number(row), rows.length - 1)]?.focus()
+    })
+  }
+
   function removeItem(itemId: string) {
     // A line thrown away takes with it an entry it alone had made.
     const held = draft.items.find((i) => i.id === itemId)
@@ -4134,6 +4151,7 @@ function updateItem(itemId: string, patch: Partial<BillItem>) {
     'mod+shift+z': () => redo(),
     'mod+q': () => cancel(),
     'alt+d': () => setAsking('delete'),
+    'mod+d': () => removeLineInHand(),
     Escape: () => {
       // A dropdown swallows Esc first; reaching here means nothing is open.
       const el = document.activeElement as HTMLElement | null
@@ -4550,7 +4568,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
         sale.measuredAt = d.measuredAt ?? Date.now()
         if (d.undelivered === undefined) sale.undelivered = true
       }
-      return sale
+      return withPosRef(sale)
     })
     toast('Now a sale with all its lines — check it and press Save Bill.', 'ok')
   }
@@ -4847,7 +4865,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
       <input
         type="date"
         value={draft.date}
-        onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+        onChange={(e) => setDraft((d) => { const next = { ...d, date: e.target.value }; return d.ref && next.date ? withPosRef(next) : next })}
         data-bill-date="1"
         data-bill-nav="1"
         /* The date sits in the voucher's head, above the party block,
@@ -5528,7 +5546,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
           <div className="item-grid rounded-lg border border-stone-300 dark:border-white/15">
             <div className="flex flex-wrap items-center gap-2 rounded-t-lg border-b border-stone-300 bg-stone-100 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted dark:border-white/15 dark:bg-white/5">
               {/* Mirrors a row exactly: index, particulars, then the control
-                  group with its own tighter gap, then the actions column. */}
+                  group with its own tighter gap. */}
               <span className="w-5 shrink-0 text-center">#</span>
               <span className="flex-1 min-w-[140px]">Particulars</span>
               <span className="flex shrink-0 items-center gap-1.5">
@@ -5537,7 +5555,6 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                 <span className="w-24 text-right">Amount</span>
                 <span className="w-[4.5rem] text-center">Rate</span>
               </span>
-              <span className="hidden w-9 shrink-0 sm:block" />
             </div>
 
           <div className="divide-y divide-stone-200 dark:divide-white/10">
@@ -5547,13 +5564,11 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                 item={item}
                 idx={idx}
                 onUpdate={updateItem}
-                onRemove={removeItem}
                 onRowDone={rowDone}
                 onBlankRowDone={finishItemEntry}
                 myItems={myItems}
                 kind={draft.kind ?? 'sale'}
                 supplierSide={sideGroup === 'Sundry Creditors'}
-                disabled={draft.items.length === 1}
                 history={history}
                 sold={sold}
                 lines={draft.items}

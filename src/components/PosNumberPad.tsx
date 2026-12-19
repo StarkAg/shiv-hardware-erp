@@ -189,7 +189,12 @@ export function PosNumberPad() {
       return
     }
     const padH = pad.current?.offsetHeight ?? 0
+    // The page ends above the Home bar, which the pad covers too: only what it
+    // takes of the page itself is made up, as for the letter keys.
+    const pageEnd = document.querySelector('main')?.getBoundingClientRect().bottom ?? window.innerHeight
+    const edge = window.innerHeight - padH
     root.style.setProperty('--pos-pad-h', `${padH}px`)
+    root.style.setProperty('--pos-pad-room', `${pageEnd > edge && pageEnd < window.innerHeight ? pageEnd - edge : padH}px`)
     root.classList.add('pos-pad-open')
     const scroller = scrollerOf(box)
     // Most inner areas end where <main> does, which the room above has already

@@ -70,6 +70,8 @@ try {
     // Left by Back at once after a letter: nothing lost, nothing asked.
     await tap(await button('New bill'), 'New bill'); await wait(1500)
     await letters('raj'); await next(); await letters('hinges'); await next(); await figures('3')
+    const ref = () => page.$eval('[data-bill-ref]', (el) => el.value)
+    assert.match(await ref(), /^SH-\d{6}-\d+$/, 'the Ref fills itself')
     await shot('form')
     await tap(await button('Back'), 'Back'); await wait(600)
     assert.ok(page.url().endsWith('#/bill-list'))

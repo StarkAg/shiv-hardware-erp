@@ -140,3 +140,13 @@
 - **Hide the QR things for now.** The Show QR key is off every bill, so no UPI code comes on the
   customer's screen. One word brings it back (`docs/customer-screen.md`). Put live on the Counter website
   and app; the Panel by its push.
+- **In POS auto generate ref.** A new POS sale fills its own Ref, like SH-191226-1478.
+- **These buttons keep at their place only, so no scroll** (Cancel, Preview, Save, Print). They stay
+  right above the keys now.
+- **Remove this bin, Tally doesn't have it; see what else is missing against Tally.** The bin is off the
+  bill lines; a wiped name and Next, or Ctrl+D, takes a line off. The comparison is still to be given.
+- **From phone hide all these** (the bill's column names and line numbers), **use least scroll.** Done on
+  the phone bill.
+- **We don't bill on a phone: focus on quotations, least scroll, preview behind a button.** Being worked
+  on; nothing of it is in this push.
+- **Git push before the tokens finish.** Pushed the bill changes above. Not yet put live on the Counter.

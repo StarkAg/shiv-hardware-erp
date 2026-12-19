@@ -7,6 +7,7 @@ import { foldName } from '../../../convex/lib/text'
 import { UNIT_WORD, sizeText, workPieces, type PieceSize } from '../../../convex/lib/workPieces'
 import { useStore } from '../../lib/store'
 import { SHOP, billLines, type Bill } from '../../lib/types'
+import { isAutoRef } from '../../lib/billRef'
 import { useLedgerTheme } from '../ledger/useLedgerTheme'
 import '../ledger/ledger.css'
 
@@ -110,7 +111,7 @@ export function visitSlipHtml(b: Bill, advance: string): string {
     <div class="grid">
       <b>Customer</b><span>M/s ${esc(b.customerName)}</span>
       <b>Phone</b><span>${esc([b.customerPhone, b.customerPhone2].filter(Boolean).join(' / ')) || '—'}</span>
-      <b>Site / ref</b><span>${esc(b.ref) || '&nbsp;'}</span>
+      <b>Site / ref</b><span>${isAutoRef(b.ref) ? '&nbsp;' : esc(b.ref) || '&nbsp;'}</span>
       <b>Order date</b><span>${fmtDate(b.date)}</span>
       <b>Advance</b><span>${esc(advance.replace(/^Advance\s*/, '')) || '—'}</span>
       <b>Mechanic</b><span>${esc(b.visitBy) || '&nbsp;'}</span>
