@@ -214,6 +214,14 @@ export function duplicateLastRow(rows: SizeRow[], quote: RateLookup, newId: () =
 }
 
 /**
+ * Lines named after the card's brand follow it when it changes: their own name
+ * is dropped, and a line without one shows and prints the brand. A design name
+ * or number of the line's own stays.
+ */
+export const followBrand = (rows: SizeRow[], oldBrand: string): SizeRow[] =>
+  rows.map((r) => (r.type && brandKey(r.type) === brandKey(oldBrand) ? { ...r, type: '' } : r))
+
+/**
  * A brand picked for the card fills every filled row with its rate (the row's
  * own Type's quotation rate first), the amount following from the size. When
  * the new brand has no rate, a row priced by the old one is cleared; a row

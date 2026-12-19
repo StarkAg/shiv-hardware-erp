@@ -214,6 +214,7 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
   :root .gc-row { padding: var(--gc-row) 0; border-bottom: 1px solid var(--line) !important; }
   :root .gc-row input { padding: 0 0.5rem; }
   :root .gc-row > div > div.tabular-nums { font-size: var(--gc-text); font-weight: 600; color: var(--ink); }
+  :root .gc-row input.gc-not-yet { color: #6b757f; font-weight: 500; }
   :root .gc-copy { margin-top: 0.75rem; min-height: var(--gc-copy); border: 2px solid var(--ink); background: var(--wall); color: var(--ink); font: 700 var(--gc-sign)/1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; box-shadow: inset 0 -4px 0 var(--line) !important; }
 
   /* The card as it will print, ruled off at the side. */
@@ -230,6 +231,46 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
   :root :is(.gc-cols, .gc-row) { grid-template-columns: 8rem minmax(0, 1fr) 10rem 10rem 5rem 5rem 6rem 7.5rem 3rem; }
   :root .gc-soot { width: 3.25rem; }
 }
+
+/* ── Send card: front, back and verify link (SendCardCopy.tsx) ──────────── */
+.scc { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(14 19 24 / 0.75); color: var(--ink); }
+/* Above the POS number pad, which stays in reach under it. */
+.pos-pad-open .scc { bottom: var(--pos-pad-h, 0px); padding-block: 0.5rem; }
+.scc-panel { display: flex; flex-direction: column; width: 100%; max-width: 68rem; max-height: 100%; background: var(--wall); border: 2px solid var(--ink); }
+.scc-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.5rem 0.5rem 1.25rem; border-bottom: 4px solid var(--ink); }
+.scc-head h2 { font: 800 1.7rem/1.1 var(--sign); text-transform: uppercase; }
+.scc-head h2 span { margin-left: 0.5rem; white-space: nowrap; }
+.scc-x { display: grid; place-items: center; width: 3.5rem; min-height: 3.5rem; flex: none; }
+.scc-body { display: grid; gap: 1.5rem; min-height: 0; flex: 1; overflow-y: auto; padding: 1rem 1.25rem; }
+.scc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-content: start; }
+.scc-sides figcaption, .scc h3 { margin-bottom: 0.5rem; font: 800 1.15rem/1.2 var(--sign); text-transform: uppercase; }
+.scc h3 { padding-bottom: 0.3rem; border-bottom: 2px solid var(--ink); }
+.scc-card { display: grid; place-items: center; aspect-ratio: 54 / 86; border: 1px solid #7a838c; padding: 0; text-align: center; font-weight: 600; background: var(--wall); }
+.scc-card img { width: 100%; height: 100%; }
+.scc-side { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.scc-backs { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; margin-bottom: 0.6rem; }
+.scc-backs button { display: flex; flex-direction: column; gap: 0.25rem; padding: 3px; border: 3px solid transparent; text-align: center; font-size: 0.875rem; font-weight: 600; line-height: 1.15; }
+.scc-backs button[aria-pressed="true"] { border-color: var(--must); }
+.scc-backs img { width: 100%; aspect-ratio: 60 / 92; object-fit: cover; border: 1px solid var(--line); }
+.scc-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.scc-key { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0 1rem; border: 2px solid var(--ink); background: var(--wall); box-shadow: inset 0 -4px 0 var(--line); font: 800 1.1rem/1 var(--sign); letter-spacing: 0.03em; text-transform: uppercase; }
+.scc-key[aria-pressed="true"] { background: var(--ink); color: var(--wall); box-shadow: none; }
+:root .scc-key:disabled { opacity: 1; border-color: var(--line); background: var(--key); color: #6b757f; box-shadow: none; }
+.scc-link { margin-bottom: 0.6rem; overflow-wrap: anywhere; font-weight: 600; }
+.scc-note { font-weight: 600; }
+.scc-to input { width: 100%; min-height: 3.5rem; border: 1px solid #7a838c; background: var(--wall); padding: 0 0.8rem; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.04em; }
+.scc-error { padding: 0.6rem 1.25rem; border-top: 2px solid var(--stop); color: var(--stop); font-weight: 700; }
+.scc-foot { display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; padding: 0.75rem 1.25rem; border-top: 2px solid var(--ink); }
+.scc-foot .scc-key { min-height: 4rem; padding: 0 0.6rem; font-size: 1.3rem; }
+.scc-key svg { flex: none; }
+.scc-foot .scc-send:enabled { border-color: var(--must); background: var(--must); color: #fff; box-shadow: none; }
+.scc-foot .scc-done { border-color: var(--safe); background: var(--safe); color: #fff; box-shadow: none; }
+@media (min-width: 820px) { .scc-body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+@media (max-width: 640px) { .scc { padding: 0; } .scc-panel { height: 100%; border: 0; } .scc-head h2 { font-size: 1.35rem; } .scc-foot { grid-template-columns: auto 1fr; padding-inline: 0.75rem; } .scc-foot .scc-key { font-size: 1.15rem; } }
+
+/* The card just saved, sent from the row of cards. */
+.gc-send { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }
+.gc-send .scc-key { min-height: var(--gc-box, 3rem); }
 
 /* ── What prints keeps its own look ─────────────────────────────────────── */
 .a4-page, .print-root, .print-doc {

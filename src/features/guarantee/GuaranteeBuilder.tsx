@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from 'convex/react'
-import { Camera, Copy, Eye, FilePlus, FileText, Plus, Printer, Save, Send, Trash2, X } from 'lucide-react'
+import { Camera, Copy, Eye, FilePlus, FileText, MessageCircle, Plus, Printer, Save, Send, Trash2, X } from 'lucide-react'
 import { Button, Card } from '../../components/ui'
 import { mintCardToken } from '../../lib/cardToken'
 import { useStore } from '../../lib/store'
@@ -32,6 +32,7 @@ import {
   copyRate,
   duplicateLastRow,
   editSizeRows,
+  followBrand,
   isRowFilled,
   priceListRate,
   rateFromAmount,
@@ -45,6 +46,7 @@ import {
   type Rates,
   type SizeRow,
 } from '../../lib/guaranteeRate'
+import { SendCardCopy } from './SendCardCopy'
 import { cardFill, type CopyGuaranteeState } from '../../lib/guaranteeCopy'
 import { BillDock, readDockSize, type DockSize } from '../../components/BillDock'
 import BillViewerUntyped from '../ledger/components/BillViewer'
@@ -293,6 +295,10 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
   // The card's T&C line (QR page: "दीमक की कोई गारंटी नहीं है"): on unless switched off.
   const [termite1, setTermite1] = useState(saved?.termite1 ?? true)
   const [generating, setGenerating] = useState(false)
+  // The card(s) last saved here: their copy goes to the customer from a key
+  // beside the card tabs, as Print has already emptied the form for the next.
+  const [justSaved, setJustSaved] = useState<{ doc: GuaranteeDocument; brand: string }[]>([])
+  const [sendingCard, setSendingCard] = useState<{ doc: GuaranteeDocument; brand: string } | null>(null)
   const [showWhatsAppLogin, setShowWhatsAppLogin] = useState(false)
 
   // Slot 2: an independent second card printed in the same tray pass.
@@ -629,13 +635,16 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
     const fromBill = fromBillId ? bills.find((b) => b.id === fromBillId) : undefined
     if (fromBill?.guaranteeCard && !fromBill.guaranteeDoneAt) saveBill({ ...fromBill, guaranteeDoneAt: Date.now() })
     const freshDoc = buildGuaranteeDoc(minted)
+    const made = [{ doc: freshDoc, brand: brand1 }]
     saveGuarantee(freshDoc)
     enqueueGuaranteeSync(freshDoc)
     if (minted.second) {
       const freshDoc2 = buildSecondDoc(minted.second)
+      made.push({ doc: freshDoc2, brand: brand2 })
       saveGuarantee(freshDoc2)
       enqueueGuaranteeSync(freshDoc2)
     }
+    setJustSaved(made)
     saveCardCustomers()
   }
 
@@ -918,6 +927,15 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
                     <Plus size={15} /> Card 2
                   </button>
                 )}
+                {!editing && justSaved.length > 0 && (
+                  <div className="gc-send">
+                    {justSaved.map((c) => (
+                      <button key={c.doc.id} type="button" className="scc-key" onClick={() => setSendingCard(c)} title={`Front, back and verify link of ${c.doc.number} on WhatsApp`}>
+                        <MessageCircle size={18} /> Send {c.doc.number}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1065,6 +1083,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
         )}
       </div>
 
+      {sendingCard && <SendCardCopy doc={sendingCard.doc} brand={sendingCard.brand} onClose={() => setSendingCard(null)} />}
       <WhatsAppLoginModal open={showWhatsAppLogin} onClose={() => setShowWhatsAppLogin(false)} />
     </div>
   )
@@ -1411,8 +1430,10 @@ const AUTO = -2
  * type, each value once, with a note on the right (a rate, the years). Opens as
  * you type or click; Up/Down move in it, Enter or a click picks, Esc closes.
  */
-export function ComboBox({ value, options, note, placeholder, onChange, className }: {
+export function ComboBox({ value: typed, auto = '', options, note, placeholder, onChange, className }: {
   value: string
+  /** What the box says while nothing of its own is typed (a line's design: the card's brand). Typing replaces it. */
+  auto?: string
   options: string[]
   note?: (option: string) => string
   placeholder: string
@@ -1422,7 +1443,10 @@ export function ComboBox({ value, options, note, placeholder, onChange, classNam
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(AUTO)
   const listRef = useRef<HTMLUListElement>(null)
-  const q = brandKey(value)
+  // Emptied by hand: it stays empty until the box is left, so the next letter does not land behind the brand.
+  const [emptied, setEmptied] = useState(false)
+  const value = typed || (emptied ? '' : auto)
+  const q = brandKey(typed)
   const shown = useMemo(() => {
     if (!q) return options.slice(0, 50)
     const starts: string[] = []
@@ -1480,9 +1504,14 @@ export function ComboBox({ value, options, note, placeholder, onChange, classNam
         aria-expanded={expanded}
         aria-autocomplete="list"
         autoComplete="off"
-        onChange={(e) => { onChange(e.target.value); setOpen(true); setHi(AUTO) }}
-        onMouseDown={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onChange={(e) => { onChange(e.target.value); setEmptied(e.target.value === ''); setOpen(true); setHi(AUTO) }}
+        onFocus={(e) => { if (!typed && auto) e.currentTarget.select() }}
+        onMouseDown={(e) => {
+          setOpen(true)
+          // The first tap keeps the whole of the brand selected, for a design number to be typed over it.
+          if (!typed && auto && document.activeElement !== e.currentTarget) { e.preventDefault(); e.currentTarget.focus() }
+        }}
+        onBlur={() => { setOpen(false); setEmptied(false) }}
         onKeyDown={onKeyDown}
         className={className}
       />
@@ -1567,7 +1596,7 @@ function SizeTable({
   // rows are never added or removed by it.
   function pickBrand(next: string) {
     setBrand(next)
-    setRows((prev) => repriceForBrand(prev, rates, brand, next))
+    setRows((prev) => repriceForBrand(followBrand(prev, brand), rates, brand, next))
   }
   const cellClass =
     'w-full min-w-0 rounded border border-stone-200 bg-transparent px-2 py-1.5 text-sm text-stone-800 outline-none transition focus:border-shiv-green focus:bg-white md:border-transparent dark:border-white/10 dark:text-stone-100 dark:focus:bg-stone-950 md:dark:border-transparent'
@@ -1709,6 +1738,8 @@ function SizeTable({
               <span className={labelClass}>Type / design</span>
               <ComboBox
                 value={row.type}
+                // The card's brand, as it is typed above (owner, 19 Dec 2026). A line left so is printed with it.
+                auto={brand}
                 placeholder="Design name"
                 options={typeNames}
                 note={(name) => {
@@ -1717,7 +1748,8 @@ function SizeTable({
                   return [rate !== '' ? `₹${rate}` : '', years ? `${years}y` : ''].filter(Boolean).join(' · ')
                 }}
                 onChange={(type) => updateSizeRow(setRows, row.id, rates, brand, { type })}
-                className={cellClass}
+                // The empty line at the foot is not on the card yet: its brand is grey.
+                className={`${cellClass} ${isRowFilled(row) || row === rows[0] ? '' : 'gc-not-yet'}`}
               />
             </label>
             <div className={`col-span-3 min-w-0 md:col-span-1 ${phone(row.id === active)}`}>

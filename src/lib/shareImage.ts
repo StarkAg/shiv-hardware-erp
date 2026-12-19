@@ -40,7 +40,15 @@ async function inlineImage(img: HTMLImageElement): Promise<void> {
 }
 
 /** Draws `element` off-screen at its printed size and returns it as a JPEG. */
-export async function elementToJpeg(element: ReactElement, { scale = 2, quality = 0.92 } = {}): Promise<Blob> {
+export async function elementToJpeg(
+  element: ReactElement,
+  { scale = 2, quality = 0.92, waitFor = '' }: {
+    scale?: number
+    quality?: number
+    /** Something drawn a moment after the rest (a card's QR): the picture waits for it, and fails without it. */
+    waitFor?: string
+  } = {},
+): Promise<Blob> {
   const host = document.createElement('div')
   // Off-screen, not hidden: a hidden element has no size to draw.
   Object.assign(host.style, { position: 'fixed', left: '-10000px', top: '0', background: '#fff', zIndex: '-1' })
@@ -51,6 +59,10 @@ export async function elementToJpeg(element: ReactElement, { scale = 2, quality 
     // Fonts and pictures (logos, the QR code, a card's background) must be in
     // before the picture is taken, or they come out blank.
     await document.fonts?.ready
+    if (waitFor) {
+      for (let n = 0; n < 100 && !host.querySelector(waitFor); n++) await new Promise((r) => setTimeout(r, 50))
+      if (!host.querySelector(waitFor)) throw new Error('The picture could not be drawn.')
+    }
     await Promise.all([...host.querySelectorAll('img')].map(inlineImage))
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     const node = (host.firstElementChild as HTMLElement | null) ?? host
@@ -79,26 +91,34 @@ export async function shareJpeg(blob: Blob, fileName: string): Promise<'shared' 
 
 /** The same for any file — a statement as a PDF. */
 export async function shareFile(blob: Blob, fileName: string, type: string): Promise<'shared' | 'saved' | 'cancelled'> {
-  const file = new File([blob], fileName, { type })
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+  // The picture alone. A title or text rides along as WhatsApp's caption
+  // ("SH-2026-0002 - Water Proof Block Board 19mm"), which the shop does
+  // not want under a quotation sent to a customer.
+  return shareFiles([new File([blob], fileName, { type })])
+}
+
+/** Several files in one share, with the words that go under them, if any. */
+export async function shareFiles(files: File[], text = ''): Promise<'shared' | 'saved' | 'cancelled'> {
+  if (navigator.share && navigator.canShare?.({ files })) {
     try {
-      // The picture alone. A title or text rides along as WhatsApp's caption
-      // ("SH-2026-0002 - Water Proof Block Board 19mm"), which the shop does
-      // not want under a quotation sent to a customer.
-      await navigator.share({ files: [file] })
+      await navigator.share({ files, ...(text ? { text } : {}) })
       return 'shared'
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled'
-      // Any other refusal: save it instead, below.
+      // Any other refusal: save them instead, below.
     }
   }
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  for (const file of files) {
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.name
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    // Two downloads in the same instant, and a browser keeps only the first.
+    if (files.length > 1) await new Promise((r) => setTimeout(r, 300))
+  }
   return 'saved'
 }

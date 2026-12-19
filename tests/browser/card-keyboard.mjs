@@ -28,8 +28,8 @@ for (const [name, width, height, pos] of [['kb-1920', 1920, 1000, 0], ['kb-1366'
   await type(r[2], '6'); await type(r[4], '3'); await type(r[6], '2')
   const lines = await page.$$eval('.gc-row', (rows) => rows.map((x) => [...x.querySelectorAll('input')].map((i) => i.value).join('|')))
   if (out) await page.screenshot({ path: `${out}/${name}-full.png` })
-  // The second line takes the first one's thickness and rate (lib/guaranteeRate editSizeRows).
-  assert.deepEqual(lines.slice(0, 2), ['19MM||6||4||8|118|22656', '19MM||6||3||2|118|4248'])
+  // The brand shows in the design names; the second line takes the first one's thickness and rate (lib/guaranteeRate editSizeRows).
+  assert.deepEqual(lines.slice(0, 2), ['19MM|grace|6||4||8|118|22656', '19MM|grace|6||3||2|118|4248'])
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'nothing runs off the side')
 }
 await browser.close()

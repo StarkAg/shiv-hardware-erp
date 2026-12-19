@@ -106,3 +106,10 @@
   keyboard Counter, with smaller boxes and keys (`--gc` sizes in `src/counter-signs.css`). New, Save,
   Generate, Print and From a bill keep their order but start at the left, as at the POS.
   Checked by `tests/browser/card-keyboard.mjs`. Put live on the Counter website and app.
+- **Pass all screens through this clean look, POS and not.** Started: pictures of every screen taken
+  (`tests/browser/all-screens.mjs`) and the look planned. Waiting behind the owner's next asks.
+- **First get me a way to send a digital copy of the guarantee card, front and back, and the verify
+  link.** Built (`docs/send-guarantee-card.md`): the green key in Card History, and a Send key on the
+  Card screen after Save or Print. Checked on a local copy with made up cards; no real WhatsApp was sent.
+- **When anything is typed in the brand, type the same in the design name too.** Done, letter by letter;
+  a design number typed on a line stays (same page, last part).

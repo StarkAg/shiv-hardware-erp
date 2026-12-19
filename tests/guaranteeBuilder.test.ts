@@ -4,6 +4,7 @@ import {
   copyRate,
   duplicateLastRow,
   editSizeRows,
+  followBrand,
   priceListRate,
   quoteRate,
   rateFromAmount,
@@ -124,5 +125,9 @@ describe('a line takes the thickness and rate of the first', () => {
   test('a line emptied again is blank, and a copy keeps the rate given', () => {
     expect(type(first, '2', { length: 6 }, { length: '' })[1]).toMatchObject({ thickness: '', sqftRate: '', amount: '' })
     expect(duplicateLastRow(first, copyRate(first, rates, 'grace'), () => 'x', () => empty('y'))[1]).toMatchObject({ sqftRate: 118, amount: 22656 })
+  })
+  test('lines named after the brand follow it, a design number of their own stays', () => {
+    const rows = [{ ...empty('1'), type: 'GRACE' }, { ...empty('2'), type: '9165 CU' }, empty('3')]
+    expect(followBrand(rows, 'grace').map((r) => r.type)).toEqual(['', '9165 CU', ''])
   })
 })

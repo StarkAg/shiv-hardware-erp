@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useAction, useConvex, useQuery } from 'convex/react'
+import { useConvex, useQuery } from 'convex/react'
 import { CloudDownload, Copy, ExternalLink, Eye, MessageCircle, Pencil, Printer, ScanLine, Trash2, X } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../lib/store'
@@ -10,10 +10,10 @@ import { api } from '../../../convex/_generated/api'
 import type { GuaranteeDocument } from '../../lib/types'
 import { formatSize } from '../../lib/pricing'
 import { guaranteeOnlineUrl } from '../../lib/printServer'
-import { toast } from '../../components/Toast'
 import Confirm from '../ledger/components/Confirm'
 import { useLive } from '../ledger/lib/cache'
 import { copyState } from '../../lib/guaranteeCopy'
+import { SendCardCopy } from './SendCardCopy'
 
 const shortDate = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
@@ -157,54 +157,6 @@ function itemSummary(doc: GuaranteeDocument): string {
   return `${named.length} items`
 }
 
-/**
- * Split out so the Convex hook only mounts when a deployment is configured —
- * the Electron/offline build renders the router without <ConvexProvider>.
- */
-function SendWhatsAppButton({ doc }: { doc: GuaranteeDocument }) {
-  const send = useAction(api.whatsapp.sendGuaranteeCard)
-  const [busy, setBusy] = useState(false)
-  const [asking, setAsking] = useState(false)
-
-  const mobile = doc.customer?.mobile?.trim()
-
-  async function onSend() {
-    setAsking(false)
-    setBusy(true)
-    try {
-      const res = await send({ number: doc.number })
-      if (res.ok) toast(`Sent to ${mobile}`)
-      else toast(`Failed: ${res.error}`, 'error')
-    } catch (err) {
-      toast(`Failed: ${err instanceof Error ? err.message : String(err)}`, 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        className="px-2 py-1 text-good"
-        title="Send guarantee card message on WhatsApp"
-        disabled={busy}
-        onClick={() => (mobile ? setAsking(true) : toast('This customer has no mobile number saved.', 'error'))}
-      >
-        <MessageCircle size={16} />
-      </Button>
-      {asking && (
-        <Confirm
-          title={`Send ${doc.number} to ${mobile}?`}
-          confirmLabel="Send"
-          onConfirm={onSend}
-          onClose={() => setAsking(false)}
-        />
-      )}
-    </>
-  )
-}
-
 type CloudGuaranteeRow = { localId: string; number: string; token?: string; updatedAt?: number; document: GuaranteeDocument }
 
 /**
@@ -252,6 +204,7 @@ export function GuaranteeHistory() {
   const { guarantees, deleteGuarantee } = useStore()
   const [deleting, setDeleting] = useState<{ id: string; number: string } | null>(null)
   const [showing, setShowing] = useState<GuaranteeDocument | null>(null)
+  const [sending, setSending] = useState<GuaranteeDocument | null>(null)
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
@@ -305,7 +258,15 @@ export function GuaranteeHistory() {
       >
         <Copy size={16} />
       </Button>
-      {convexReady && <SendWhatsAppButton doc={x} />}
+      <Button
+        variant="ghost"
+        className={`${big ? 'h-11 min-w-11 flex-1 justify-center' : 'px-2 py-1'} text-good`}
+        title="Send the card on WhatsApp: front, back and verify link"
+        aria-label={`Send ${x.number} on WhatsApp`}
+        onClick={() => setSending(x)}
+      >
+        <MessageCircle size={16} />
+      </Button>
       <Button
         variant="ghost"
         className={big ? 'h-11 min-w-11 flex-1 justify-center' : 'px-2 py-1'}
@@ -407,6 +368,8 @@ export function GuaranteeHistory() {
           </table>
         </Card>
       </Page>
+
+      {sending && <SendCardCopy doc={sending} onClose={() => setSending(null)} />}
 
       {showing && <ShowGuaranteeModal doc={showing} onClose={() => setShowing(null)} />}
 
