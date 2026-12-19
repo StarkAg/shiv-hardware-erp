@@ -30,3 +30,5 @@
   for Bed Inner Ply). Not on a saved quotation, nor Size Rates, which starts with the brand.
   The touch test opens both from the tiles and passes on the three sizes. The note is in
   `AGENTS.md`. Pushed; asked about going live.
+- **(Should small Counter changes like this go live without asking too?) Yes, always.** Noted
+  in `AGENTS.md`. The keypad opening by itself deployed to the Counter website and app.

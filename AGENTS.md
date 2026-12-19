@@ -48,6 +48,8 @@ copy of the tool there).
   no double print on a double tap. Where things stand: `context.md`.
   Small changes that save a tap there (the keypad up by itself, a dead key gone) are made
   without asking, then reported (owner, 19 Dec 2026: "you can make such changes yourself").
+  Once tested they also go live without asking ("Yes, always"), the Counter website and app
+  only: `npm run deploy -- --only counter,quotation --yes`. Bigger changes are still asked.
 - Planned, not built: one-tap printing from a phone straight to the Epson over the
   shop Wi-Fi, with the PC off (a Capacitor counter app sending IPP). What was found
   and the plan: `docs/one-tap-phone-print.md`.
