@@ -1,50 +1,10 @@
 /**
- * Takes the gold, copper, slate or white frame off the card backs (owner,
- * 19 Dec 2026: "remove frames from all").
- *
- *   node scripts/remove-card-frames.mjs [folder]
- *
- * Every design has the same two lines: a thick one about 180 px in from the edge
- * and a thin one about 205 px in, with round corners. Cream and black cards are
- * blended across both; the wood cards get one narrow repair per line, so the
- * grain stays. A card with no frame is left alone. Rewrites public/card-backs, or
- * writes drafts to the folder given. Run it after scripts/export-card-backs.ps1.
+ * Takes the frame off a card back's pixels. Every old design has the same two
+ * lines: a thick one about 180 px in from the edge and a thin one about 205 px
+ * in, with round corners. Cream and black cards are blended across both; the
+ * wood cards get one narrow repair per line, so the grain stays.
  */
-import { createRequire } from 'node:module'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const root = join(fileURLToPath(new URL('.', import.meta.url)), '..')
-const { createCanvas, loadImage } = createRequire(join(root, 'print-server', 'package.json'))('@napi-rs/canvas')
-const cards = join(root, 'public/card-backs')
-const out = process.argv[2] ?? cards
-const WOOD = /^(amron|hillstar|mayura|milton-super-\d)/
-const list = JSON.parse(readFileSync(join(root, 'src/features/guarantee/cardBacks.json'), 'utf8'))
-
-for (const { file, thumb } of list) {
-  const image = await loadImage(readFileSync(join(cards, file)))
-  const W = image.width
-  const H = image.height
-  const canvas = createCanvas(W, H)
-  const ctx = canvas.getContext('2d')
-  ctx.drawImage(image, 0, 0)
-  const img = ctx.getImageData(0, 0, W, H)
-  const d = img.data
-  const src = Uint8ClampedArray.from(d)
-
-  // Is the thick line there? Its average colour against the card on either side.
-  const column = (x) => {
-    const sum = [0, 0, 0]
-    for (let y = 1000; y < 1600; y += 1) for (let c = 0; c < 3; c += 1) sum[c] += src[(y * W + x) * 4 + c] / 600
-    return sum
-  }
-  const [line, left, right] = [column(180), column(160), column(196)]
-  if (Math.max(...line.map((v, c) => Math.abs(v - (left[c] + right[c]) / 2))) < 8) {
-    console.log(`${file}: no frame`)
-    continue
-  }
-
+export function removeFrame(d, W, H, wood) {
   // Repair the band within `half` px of a rounded rectangle `inset` px in, by
   // blending between the clean card just outside and just inside it. `along`
   // averages that many px each way along the line, to keep JPEG noise out.
@@ -98,15 +58,8 @@ for (const { file, thumb } of list) {
       }
     }
   }
-  if (WOOD.test(file)) {
+  if (wood) {
     repair(180, 52, 8, 0)
     repair(204, 52, 6, 0)
   } else repair(191, 52, 34, 12)
-
-  ctx.putImageData(img, 0, 0)
-  writeFileSync(join(out, file), canvas.toBuffer('image/jpeg', 95))
-  const small = createCanvas(260, Math.round((H * 260) / W))
-  small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height)
-  writeFileSync(join(out, thumb), small.toBuffer('image/jpeg', 85))
-  console.log(`${file}: frame removed`)
 }

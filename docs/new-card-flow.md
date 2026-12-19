@@ -71,6 +71,13 @@ print a design before it is live, from this folder:
 (slot 1, slot 2; `null` for an empty slot). Dark colours can come out
 different on PVC. If it is wrong, go back to step 4.
 
+## One layout for every card (19 Dec 2026)
+
+No frame, logo big at the top, seal at 128% at the bottom left, GUARANTEE spelt
+right. `scripts/make-card-backs.mjs` draws all of them that way from the first
+cards (git commit 3277405); give it a folder to get drafts. The `make-*-back.mjs`
+scripts still draw the old framed look: a new card needs the new layout too.
+
 ## Watch out
 
 `scripts/export-card-backs.ps1` deletes every JPEG in `public/card-backs` and

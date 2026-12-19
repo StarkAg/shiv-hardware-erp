@@ -28,3 +28,9 @@ Session on the shop PC. Each owner message, then what Claude did.
 - State: the scripts and the Milton removal are on branch `feat/signature-cards-match`.
   The new card images are drafts only, not in `public/card-backs`, and nothing is
   deployed, waiting for the owner's word.
+- **Fix the stamp spelling first; also do the same as Signature to all cards; (photo of
+  a first try) it's not even looking.** Swapping the two old letters looked uneven, so
+  the word is wiped and lettered afresh as GUARANTEE on 18 seals (Gealan's says WARRANTY
+  and was right). All 19 cards now have the Signature layout: no frame, logo big at the
+  top, bigger seal. One script does it all: `scripts/make-card-backs.mjs` (it replaces
+  make-signature-backs.mjs). Still drafts, shown to the owner; nothing printed or live.
