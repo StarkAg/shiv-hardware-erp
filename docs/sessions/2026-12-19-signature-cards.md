@@ -43,3 +43,7 @@ Session on the shop PC. Each owner message, then what Claude did.
   pictures it puts on quotations and A4 guarantee sheets (`public/assets/seals`) now say
   GUARANTEE too (`scripts/fix-seal-images.mjs`). Merged to main; Counter website and
   Shiv Counter app deployed.
+  Checked after the deploy: all 38 card files and 6 seals on the Counter and Panel
+  websites match the repo, the installed Shiv Counter app has the new screens, and
+  Milton Super Black is gone from all three. Not changed: the seals on the online
+  guarantee page (`qr-redirect` and the shop site), which have their own copies.
