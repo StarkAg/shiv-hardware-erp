@@ -20,4 +20,8 @@
 - **(Picture of the soot pad with 8, 9 and the point grey) You can instead make the keypad
   for only till 8.** The soot's pad now has only 0 to 7 (8/8 is a whole inch), the 7 and the
   0 wide, no grey keys; the other figures stay in their places. The point key shows only where
-  a point can be typed. Same touch test passes on the three sizes. Pushed, not deployed.
+  a point can be typed. Same touch test passes on the three sizes.
+- **Make it live.** Counter website and the Shiv Counter app (screens only) deployed at
+  7954062; both live copies checked to carry the new pad. `npm run deploy` needs `--yes`
+  when it is not run in a terminal. Not deployed, not part of this: Convex and the WhatsApp
+  bills server, which show changes waiting. Still to try on the real touch POS.
