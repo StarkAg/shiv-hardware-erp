@@ -88,6 +88,7 @@ import { AgainstDeliveries, CheckedBy, ChecksNotice, deliveryChecks, type Delive
 import { StockMoves, stockGoesOut } from './StockMoves'
 import { convexEnabled, withTimeout } from '../../lib/convexSync'
 import { Button, DropDown } from '../../components/ui'
+import { inPosApp } from '../../lib/posApp'
 import { toast } from '../../components/Toast'
 import { queueBillPhotos } from '../../lib/billPhotoOutbox'
 import { photoAsJpeg } from '../../lib/photoAsJpeg'
@@ -1137,6 +1138,7 @@ function SmartItemRow({ item, idx, onUpdate, onRemove, onRowDone, onBlankRowDone
               <input
                 type="text"
                 placeholder="Type or pick an item…"
+                aria-label="Item"
                 value={isCatalog ? search : item.description}
                 onMouseDown={() => {
                   // Strict: the list only ever appears once there is something
@@ -2046,7 +2048,7 @@ function TallyListPanel({ list }: { list: PanelList | null }) {
   }
 
   return (
-    <aside className="no-print fixed right-0 top-0 z-30 hidden h-screen w-80 flex-col border-l border-stone-300 bg-stone-50 dark:border-white/15 dark:bg-stone-900 xl:flex 2xl:w-96">
+    <aside className="bill-list-panel no-print fixed right-0 top-0 z-30 hidden h-screen w-80 flex-col border-l border-stone-300 bg-stone-50 dark:border-white/15 dark:bg-stone-900 xl:flex 2xl:w-96">
       <div className="flex items-center justify-between gap-2 border-b border-stone-300 bg-stone-100 py-1 pl-3 pr-1 text-[11px] font-bold uppercase tracking-wider text-muted dark:border-white/15 dark:bg-white/5">
         <span>{list?.title ?? 'List'}</span>
         <button
@@ -2799,6 +2801,9 @@ export function BillBuilder() {
       ledgerId: undefined,
     }))
     setShowCust(false)
+    // Touch look: a saved customer picked, the goods are next. The number and
+    // the rest are a tap away.
+    if (inPosApp) requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-bill-item-desc]')?.focus())
   }
   /**
    * A link that names a bill opens that bill.
@@ -4556,7 +4561,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
         className={photoShown != null && !photoFull
           // Room made for the docked bill, so nothing of the form is under it.
           ? `max-w-2xl space-y-5 px-4 pb-[calc(var(--dock-h)+1.5rem)] pt-1 md:max-w-none md:pb-24 md:pl-6 md:pr-[calc(var(--dock-w)+1rem)] md:pt-2 xl:pl-8 ${listFolded ? 'xl:pr-[calc(var(--dock-w)+2.75rem)]' : 'xl:pr-[calc(var(--dock-w)+21rem)] 2xl:pr-[calc(var(--dock-w)+25rem)]'}`
-          : `mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-1 md:pt-2 xl:max-w-none xl:pl-8 ${listFolded ? 'xl:pr-12' : 'xl:pr-[21rem] 2xl:pr-[25rem]'}`}
+          : `bill-list-room mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-1 md:pt-2 xl:max-w-none xl:pl-8 ${listFolded ? 'xl:pr-12' : 'xl:pr-[21rem] 2xl:pr-[25rem]'}`}
         style={{ '--dock-w': dockSize.w + 'px', '--dock-h': dockSize.h + 'px' } as React.CSSProperties}
       >
 
@@ -4758,6 +4763,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               type="text"
               autoComplete="off"
               placeholder="e.g. Rajesh Kumar ji"
+              aria-label={`${BILL_KINDS[draft.kind ?? 'sale'].party} name`}
               data-bill-customer="1"
               data-bill-hist="party"
               data-bill-nav="1"
@@ -4792,7 +4798,8 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
                 /* Tally asks the date next, not the phone: the name and the
                    day are what every voucher needs, and the phone is filled in
                    once per customer and never again. */
-                const dateBox = document.querySelector<HTMLInputElement>('[data-bill-date]')
+                // Not in the touch look: today is there already, a tap away.
+                const dateBox = inPosApp ? null : document.querySelector<HTMLInputElement>('[data-bill-date]')
                 if (dateBox) { dateBox.focus(); dateBox.select?.(); return }
                 nextAfterDate()
               }}
@@ -4916,6 +4923,8 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
               maxLength={10}
               placeholder="10-digit mobile"
               data-bill-phone="1"
+              // Next on the touch look's pad: to the goods, past the UID and Ref a counter sale leaves empty.
+              data-pos-after="[data-bill-item-desc]"
               data-bill-nav="1"
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { billArrowKeys(e); return }

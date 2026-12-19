@@ -51,6 +51,13 @@ Quotations and guarantee cards print through the shop PC as they do from the
 website (`printViaShop`, the print queue). Printing straight to the Epson with
 the PC off is still the plan in `docs/one-tap-phone-print.md`.
 
+## The letter keyboard
+
+Only on the touch POS (`posLetterKeys`, `src/lib/posApp.ts`): a phone or tablet keeps its own.
+`src/components/PosLetterKeys.tsx`, a phone's QWERTY in its order and shape, comes up for every
+box that takes words. Next is the PC's Enter. A real keyboard puts it away. Test, by touch:
+`tests/browser/pos-letters.mjs`.
+
 ## The number pad
 
 Every number box (type number or tel, or inputmode numeric / decimal / tel)

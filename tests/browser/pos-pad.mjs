@@ -18,6 +18,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message))
     await page.setViewport({ width, height, hasTouch: true })
     await page.evaluateOnNewDocument(() => {
+      localStorage.setItem('shiv-device-token', 'test-local-only')
       localStorage.setItem('shiv-counter:pos', '1')
       const brand = (name, rate, guaranteeYears, accentColor) => ({ id: name, category: 'readymade-door', name, rate, guaranteeYears, accentColor })
       const brands = [

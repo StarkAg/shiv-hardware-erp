@@ -76,6 +76,12 @@ const choice = posChoice()
 /** The Counter in its touch mode: the Android app, a phone, or the POS toggle on this device. */
 export const inPosApp = inAndroidApp || choice === '1' || (choice !== '0' && onPhone)
 
+/**
+ * The Counter's own letter keyboard (PosLetterKeys): on the touch POS, which has
+ * no keyboard of its own. A phone and the shop's Android tablet keep theirs.
+ */
+export const posLetterKeys = inPosApp && !onPhone && !/Android|iPhone|iPad/.test(navigator.userAgent)
+
 /** Touch mode turned on by the toggle (so it can be turned off again here). */
 export const posByToggle = inPosApp && !inAndroidApp
 

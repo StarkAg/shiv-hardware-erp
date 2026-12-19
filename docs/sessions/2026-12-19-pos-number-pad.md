@@ -38,3 +38,24 @@
   greyed for the soot. The rule, and to speak up before a change that breaks it, is in
   `DESIGN.md` ("Habit: a key never moves") and `AGENTS.md`. The touch test now checks that no
   key moves from box to box. Deployed to the Counter website and app.
+- **Go through the full POS flow when a customer comes, find issues, score it, aim for 10/10.**
+  Walked on a local copy, by touch. Fixed: a second size printed from the same quotation screen
+  was saved over the first customer's quotation; the bill form squeezed beside the number pad;
+  an extra Next on the unit and the rate of every line; the guarantee card's rows cut short;
+  "Failed to fetch" when a print fails; narrow icon keys. New and Products keys at the right of
+  a quotation, so the next customer does not need Home.
+- **How would a name be written, with no keyboard there?** A letter keyboard of the Counter's
+  own (`src/components/PosLetterKeys.tsx`), for every box that takes words. Letters and figures
+  change places as the boxes are walked. First **use ABCD keyboard**, then **make it phone-like
+  QWERTY** and **width also phone-like, as the habit is there**: a phone's order and shape, ten
+  keys a row, not stretched. The touch test (`tests/browser/pos-letters.mjs`) makes a whole bill
+  by touch, 22 taps with the name and item typed. It found that the last Next of a bill also
+  pressed Home behind the keys; fixed in both keyboards.
+- **Add to plan.md: items given to staff as the bill is made, a staff Android app with rack
+  number, Tick, Can't find, quantity, Buy from dealer approved by the admin; the workshop flow
+  in the same POS. Then: guarantee cards made by themselves from the bill, brand-wise, ready to
+  print.** Written in `plan.md`, with what exists already and what the owner has to decide.
+  Nothing built.
+- **There is a customer side screen too; a link to open it on a phone.**
+  shiv-panel.vercel.app/#/customer (`docs/customer-screen.md`, "On a phone").
+  All of the above is pushed; the Counter is not deployed yet, asked.

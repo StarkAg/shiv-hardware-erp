@@ -15,6 +15,7 @@ import { quotationPrinter } from '../../lib/quotePrinter'
 import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
+import { NextCustomerKeys } from './NextCustomerKeys'
 import { DimInput } from './DimInput'
 
 /**
@@ -47,7 +48,7 @@ function rowsFrom(saved: SizeRates) {
   })
 }
 
-export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: Quotation }> }) {
+export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ quote: Quotation }>; onNew: () => void }) {
   const { id } = useParams()
   const { quotations, sets, nextQuoteNumber, saveQuotation, upsertCustomer } = useStore()
   const existing = quotations.find((q) => q.id === id)
@@ -269,6 +270,7 @@ export function SizeRatesBuilder({ Preview }: { Preview: ComponentType<{ quote: 
             {printing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
             {printing ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
           </Button>
+          <span className="ml-auto"><NextCustomerKeys onNew={id ? undefined : onNew} /></span>
         </div>
       </div>
 

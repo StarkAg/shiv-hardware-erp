@@ -39,6 +39,13 @@ Start a sale in the first; the second follows.
 In the desktop app on one screen:
 `SHIV_CUSTOMER_SCREEN=window npm run desktop:dev`.
 
+## On a phone
+
+`https://shiv-panel.vercel.app/#/customer`, opened in the phone's browser (the shop PIN once).
+It shows the bill being typed on a Counter in POS mode on the website or in the Android app,
+through the cloud. A bill typed in the PC app stays on the PC's own second screen and does not
+reach the phone.
+
 ## Bills typed on the phone POS
 
 The Shiv Counter Android app has a BILL tile on its home screen (since

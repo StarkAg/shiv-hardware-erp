@@ -975,7 +975,7 @@ export function GuaranteeBuilder({ layout }: { layout: GuaranteeLayout }) {
             </button>
           )}
           {layout === 'card' && (
-            <aside className={`${previewOpen ? '' : 'hidden'} md:block lg:sticky lg:top-0 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto`}>
+            <aside className={`pad-takes-place ${previewOpen ? '' : 'hidden'} md:block lg:sticky lg:top-0 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto`}>
                 <Card className="shrink-0 p-4 text-stone-800 dark:text-stone-100">
                   {/* Slot 1 above slot 2. Stacked, the two 86 mm cards can be taller than
                       the window, so the panel (the <aside>) scrolls on its own rather

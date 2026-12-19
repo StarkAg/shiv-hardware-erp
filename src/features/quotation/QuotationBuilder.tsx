@@ -24,6 +24,7 @@ import {
 import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstSheet, withSetSheet } from '../../lib/aluCosting'
 import { saveAluCosting, saveAluCostingNow, useAluCosting } from '../../lib/aluCostingStore'
 import { sheetSize, type AluSheet } from '../../lib/aluSheet'
+import { NextCustomerKeys } from './NextCustomerKeys'
 import { AluSheetCostTable } from './AluSheetCostTable'
 import { calcAllUpvcBrands, isUpvc } from '../../lib/upvc'
 import { FIXED_CARDS, FIXED_CARD_META, isFixedCard } from '../../lib/data/fixedCards'
@@ -232,6 +233,9 @@ export function QuotationBuilder() {
   const { id, category } = useParams()
   const { quotations } = useStore()
   const kind = category ?? quotations.find((q) => q.id === id)?.category
+  // Each New is a screen made afresh.
+  const [round, setRound] = useState(0)
+  const startNew = () => setRound((n) => n + 1)
 
   // In the touch look a new quotation opens ready to type in: its first size box
   // in hand, and so the number pad up (owner, 19 Dec 2026). Not on a saved one,
@@ -244,23 +248,26 @@ export function QuotationBuilder() {
       document.querySelector<HTMLInputElement>('main :is([data-pad-first], [data-size-entry])')?.focus()
     }, 80)
     return () => window.clearTimeout(timer)
-  }, [id, kind])
+  }, [id, kind, round])
 
-  if (kind === 'bed-inner-ply') return <BedPlyBuilder Preview={InlineQuotationPreview} />
-  if (kind === 'size-rates') return <SizeRatesBuilder Preview={InlineQuotationPreview} />
-  return <RateCardBuilder />
+  if (kind === 'bed-inner-ply') return <BedPlyBuilder key={round} onNew={startNew} Preview={InlineQuotationPreview} />
+  if (kind === 'size-rates') return <SizeRatesBuilder key={round} onNew={startNew} Preview={InlineQuotationPreview} />
+  return <RateCardBuilder key={round} onNew={startNew} />
 }
 
 /** The rates being edited under "Edit set": a copy of one set, saved only by Save. */
 interface RateDraft { fromId: string; brands: Brand[]; sheet: AluSheet }
 
-function RateCardBuilder() {
+function RateCardBuilder({ onNew }: { onNew: () => void }) {
   const { id, category } = useParams()
   const { sets, quotations, nextQuoteNumber, saveQuotation, upsertCustomer, addSet, removeSet, makeFirstSet, setSets, saveCatalogNow } = useStore()
   const existing = quotations.find((q) => q.id === id)
 
-  const [number] = useState(() => existing?.number ?? nextQuoteNumber())
-  const [quoteId] = useState(() => existing?.id ?? uid())
+  const [{ number, quoteId }, setIdentity] = useState(() => ({ number: existing?.number ?? nextQuoteNumber(), quoteId: existing?.id ?? uid() }))
+  // The size last printed or sent from this screen. Another size typed over it is
+  // the next customer's quotation: it gets a number of its own, where it used to
+  // be saved over the one before it (found walking the POS, 19 Dec 2026).
+  const sentSize = useRef<string | null>(null)
   const [deletingSet, setDeletingSet] = useState(false)
   // The customer accounts the name box offers (guarantee/GuaranteeBuilder CustomerAccounts).
   const [accounts, setAccounts] = useState<CustomerAccount[]>([])
@@ -384,6 +391,13 @@ function RateCardBuilder() {
   const fixed = isFixedCard(cat)
   const foot = isFootSized(cat)
   const hasSize = h.inches > 0 || w.inches > 0
+  const sizeNow = JSON.stringify([cat, h, w])
+  useEffect(() => {
+    if (existing && id) return
+    if (sentSize.current === null || sentSize.current === sizeNow) return
+    sentSize.current = null
+    setIdentity({ number: nextQuoteNumber(), quoteId: uid() })
+  }, [sizeNow, existing, id, nextQuoteNumber])
   const brands = ((editMode && draft ? draft.brands : activeSet?.brands) ?? []).filter((b) => b.category === cat)
   const sqft = areaSqft(h, w, cat)
   // Aluminium is priced from its sections, materials and margin, or straight off
@@ -453,6 +467,7 @@ function RateCardBuilder() {
   function save({ silent = false }: { silent?: boolean } = {}) {
     if (withCustomer && customer.name) upsertCustomer(customer)
     saveQuotation(buildQuote())
+    sentSize.current = sizeNow
     if (!silent) toast(`Saved ${number}`)
   }
 
@@ -559,6 +574,8 @@ function RateCardBuilder() {
               {printState === 'printing' ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
             </Button>
           </div>
+          {/* The next customer, without going Home: the same product empty, or another product. */}
+          <NextCustomerKeys onNew={!fixed && !id ? onNew : undefined} guard={leaveDraft} />
         </div>
       </div>
 
@@ -1010,7 +1027,7 @@ function RateCardBuilder() {
       </div>
 
       {(!alu || bySheet) && (
-        <div className="no-print mt-auto border-t border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-[0_-6px_16px_rgba(0,0,0,0.04)] backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
+        <div className="keys-take-place no-print mt-auto border-t border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-[0_-6px_16px_rgba(0,0,0,0.04)] backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Price Set</span>

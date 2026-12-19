@@ -27,13 +27,17 @@ export async function printViaShop(
     // Not reachable from here — go through the online queue.
   }
 
-  const { id } = payload.kind === 'quotation'
-    ? await createCloudPrintJob({ kind: 'quotation', quote: payload.quote, copies, source: 'web' })
-    : await createCloudPrintJob({
+  const { id } = await (payload.kind === 'quotation'
+    ? createCloudPrintJob({ kind: 'quotation', quote: payload.quote, copies, source: 'web' })
+    : createCloudPrintJob({
         kind: 'guarantee', document: payload.document, layout: payload.layout, copies, source: 'web',
         ...(payload.slot ? { slot: payload.slot } : {}),
         ...(payload.documents?.length ? { documents: payload.documents } : {}),
-      })
+      })).catch((err: unknown) => {
+    // The browser's own words for no connection ("Failed to fetch") tell the counter nothing.
+    if (err instanceof TypeError) throw new Error('no connection to the shop PC. Try again')
+    throw err
+  })
   if (onDone) void follow(id, onDone)
   return { via: 'queue', jobId: id }
 }

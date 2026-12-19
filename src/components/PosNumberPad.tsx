@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, Delete } from 'lucide-react'
 import { enterFlowAdvance } from '../lib/enterFlow'
 import { haptic } from '../lib/haptics'
 import { figureAllowed, fullAfter } from '../lib/padRules'
+import { bringAbovePad, isNumberBox, labelOf, scrollerOf, setValue, silence, silenceAll, takesDot, type NumberBox } from '../lib/posBoxes'
 
 /**
  * The Android app's number pad, in place of the phone's keyboard for every
@@ -25,94 +26,6 @@ import { figureAllowed, fullAfter } from '../lib/padRules'
  * data-pos-next moves on by itself once it has its figures (fullAfter), as the
  * quotation's size boxes do.
  */
-
-type NumberBox = HTMLInputElement
-
-/** The box's own type, from before silence() made it a text box. */
-const typeOf = (el: HTMLInputElement) => (el.dataset.posType ?? el.type ?? 'text').toLowerCase()
-
-function isNumberBox(el: EventTarget | null): el is NumberBox {
-  if (!(el instanceof HTMLInputElement) || el.readOnly || el.disabled) return false
-  if (el.closest('[data-pos-pad="off"]')) return false
-  const type = typeOf(el)
-  const mode = (el.dataset.posMode ?? el.getAttribute('inputmode') ?? '').toLowerCase()
-  return type === 'number' || type === 'tel' || mode === 'numeric' || mode === 'decimal' || mode === 'tel'
-}
-
-/** Whether a decimal point belongs in this box: a rate or a thickness, not a count or a phone number. */
-function takesDot(el: NumberBox) {
-  const mode = (el.dataset.posMode ?? '').toLowerCase()
-  const type = typeOf(el)
-  if (mode === 'numeric' || mode === 'tel') return false
-  if (type === 'tel') return false
-  if (type === 'number') return !/^\d+$/.test(el.step || '') || el.step === 'any'
-  return mode === 'decimal'
-}
-
-/**
- * Keeps the phone's keyboard shut for the box, remembering what it asked for.
- * inputmode="none" alone is not enough: Android's web view ignores it on a
- * number box and opened its own number keyboard over the pad (Tony, 19 Nov
- * 2026). So a number or phone box becomes a plain text box, which honours it.
- * React leaves the type alone after that (it only writes it when the screen
- * asks for a different one), and nothing in the Counter reads a box's number
- * value, only its text.
- */
-function silence(el: NumberBox) {
-  if (el.dataset.posMode === undefined) el.dataset.posMode = el.getAttribute('inputmode') ?? ''
-  if (el.dataset.posType === undefined) el.dataset.posType = el.type
-  if (el.type === 'number' || el.type === 'tel') el.type = 'text'
-  if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none')
-}
-
-/** Every number box on the screen, silenced before it can be touched. */
-function silenceAll() {
-  document.querySelectorAll<HTMLInputElement>('input').forEach((el) => { if (isNumberBox(el)) silence(el) })
-}
-
-/** Writes past React's value tracker, so the form's onChange sees it as typed. */
-function setValue(el: NumberBox, value: string) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value)
-  el.dispatchEvent(new Event('input', { bubbles: true }))
-}
-
-function labelOf(el: NumberBox) {
-  const own = el.getAttribute('aria-label') || el.placeholder
-  if (own) return own
-  const byFor = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent : null
-  return (byFor || el.closest('label')?.textContent || '').trim()
-}
-
-/** The box's nearest ancestor that scrolls up and down, or the page's own. */
-function scrollerOf(el: HTMLElement): HTMLElement | null {
-  for (let at = el.parentElement; at; at = at.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at
-  }
-  return document.scrollingElement as HTMLElement | null
-}
-
-/**
- * Scrolls the box into the space above the pad, a third of the way down it,
- * when any of it is out of that space. Asked again once the room under the
- * page is in, since a box near the foot can only go up once there is room.
- */
-function bringAbovePad(box: HTMLElement, scroller: HTMLElement | null, pad: HTMLElement | null) {
-  const place = (smooth: boolean) => {
-    if (!scroller || !box.isConnected) return
-    const page = scroller === document.scrollingElement
-    const area = page ? null : scroller.getBoundingClientRect()
-    const top = Math.max(0, area?.top ?? 0)
-    // What can be seen ends at the pad, or sooner where the area itself ends.
-    const bottom = Math.min(pad?.getBoundingClientRect().top ?? window.innerHeight, area?.bottom ?? Infinity)
-    const at = box.getBoundingClientRect()
-    const margin = 12
-    if (at.top >= top + margin && at.bottom <= bottom - margin) return
-    const want = top + Math.max(margin, (bottom - top - at.height) / 3)
-    scroller.scrollBy({ top: at.top - want, behavior: smooth ? 'smooth' : 'auto' })
-  }
-  place(false)
-  window.requestAnimationFrame(() => place(true))
-}
 
 /** A screen wide enough for the pad to stand beside the page. */
 const WIDE = '(min-width: 1280px) and (min-height: 560px) and (orientation: landscape)'
@@ -226,8 +139,9 @@ export function PosNumberPad() {
       if (!queued) queued = window.requestAnimationFrame(() => {
         queued = 0
         silenceAll()
-        // A box taken off the screen does not say so: the pad, and its room, go with it.
-        if (boxNow.current && !boxNow.current.isConnected) setBox(null)
+        // A box taken off the screen does not say so: the pad, and its room, go with
+        // it, once the finger is up, or its tap lands on what was behind the key.
+        if (boxNow.current && !boxNow.current.isConnected) closeSoon()
       })
     })
     silenceAll()
@@ -288,12 +202,40 @@ export function PosNumberPad() {
     return () => { if (inner) inner.style.paddingBottom = '' }
   }, [box, beside])
 
-  if (!box || !box.isConnected) return null
+  if (!box) return null
 
   /** On to the next box, the pad going with it even if the phone drops the focus. */
   const moveOn = (from: NumberBox, dir: 1 | -1 = 1) => {
+    // A line of a bill: the count, then the amount. The unit between them is
+    // filled in already and a tap away; stopping on it closed the pad on every
+    // line. The amount and the rate take the PC's own Enter, which opens the
+    // next line when this one is done.
+    const { billRow, billCol } = from.dataset
+    if (dir === 1 && billRow !== undefined && billCol) {
+      const amount = billCol === 'qty'
+        ? document.querySelector<HTMLInputElement>(`input[data-bill-row="${billRow}"][data-bill-col="amt"]`) : null
+      if (amount) {
+        movedAt.current = Date.now()
+        amount.focus()
+        return
+      }
+      if (billCol !== 'qty') {
+        // An amount typed has worked its rate out: the line is done, so the
+        // rate's own Enter is sent for it. Left empty, the rate is asked.
+        const rate = billCol === 'amt' && typed.current
+          ? document.querySelector<HTMLInputElement>(`input[data-bill-row="${billRow}"][data-bill-col="rate"]`) : null
+        rate?.focus()
+        movedAt.current = 0
+        padAt.current = 0
+        ;(rate ?? from).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        return
+      }
+    }
     movedAt.current = Date.now()
-    const next = enterFlowAdvance(from, dir)
+    // A box that says where Next goes: past the ones a counter sale leaves empty.
+    const after = dir === 1 && from.dataset.posAfter ? document.querySelector<HTMLInputElement>(from.dataset.posAfter) : null
+    after?.focus()
+    const next = after ?? enterFlowAdvance(from, dir)
     if (next && isNumberBox(next)) {
       silence(next)
       typed.current = next.value

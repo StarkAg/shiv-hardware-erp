@@ -124,6 +124,10 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
 .pos-app :is(button, [role="button"], select, .panel-button, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden])):not(.ui-toggle, :is(.a4-page, .print-root, .print-doc) *) {
   min-height: 3.5rem;
 }
+/* An icon alone is a thumb wide too. In :where, so a button that sets its own width keeps it. */
+:where(.pos-app) :where(button, [role="button"]):where(:not(.ui-toggle, :is(.a4-page, .print-root, .print-doc) *)) { min-width: 2.75rem; }
+/* A name in the list under a box is tapped, not clicked. */
+.pos-app [role="listbox"] [role="option"] { min-height: 3rem; font-size: 1rem; }
 .pos-app :is(input, select, textarea):not(:is(.a4-page, .print-root, .print-doc) *) { font-size: 1.15rem; }
 .pos-app :is(input[type=checkbox], input[type=radio]):not(:is(.a4-page, .print-root, .print-doc) *) { width: 1.6rem; height: 1.6rem; }
 /* The on/off switch (ui.tsx Toggle) a size up, not stretched to a thumb-high
@@ -139,7 +143,17 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
 .pos-pad-open main { padding-bottom: var(--pos-pad-h, 0px); }
 /* On a wide screen the pad stands at the right, and the page keeps its full height beside it. */
 .pos-pad-side main { padding-right: var(--pos-pad-w, 0px); }
+/* The bill form keeps room at the right for its list, which the pad now stands on: one room, not two. */
+.pos-pad-side .bill-list-room { padding-right: 1rem; }
+.pos-pad-side .bill-list-panel { visibility: hidden; }
+/* The guarantee card's preview steps aside on a small POS screen while figures are typed, or the rows are cut short. */
+@media (max-width: 1535px) { .pos-pad-side .pad-takes-place { display: none; } }
 /* A message in the corner (a print that failed) stays clear of the pad. */
+/* The letter keyboard (PosLetterKeys) across the foot: the same room. A dialog gets it too, and centres in what is left. */
+.pos-keys-open main { padding-bottom: var(--pos-keys-room, 0px); }
+/* A bar fixed under a form (the price sets) gives its room to the form on a low screen. */
+@media (max-height: 900px) { .pos-keys-open .keys-take-place { display: none; } }
+.pos-keys-open .clear-of-pad { bottom: calc(var(--pos-keys-h, 0px) + 1rem); }
 .pos-pad-open .clear-of-pad { bottom: calc(var(--pos-pad-h, 0px) + 1rem); }
 .pos-pad-side .clear-of-pad { right: calc(var(--pos-pad-w, 0px) + 1rem); }
 

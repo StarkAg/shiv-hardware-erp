@@ -16,6 +16,7 @@ import { quotationPrinter } from '../../lib/quotePrinter'
 import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
+import { NextCustomerKeys } from './NextCustomerKeys'
 
 /**
  * The Bed Inner Ply quotation: boards in feet, their total sq ft, and what that
@@ -28,7 +29,7 @@ const box = 'h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-
 const card = 'rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100 md:p-4'
 const number = (text: string) => Number(text) || 0
 
-export function BedPlyBuilder({ Preview }: { Preview: ComponentType<{ quote: Quotation }> }) {
+export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quote: Quotation }>; onNew: () => void }) {
   const { id } = useParams()
   const { quotations, nextQuoteNumber, saveQuotation, upsertCustomer } = useStore()
   const existing = quotations.find((q) => q.id === id)
@@ -146,6 +147,7 @@ export function BedPlyBuilder({ Preview }: { Preview: ComponentType<{ quote: Quo
             {printing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
             {printing ? 'Printing…' : copies > 1 ? `Print ${copies}` : 'Print'}
           </Button>
+          <span className="ml-auto"><NextCustomerKeys onNew={id ? undefined : onNew} /></span>
         </div>
       </div>
 

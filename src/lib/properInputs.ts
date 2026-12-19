@@ -33,7 +33,8 @@ function eligible(target: EventTarget | null): target is TextBox {
   if (el.readOnly || el.disabled) return false
   if (el.closest('[data-case="raw"]')) return false
   if (el instanceof HTMLInputElement && SKIP_TYPES.has((el.type || 'text').toLowerCase())) return false
-  if (SKIP_MODES.has((el.getAttribute('inputmode') ?? '').toLowerCase())) return false
+  // posMode: what the box asked for before the touch look's own keys silenced it (lib/posBoxes).
+  if (SKIP_MODES.has((el.dataset.posMode ?? el.getAttribute('inputmode') ?? '').toLowerCase())) return false
   const hint = [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), el.getAttribute('autocomplete')]
     .filter(Boolean)
     .join(' ')

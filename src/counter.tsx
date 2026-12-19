@@ -10,8 +10,9 @@ import './index.css'
 import './counter-signs.css'
 import { CounterLayout } from './components/CounterLayout'
 import { PosNumberPad } from './components/PosNumberPad'
+import { PosLetterKeys } from './components/PosLetterKeys'
 import { PosHome } from './features/pos/PosHome'
-import { inPosApp, startPosApp } from './lib/posApp'
+import { inPosApp, posLetterKeys, startPosApp } from './lib/posApp'
 import { ConvexSync } from './components/ConvexSync'
 import { PhoneQuotePrinter } from './components/PhoneQuotePrinter'
 import { QuotationBuilder } from './features/quotation/QuotationBuilder'
@@ -180,6 +181,7 @@ const app = convex
         <PhoneQuotePrinter />
         <RouterProvider router={router} future={{ v7_startTransition: true }} />
         {inPosApp && <PosNumberPad />}
+        {posLetterKeys && <PosLetterKeys />}
       </PinGate>
     </ConvexProvider>
   )
@@ -187,6 +189,7 @@ const app = convex
     <>
       <RouterProvider router={router} future={{ v7_startTransition: true }} />
       {inPosApp && <PosNumberPad />}
+        {posLetterKeys && <PosLetterKeys />}
     </>
   )
 
