@@ -37,3 +37,4 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **(Photo of DDoor 10Yrs) Can it be improved?** DDOOR logo now the full width and
   sharpened, on the 7 and 10 year cards. The 10-year seal's rough outline replaced with
   the clean one, on DDoor, Signature and Provo. Still drafts, nothing printed or live.
+- **Ok, show me all.** Sent one picture of all 19 new cards, trimmed as they will be cut.
