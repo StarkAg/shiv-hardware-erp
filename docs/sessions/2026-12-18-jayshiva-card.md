@@ -41,3 +41,10 @@ Session on the shop PC. Each owner message, then what Claude did.
 - **Release of the GradeX cache allowed (19 Dec).** The release ran but stopped at the
   commit: Git has no author name set in the GradeX folder on the shop PC. Nothing was
   pushed and the live site is unchanged. The change is staged there as 3.4.1488.
+- **Do push (19 Dec).** Pushed to GradeX's main as 3.4.1488 (03d5da9a); every deploy
+  check passed. Checked live: the 2nd Stock page shows its photos, all asked for through
+  gradex.bond and none from Convex; two photos came back as Cloudflare cache hits,
+  identical to Convex's copies. On a second visit 18 of 21 photos came from the device.
+- **See by code.** The live service worker has the photo rule (300 photos, 60 days) and
+  all 301 files it installs download fine (21 MB). It was still installing in the test
+  browser, so that second store was read in the code, not seen filling.
