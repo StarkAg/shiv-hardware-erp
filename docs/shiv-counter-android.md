@@ -229,6 +229,10 @@ installed fresh.
 - Drafts are on that device only, until saved. Cancel on the form, or the red bin in the list,
   throws one away, and asks first.
 - An earlier bill opens with no keyboard over it. Changed and left, it says Changes not saved.
+- **C on a bill's row: the commission** (`src/features/pos/CommissionBox.tsx`). The bill's total, a
+  percent that can be changed, and what it comes to, to the rupee. The percent used last is there
+  the next time, and 5, 10, 15 and 20 are a tap each. It is a sum only: nothing is written on the
+  bill or in the books. Test: `tests/browser/commission.mjs`.
 - The Day Book is the key at the top right of the list. Test: `tests/browser/pos-drafts.mjs`.
 
 ### Back, on every screen

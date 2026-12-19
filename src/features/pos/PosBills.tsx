@@ -8,6 +8,7 @@ import { changedBills, clearFormDraft, listNewDrafts, type KeptDraft } from '../
 import { formatINR } from '../../lib/pricing'
 import type { Bill } from '../../lib/types'
 import Confirm from '../ledger/components/Confirm'
+import { CommissionBox } from './CommissionBox'
 
 /**
  * What the Bills key on the POS home opens (owner, 19 Dec 2026): a New bill
@@ -51,6 +52,7 @@ export function PosBills() {
   const [bar, setBar] = useState<HTMLElement | null>(null)
   useEffect(() => setBar(document.getElementById('pos-bar-right')), [])
   const [deleting, setDeleting] = useState<KeptDraft | null>(null)
+  const [commission, setCommission] = useState<Bill | null>(null)
 
   // Read once the bill form has closed: it keeps its last typing as it goes.
   const read = () => { setDrafts(listNewDrafts()); setChanged(changedBills()) }
@@ -138,7 +140,8 @@ export function PosBills() {
             className="mt-3 w-full border-2 border-stone-900 bg-white px-3"
           />
           {found.slice(0, shown).map((b) => (
-            <button key={b.id} type="button" onClick={() => navigate(`/bills/${b.id}`)} className={ROW}>
+            <div key={b.id} className="flex items-stretch">
+            <button type="button" onClick={() => navigate(`/bills/${b.id}`)} className={`${ROW} min-w-0`}>
               <span className="w-20 shrink-0 font-[family-name:var(--sign)] text-2xl font-bold tabular-nums">{b.number}</span>
               <span className="min-w-0 flex-1">
                 <span className={NAME}>{b.customerName || 'No name'}</span>
@@ -149,6 +152,16 @@ export function PosBills() {
               <span className="shrink-0 text-xl font-semibold tabular-nums">{formatINR(b.total)}</span>
               <ChevronRight size={24} className="shrink-0 text-muted" />
             </button>
+            {/* Apart from the row, so a tap for the commission never opens the bill. */}
+            <button
+              type="button"
+              aria-label={`Commission on bill ${b.number}`}
+              onClick={() => setCommission(b)}
+              className="flex w-16 shrink-0 items-center justify-center border-b border-stone-300 active:bg-stone-100"
+            >
+              <span className="flex h-12 w-12 items-center justify-center border-2 border-stone-900 font-[family-name:var(--sign)] text-2xl font-extrabold text-stone-900">C</span>
+            </button>
+            </div>
           ))}
           {!found.length && <p className="py-6 text-lg text-muted">{words.length ? 'No bill found.' : 'No bills yet.'}</p>}
           {found.length > shown && (
@@ -163,6 +176,7 @@ export function PosBills() {
         </section>
       </div>
 
+      {commission && <CommissionBox bill={commission} onClose={() => setCommission(null)} />}
       {deleting && (
         <Confirm
           title="Delete this draft?"

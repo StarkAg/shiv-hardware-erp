@@ -113,3 +113,6 @@
   Card screen after Save or Print. Checked on a local copy with made up cards; no real WhatsApp was sent.
 - **When anything is typed in the brand, type the same in the design name too.** Done, letter by letter;
   a design number typed on a line stays (same page, last part).
+- **Auto calculate commission in a box, from a C button in the bill row, with an editable %, by the
+  total.** Built on the POS Bills list (`docs/shiv-counter-android.md`, "Bills in POS mode"). A sum only,
+  nothing saved. This, the Send card and the brand in the design names go live together.
