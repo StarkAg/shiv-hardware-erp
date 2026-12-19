@@ -34,3 +34,6 @@ Session on the shop PC. Each owner message, then what Claude did.
   and was right). All 19 cards now have the Signature layout: no frame, logo big at the
   top, bigger seal. One script does it all: `scripts/make-card-backs.mjs` (it replaces
   make-signature-backs.mjs). Still drafts, shown to the owner; nothing printed or live.
+- **(Photo of DDoor 10Yrs) Can it be improved?** DDOOR logo now the full width and
+  sharpened, on the 7 and 10 year cards. The 10-year seal's rough outline replaced with
+  the clean one, on DDoor, Signature and Provo. Still drafts, nothing printed or live.

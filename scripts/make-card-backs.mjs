@@ -38,6 +38,10 @@ const WOOD = /^(amron|hillstar|mayura|milton-super-\d)/
 const LOGO_AREA = [232, 255, 1464, 790] // where the old cards have them: x0, y0, x1, y1
 const SEAL_AREA = [205, 1800, 770, 2400]
 
+// The 10-year seal was cut out roughly. Its wax round the outside is the same as
+// the 7-year one's, so that comes from the 7-year card on the same background.
+const CLEAN_EDGE = { 'ddoor-10yrs.jpg': 'ddoor-7yrs.jpg', 'signature-10yrs.jpg': 'signature-7yrs.jpg', 'provo-10yrs.jpg': 'grace-7yrs.jpg' }
+
 async function original(file) {
   const image = await loadImage(execFileSync('git', ['show', `3277405:public/card-backs/${file}`], { cwd: root, maxBuffer: 1 << 26 }))
   const canvas = createCanvas(W, H)
@@ -47,6 +51,21 @@ async function original(file) {
   removeFrame(img.data, W, H, WOOD.test(file))
   ctx.putImageData(img, 0, 0)
   if (!file.startsWith('gealan')) fixSealSpelling(canvas, GlobalFonts)
+  if (CLEAN_EDGE[file]) {
+    const [x0, y0, x1, y1] = SEAL_AREA
+    const [w, h] = [x1 - x0, y1 - y0]
+    const own = ctx.getImageData(x0, y0, w, h)
+    const edge = (await original(CLEAN_EDGE[file])).canvas.getContext('2d').getImageData(x0, y0, w, h).data
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const r = Math.hypot((x + x0 - 485) / 0.89, y + y0 - 2100)
+        const t = Math.max(0, Math.min(1, (r - 156) / 10)) // 0 on the face, 1 on the rim and beyond
+        const k = (y * w + x) * 4
+        for (let c = 0; c < 3; c += 1) own.data[k + c] = own.data[k + c] * (1 - t) + edge[k + c] * t
+      }
+    }
+    ctx.putImageData(own, x0, y0)
+  }
   return { canvas, d: ctx.getImageData(0, 0, W, H).data }
 }
 
@@ -100,7 +119,7 @@ function inkBox(d, plain, [x0, y0, x1, y1]) {
 }
 
 // What a part of the old card adds to the plain card there is added here.
-function place(d, from, plain, box, dx, dy, scale) {
+function place(d, from, plain, box, dx, dy, scale, crisp = false) {
   const pad = 6
   const [sx, sy, sw, sh] = [box[0] - pad, box[1] - pad, box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad]
   const w = Math.round(sw * scale)
@@ -116,17 +135,22 @@ function place(d, from, plain, box, dx, dy, scale) {
     for (let i = 0; i < w; i += 1) {
       const k = (j * w + i) * 4
       const t = ((oy + j) * W + ox + i) * 4
-      const add = [0, 1, 2].map((n) => part[k + n] - plain(sx + i / scale, sy + j / scale, n))
+      let add = [0, 1, 2].map((n) => part[k + n] - plain(sx + i / scale, sy + j / scale, n))
+      if (crisp) {
+        // One plain white: sharpen the edge that growing it has softened.
+        const t = Math.max(0, Math.min(1, (add[1] / (255 - plain(sx, sy, 1)) - 0.5) * 2.6 + 0.5))
+        add = [0, 1, 2].map((n) => t * (255 - plain(ox + i, oy + j, n)))
+      }
       if (Math.max(...add.map(Math.abs)) < 6) continue
       for (let n = 0; n < 3; n += 1) d[t + n] = add[n] + plain(ox + i, oy + j, n)
     }
   }
 }
 
-const logoPlace = (box) => {
+const logoPlace = (box, most = LOGO_GROW) => {
   const w = box[2] - box[0]
   const h = box[3] - box[1]
-  const scale = Math.min(LOGO_WIDTH / w, LOGO_HEIGHT / h, LOGO_GROW)
+  const scale = Math.min(LOGO_WIDTH / w, LOGO_HEIGHT / h, most)
   return { scale, x: (W - w * scale) / 2, y: LOGO_TOP }
 }
 const sealPlace = (box) => ({ scale: SEAL_GROW, x: SEAL_LEFT, y: SEAL_BOTTOM - (box[3] - box[1]) * SEAL_GROW })
@@ -149,9 +173,10 @@ async function plainCard(file) {
   }
   const logo = inkBox(logoCard.d, plain, signature ? [232, 395, 1464, 610] : LOGO_AREA) // not GOLD CLUB
   const seal = inkBox(card.d, plain, SEAL_AREA)
-  const l = logoPlace(logo)
+  const crisp = file.startsWith('ddoor') // flat white, so it can grow to the full width and stay sharp
+  const l = logoPlace(logo, crisp ? 2 : LOGO_GROW)
   const s = sealPlace(seal)
-  place(img.data, logoCard, plain, logo, l.x, l.y, l.scale)
+  place(img.data, logoCard, plain, logo, l.x, l.y, l.scale, crisp)
   place(img.data, card, plain, seal, s.x, s.y, s.scale)
   ctx.putImageData(img, 0, 0)
   return canvas
