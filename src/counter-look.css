@@ -269,3 +269,45 @@ main h1.pagetitle-pos { font: 800 1.75rem/1.05 var(--sign); text-transform: uppe
   :is(.pos-keys-open, .pos-pad-open) .pos-bill-foot { z-index: auto; }
   :is(.pos-keys-open, .pos-pad-open) .pos-bill-foot:not(:focus-within) > div:first-child { display: none; }
 }
+
+/* A quotation on a phone (owner, 19 Dec 2026: "focus on quotations", "least scroll"): the product's
+ * name in the bar, the keys on one line that stays in view, the two sizes side by side, and the
+ * prices straight under them.
+ */
+.quote-bar-name { display: none; }
+@media (max-width: 767px) {
+  .quote-bar-name { display: flex; align-items: center; padding: 0 0.75rem; font: 800 1.3rem/1.05 var(--sign); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+  .pos-bar p:has(+ #pos-bar-right .quote-bar-name) { display: none; }
+  .pos-bar #pos-bar-right:has(.quote-bar-name) { flex: 1 1 0; min-width: 0; }
+
+  .quote-screen .quote-head { padding: 0.35rem 0.5rem; }
+  html:not(.pos-keys-open, .pos-pad-open) .quote-screen .quote-head { position: sticky; top: 0; z-index: 20; }
+  .quote-keys.quote-keys { flex-wrap: wrap; gap: 0.3rem; }
+  :root .quote-keys > .panel-button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0.15rem; padding: 0.25rem 0.1rem; font-size: 0.8rem; letter-spacing: 0; }
+  :root .quote-keys > [aria-label="Copies to print"] { flex: 0 0 auto; }
+  :root .quote-keys > [aria-label="Copies to print"] button { width: 2.5rem; min-width: 0; }
+  :root .quote-keys > [aria-label="Copies to print"] span { width: 1.9rem; }
+  .quote-keys > span:last-child:not([class*="panel"]) { display: none; }
+  /* Priced by the sheet already: nothing to press. Priced the other way, the key has its own line. */
+  .quote-keys > [aria-label="Price by"] { order: 9; flex: 1 1 100%; }
+  .quote-keys > [aria-label="Price by"] button { flex: 1; }
+  .quote-keys > [aria-label="Price by"]:has([aria-pressed="true"]) { display: none; }
+
+  .quote-screen > :nth-child(n + 2) { gap: 0.35rem; }
+  .quote-screen .quote-ticks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; padding-block: 0.15rem; }
+  .quote-screen .quote-ticks label { font-size: 0.9rem; gap: 0.3rem; }
+  /* Both switches on one line. */
+  .pos-app .quote-ticks .ui-toggle { width: 3rem; height: 2rem; }
+  .pos-app .quote-ticks .ui-toggle-knob { width: 1.5rem; height: 1.5rem; }
+  .pos-app .quote-ticks .ui-toggle[aria-checked="true"] .ui-toggle-knob { transform: translateX(1.25rem); }
+  :root .quote-size a { font-size: 0.85rem; white-space: nowrap; }
+  :root .quote-screen .ui-card, .quote-screen [class*="rounded-xl"][class~="p-3"] { padding-block: 0.4rem; }
+  .quote-size h2 { display: none; }
+  .quote-size label[class~="mb-1.5"] { margin-bottom: 0.15rem; }
+  .quote-size div[class*="4rem"] { grid-template-columns: minmax(0, 1fr) 3.1rem; gap: 0.25rem; }
+  :root .quote-screen .quote-area { margin-top: 0.3rem; border: 0; background: none; padding: 0; }
+  :root .quote-size button, :root .quote-size a { min-height: 2.9rem; }
+  .quote-grades label { flex: none; }
+  .quote-grades li { padding-block: 0.3rem; }
+  :root .quote-grades input { width: 4.75rem; }
+}

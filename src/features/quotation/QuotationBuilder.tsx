@@ -24,7 +24,7 @@ import { calcAluminiumQuote, chargedHeight, productOf, sheetOfSet, swapFirstShee
 import { saveAluCosting, saveAluCostingNow, useAluCosting } from '../../lib/aluCostingStore'
 import { sheetSize, type AluSheet } from '../../lib/aluSheet'
 import { NextCustomerKeys } from './NextCustomerKeys'
-import { BigPreview, QuotePreviewKey } from './QuotePreview'
+import { BigPreview, QuoteName, QuotePreviewKey, usePreviewBehindKey } from './QuotePreview'
 import { AluSheetCostTable } from './AluSheetCostTable'
 import { calcAllUpvcBrands, isUpvc } from '../../lib/upvc'
 import { FIXED_CARDS, FIXED_CARD_META, isFixedCard } from '../../lib/data/fixedCards'
@@ -535,6 +535,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
   }
 
   const doc = enrichQuotation(buildQuote())
+  const previewBehindKey = usePreviewBehindKey()
   const toggle = (k: keyof AluAddons) => setAddons((a) => ({ ...a, [k]: !a[k] }))
   const focusNextSizeEntry = (e: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
     if (e.key !== 'Enter') return
@@ -551,16 +552,12 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
   }
 
   return (
-    <div className="flex flex-col xl:h-full">
+    <div className="quote-screen flex flex-col xl:h-full">
       {localPrintMount}
-      <div className="no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
-        <div className="flex items-center justify-center pb-2">
-          <span className="rounded-full border border-stone-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-stone-300">
-            {CATEGORY_LABELS[cat]}
-          </span>
-        </div>
+      <div className="quote-head no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
+        <QuoteName>{CATEGORY_LABELS[cat]}</QuoteName>
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="quote-keys flex shrink-0 flex-wrap gap-2">
             {alu && <PriceBySwitch category={cat} />}
             <Button
               variant="outline"
@@ -590,10 +587,10 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
             above the prices on a tablet. */}
         <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-3 xl:overflow-y-auto">
         {/* Optional customer details — hidden for fixed rate cards (no inputs) */}
-        {(!fixed || (inPosApp && hasSections(cat))) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
+        {(!fixed || (previewBehindKey && hasSections(cat))) && (
+        <div className="quote-ticks flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
           {!fixed && <Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" />}
-          {inPosApp && hasSections(cat) && <Toggle checked={waterProofOnly} onChange={toggleWaterProofOnly} label="Water proof only" />}
+          {previewBehindKey && hasSections(cat) && <Toggle checked={waterProofOnly} onChange={toggleWaterProofOnly} label="Water proof only" />}
         </div>
         )}
 
@@ -658,11 +655,11 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
 
         {/* Size — hidden for fixed rate cards (FF Ply / WPC have no size calc) */}
         {!fixed && (
-        <div ref={sizeCardRef} className="shrink-0">
+        <div ref={sizeCardRef} className="quote-size shrink-0">
           <div className="rounded-xl border border-stone-200/90 bg-stone-50 p-3 text-stone-800 shadow-sm shadow-stone-900/5 dark:border-white/10 dark:bg-stone-900/90 dark:text-stone-100 md:p-4">
             <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted md:mb-3">Size</h2>
-            {/* A row each on a phone, so the boxes are wide enough for 108 and its soot. */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-10 md:items-end md:gap-3">
+            {/* Side by side on a phone too (owner, 19 Dec 2026: "least scroll"): 108 and its soot still fit. */}
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-10 md:items-end md:gap-3">
               <DimInput label="Height" dim={h} onChange={setH} onKeyDown={focusNextSizeEntry} feet={foot} className="min-w-0 md:col-span-5" />
               <DimInput label="Width" dim={w} onChange={setW} onKeyDown={focusNextSizeEntry} feet={foot} className="min-w-0 md:col-span-5" />
             </div>
@@ -713,7 +710,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
               </Link>
             )}
 
-            <div className="mt-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-sm text-stone-600 dark:border-white/10 dark:bg-white/5 dark:text-stone-300 md:mt-3">
+            <div className="quote-area mt-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-sm text-stone-600 dark:border-white/10 dark:bg-white/5 dark:text-stone-300 md:mt-3">
               Size: <b>{formatSize(h, w, cat) || '—'}</b> · <b>{sqft.toFixed(2)}</b> sqft
             </div>
           </div>
@@ -761,7 +758,7 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
             {!editMode && (
               <ul className="divide-y divide-stone-100 dark:divide-white/10 md:hidden">
                 {rows.map((r, i) => (
-                  <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5" style={tintedRowStyle(r)}>
+                  <li key={i} className="flex items-center justify-between gap-3 px-3 py-1 leading-tight" style={tintedRowStyle(r)}>
                     <div className="min-w-0">
                       <div className="truncate text-[15px] font-semibold text-stone-900 dark:text-stone-50">{r.brandName}</div>
                       {r.guaranteeYears ? (
@@ -1012,8 +1009,8 @@ function RateCardBuilder({ onNew }: { onNew: () => void }) {
           </div>
         )}
         </div>
-        {/* At the POS the page opens from its Preview key, and the prices have the whole width. */}
-        {!inPosApp && <div className="order-last md:order-none xl:flex xl:w-[min(50%,calc((100dvh-280px)*0.707+30px))] xl:shrink-0 xl:flex-col">
+        {/* At the POS and on a phone the page opens from its Preview key, and the prices have the whole width. */}
+        {!previewBehindKey && <div className="order-last md:order-none xl:flex xl:w-[min(50%,calc((100dvh-280px)*0.707+30px))] xl:shrink-0 xl:flex-col">
           {/* What goes on the page is decided right above the page itself. */}
           {hasSections(cat) && (
               <button

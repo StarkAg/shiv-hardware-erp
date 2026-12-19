@@ -17,8 +17,7 @@ import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
 import { NextCustomerKeys } from './NextCustomerKeys'
-import { QuotePreviewKey } from './QuotePreview'
-import { inPosApp } from '../../lib/posApp'
+import { QuoteName, QuotePreviewKey, usePreviewBehindKey } from './QuotePreview'
 
 /**
  * The Bed Inner Ply quotation: boards in feet, their total sq ft, and what that
@@ -104,6 +103,8 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
     }
   }
 
+  const previewBehindKey = usePreviewBehindKey()
+
   async function print() {
     if (!ready) return
     setPrinting(true)
@@ -132,15 +133,11 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="quote-screen flex flex-col">
       {localPrintMount}
-      <div className="no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
-        <div className="flex items-center justify-center pb-2">
-          <span className="rounded-full border border-stone-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-stone-300">
-            {CATEGORY_LABELS['bed-inner-ply']}
-          </span>
-        </div>
-        <div className={`flex gap-2 ${inPosApp ? 'max-md:flex-wrap' : ''}`}>
+      <div className="quote-head no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
+        <QuoteName>{CATEGORY_LABELS['bed-inner-ply']}</QuoteName>
+        <div className="quote-keys flex gap-2">
           <Button variant="outline" onClick={share} disabled={!ready || sharing} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
             <Share2 size={16} /> {sharing ? 'Sharing' : 'WhatsApp'}
           </Button>
@@ -155,7 +152,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
       </div>
 
       <div className="flex flex-col gap-2 p-2 md:gap-3 md:p-4">
-        <div><Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" /></div>
+        <div className="quote-ticks"><Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" /></div>
         {withCustomer && (
           <div className={card}>
             <CustomerAccounts onAccounts={setAccounts} />
@@ -226,7 +223,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
 
         <div className={card}>
           <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Grades</h2>
-          <ul className="divide-y divide-stone-200 dark:divide-white/10">
+          <ul className="quote-grades divide-y divide-stone-200 dark:divide-white/10">
             {grades.map((g, i) => (
               <li key={g.name} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
@@ -249,7 +246,7 @@ export function BedPlyBuilder({ Preview, onNew }: { Preview: ComponentType<{ quo
           </ul>
         </div>
 
-        {ready && !inPosApp && <Preview quote={buildQuote()} />}
+        {ready && !previewBehindKey && <Preview quote={buildQuote()} />}
       </div>
     </div>
   )

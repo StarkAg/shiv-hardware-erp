@@ -16,8 +16,7 @@ import { QuotationPrint } from '../print/QuotationPrint'
 import { ComboBox, CustomerAccounts, type CustomerAccount } from '../guarantee/GuaranteeBuilder'
 import { CopiesBox } from './CopiesBox'
 import { NextCustomerKeys } from './NextCustomerKeys'
-import { QuotePreviewKey } from './QuotePreview'
-import { inPosApp } from '../../lib/posApp'
+import { QuoteName, QuotePreviewKey, usePreviewBehindKey } from './QuotePreview'
 import { DimInput } from './DimInput'
 
 /**
@@ -222,6 +221,8 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
     }
   }
 
+  const previewBehindKey = usePreviewBehindKey()
+
   async function print() {
     if (!ready) return
     setPrinting(true)
@@ -252,15 +253,11 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="quote-screen flex flex-col">
       {localPrintMount}
-      <div className="no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
-        <div className="flex items-center justify-center pb-2">
-          <span className="rounded-full border border-stone-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-stone-300">
-            {CATEGORY_LABELS['size-rates']}
-          </span>
-        </div>
-        <div className={`flex gap-2 ${inPosApp ? 'max-md:flex-wrap' : ''}`}>
+      <div className="quote-head no-print border-b border-stone-200/80 bg-stone-50/95 px-2 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-stone-950/90 md:px-4">
+        <QuoteName>{CATEGORY_LABELS['size-rates']}</QuoteName>
+        <div className="quote-keys flex gap-2">
           <Button variant="outline" onClick={share} disabled={!ready || sharing} className="flex flex-1 items-center justify-center gap-1.5 md:flex-none">
             <Share2 size={16} /> {sharing ? 'Sharing' : 'WhatsApp'}
           </Button>
@@ -278,7 +275,7 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
       </div>
 
       <div className="flex flex-col gap-2 p-2 md:gap-3 md:p-4">
-        <div><Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" /></div>
+        <div className="quote-ticks"><Toggle checked={withCustomer} onChange={setWithCustomer} label="Customer details" /></div>
         {withCustomer && (
           <div className={card}>
             <CustomerAccounts onAccounts={setAccounts} />
@@ -475,7 +472,7 @@ export function SizeRatesBuilder({ Preview, onNew }: { Preview: ComponentType<{ 
           </div>
         </div>
 
-        {ready && !inPosApp && <Preview quote={buildQuote()} />}
+        {ready && !previewBehindKey && <Preview quote={buildQuote()} />}
       </div>
     </div>
   )
