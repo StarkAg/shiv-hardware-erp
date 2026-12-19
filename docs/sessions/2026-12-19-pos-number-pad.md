@@ -102,3 +102,7 @@
   the lines under it of the same thickness; a rate typed on a line of its own stays. Another design
   that the price list prices itself keeps that price. Duplicate last row follows the same rate
   (`editSizeRows`, `givenRate` in `src/lib/guaranteeRate.ts`). Put live on the Counter and Panel.
+- **Fix the keyboard one too (the guarantee card screen without POS mode).** The same look on the
+  keyboard Counter, with smaller boxes and keys (`--gc` sizes in `src/counter-signs.css`). New, Save,
+  Generate, Print and From a bill keep their order but start at the left, as at the POS.
+  Checked by `tests/browser/card-keyboard.mjs`. Put live on the Counter website and app.

@@ -163,69 +163,72 @@ html.pos-app { font-size: 110%; --control-height: 56px; }
 .gc-years { color: var(--ink) !important; }
 .pos-app main :is(.pagetitle, .pagetitle-pos, .back-in-page) { display: none !important; }
 
-/* ── The guarantee card at the POS (owner, 19 Dec 2026: "make it good looking") ──
+/* ── The guarantee card (owner, 19 Dec 2026: "make it good looking") ──
+ * At the POS, and on the keyboard Counter a size smaller (the --gc sizes).
  * From a tablet up; a phone keeps its own layout. The wall is white, parts are
  * ruled off in black instead of boxed, every box to be touched is seen, and the
  * keys stand at the left, where they stay put when the number pad opens.
  */
+.gc-screen { --gc-key: 3rem; --gc-box: 2.6rem; --gc-copy: 2.75rem; --gc-text: 1.05rem; --gc-label: 0.95rem; --gc-sign: 1.1rem; --gc-row: 0.25rem; }
+.pos-app .gc-screen { --gc-key: 4rem; --gc-box: 3.5rem; --gc-copy: 4rem; --gc-text: 1.15rem; --gc-label: 1.05rem; --gc-sign: 1.25rem; --gc-row: 0.5rem; }
 @media (min-width: 768px) {
-  .pos-app .gc-screen { background: var(--wall); }
-  .pos-app .gc-head { flex-flow: row wrap; align-items: center; gap: 0.75rem 1.5rem; padding-bottom: 0.9rem; border-bottom: 4px solid var(--ink); }
-  .pos-app .gc-keys { justify-content: flex-start; gap: 0.6rem; }
-  .pos-app .gc-keys .panel-button { min-height: 4rem; font-size: 1.25rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
-  .pos-app .gc-keys .panel-button.bg-stone-50:enabled { border: 2px solid var(--ink); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line) !important; }
-  .pos-app .gc-keys .panel-button:disabled { opacity: 1; border: 2px solid var(--line); background: var(--key); color: #6b757f; }
-  .pos-app .gc-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-left: auto; font-size: 0.95rem; }
-  .pos-app .gc-ref > span, .pos-app .gc-ref label { margin: 0; }
-  .pos-app .gc-ref .font-mono { font-family: var(--sign); font-size: 1.4rem; font-weight: 700; color: var(--ink); background: none; padding: 0; letter-spacing: 0.02em; }
-  .pos-app .gc-ref input.font-mono { border: 2px solid var(--ink); background: var(--wall); padding: 0 0.6rem; }
+  :root .gc-screen { background: var(--wall); }
+  :root .gc-head { flex-flow: row wrap; align-items: center; gap: 0.75rem 1.5rem; padding-bottom: 0.9rem; border-bottom: 4px solid var(--ink); }
+  :root .gc-keys { justify-content: flex-start; gap: 0.6rem; }
+  :root .gc-keys .panel-button { min-height: var(--gc-key); padding-block: 0; font-size: var(--gc-sign); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  :root .gc-keys .panel-button.bg-stone-50:enabled { border: 2px solid var(--ink); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line) !important; }
+  :root .gc-keys .panel-button:disabled { opacity: 1; border: 2px solid var(--line); background: var(--key); color: #6b757f; }
+  :root .gc-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-left: auto; font-size: 0.95rem; }
+  :root .gc-ref > span, :root .gc-ref label { margin: 0; }
+  :root .gc-ref .font-mono { font-family: var(--sign); font-size: 1.4rem; font-weight: 700; color: var(--ink); background: none; padding: 0; letter-spacing: 0.02em; }
+  :root .gc-ref input.font-mono { border: 2px solid var(--ink); background: var(--wall); padding: 0 0.6rem; min-height: var(--gc-box); }
 
   /* Which card: the one in hand is black, as a chosen filter is. */
-  .pos-app .gc-tab { border: 2px solid var(--ink); background: var(--wall); min-height: 3.5rem; }
-  .pos-app .gc-tab > [role="tab"] { align-items: center; }
-  .pos-app .gc-tab > [role="tab"] > span:first-child { font: 800 1.3rem/1 var(--sign); text-transform: uppercase; color: var(--ink); }
-  .pos-app .gc-tab > [role="tab"] > span:not(:first-child) { font-size: 1rem; }
-  .pos-app .gc-tab[data-on] { background: var(--ink); }
-  .pos-app .gc-tab[data-on] > [role="tab"] > span:not(:last-child), .pos-app .gc-tab[data-on] button { color: #fff; }
-  .pos-app .gc-tab[data-on] > [role="tab"] > span:last-child { background: #fff; color: var(--ink); }
-  .pos-app .gc-tabs > button { border: 2px dashed var(--dim); color: var(--ink); font: 700 1.2rem/1 var(--sign); text-transform: uppercase; }
+  :root .gc-tab { border: 2px solid var(--ink); background: var(--wall); min-height: var(--gc-box); }
+  :root .gc-tab > [role="tab"] { align-items: center; }
+  :root .gc-tab > [role="tab"] > span:first-child { font: 800 var(--gc-sign)/1 var(--sign); text-transform: uppercase; color: var(--ink); }
+  :root .gc-tab > [role="tab"] > span:not(:first-child) { font-size: 1rem; }
+  :root .gc-tab[data-on] { background: var(--ink); }
+  :root .gc-tab[data-on] > [role="tab"] > span:not(:last-child), :root .gc-tab[data-on] button { color: #fff; }
+  :root .gc-tab[data-on] > [role="tab"] > span:last-child { background: #fff; color: var(--ink); }
+  :root .gc-tabs > button { border: 2px dashed var(--dim); color: var(--ink); min-height: var(--gc-box); padding-block: 0; font: 700 var(--gc-sign)/1 var(--sign); text-transform: uppercase; }
 
   /* A part: its name on a black rule, no box round it. */
-  .pos-app .gc-part { border: 0; background: none; padding: 0; margin-top: 0.4rem; }
-  .pos-app .gc-part h2 { font: 800 1.5rem/1.1 var(--sign); letter-spacing: 0.02em; color: var(--ink); }
-  .pos-app .gc-part > h2 { padding-bottom: 0.4rem; border-bottom: 2px solid var(--ink); }
-  .pos-app .gc-items-head { padding: 0 0 0.5rem; border-bottom: 2px solid var(--ink); }
-  .pos-app .gc-part label { font-size: 1.05rem; color: var(--ink); }
-  .pos-app .gc-part label > span.text-xs { font-size: 1.05rem; color: var(--dim); }
-  .pos-app .gc-part :is(input:not([type="checkbox"]), select) { border: 1px solid #7a838c; background: var(--wall); color: var(--ink); font-weight: 600; }
-  .pos-app .gc-part :is(input, select)::placeholder { color: #6b757f; font-weight: 500; }
-  .pos-app .gc-part input.bg-green-50 { border: 2px solid var(--safe); }
-  .pos-app .gc-part :is(input, select):focus { outline: 3px solid var(--ink); outline-offset: 0; border-color: var(--ink); box-shadow: none; }
-  .pos-app .gc-years { min-width: 9.5rem; font: 700 1.35rem/1 var(--sign) !important; }
-  .pos-app .gc-brand { padding: 0.75rem 0; border: 0; }
+  :root .gc-part { border: 0; background: none; padding: 0; margin-top: 0.4rem; }
+  :root .gc-part h2 { font: 800 1.5rem/1.1 var(--sign); letter-spacing: 0.02em; color: var(--ink); }
+  :root .gc-part > h2 { padding-bottom: 0.4rem; border-bottom: 2px solid var(--ink); }
+  :root .gc-items-head { padding: 0 0 0.5rem; border-bottom: 2px solid var(--ink); }
+  :root .gc-part label { font-size: var(--gc-label); color: var(--ink); }
+  :root .gc-part label > span.text-xs { font-size: var(--gc-label); color: var(--dim); }
+  :root .gc-part :is(input:not([type="checkbox"]), select) { border: 1px solid #7a838c; background: var(--wall); color: var(--ink); min-height: var(--gc-box); font-size: var(--gc-text); font-weight: 600; }
+  :root .gc-part :is(input, select)::placeholder { color: #6b757f; font-weight: 500; }
+  :root .gc-part input.bg-green-50 { border: 2px solid var(--safe); }
+  :root .gc-part :is(input, select):focus { outline: 3px solid var(--ink); outline-offset: 0; border-color: var(--ink); box-shadow: none; }
+  :root .gc-years { min-width: 9.5rem; font: 700 var(--gc-sign)/1 var(--sign) !important; }
+  :root .gc-brand { padding: 0.75rem 0; border: 0; }
 
   /* The sizes: columns as wide as the room allows (the pad or a bill photo may stand beside them). */
-  .pos-app .gc-table { container-type: inline-size; }
-  .pos-app .gc-cols { background: none; border-bottom: 2px solid var(--ink); padding: 0.4rem 0; font: 700 1.05rem/1.1 var(--sign); color: var(--dim); }
-  .pos-app .gc-cols, .pos-app .gc-row { column-gap: 0.4rem; }
-  .pos-app .gc-row { padding: 0.5rem 0; border-bottom: 1px solid var(--line) !important; }
-  .pos-app .gc-row input { padding: 0 0.5rem; }
-  .pos-app .gc-row > div > div.tabular-nums { font-size: 1.15rem; font-weight: 600; color: var(--ink); }
-  .pos-app .gc-copy { margin-top: 0.75rem; min-height: 4rem; border: 2px solid var(--ink); background: var(--wall); color: var(--ink); font: 700 1.2rem/1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; box-shadow: inset 0 -4px 0 var(--line) !important; }
+  :root .gc-table { container-type: inline-size; }
+  :root .gc-cols { background: none; border-bottom: 2px solid var(--ink); padding: 0.4rem 0; font: 700 var(--gc-label)/1.1 var(--sign); color: var(--dim); }
+  :root .gc-cols, :root .gc-row { column-gap: 0.4rem; }
+  :root .gc-row { padding: var(--gc-row) 0; border-bottom: 1px solid var(--line) !important; }
+  :root .gc-row input { padding: 0 0.5rem; }
+  :root .gc-row > div > div.tabular-nums { font-size: var(--gc-text); font-weight: 600; color: var(--ink); }
+  :root .gc-copy { margin-top: 0.75rem; min-height: var(--gc-copy); border: 2px solid var(--ink); background: var(--wall); color: var(--ink); font: 700 var(--gc-sign)/1 var(--sign); text-transform: uppercase; letter-spacing: 0.03em; box-shadow: inset 0 -4px 0 var(--line) !important; }
 
   /* The card as it will print, ruled off at the side. */
-  .pos-app .gc-preview > div { border: 0; background: none; padding: 0 0.5rem; }
-  .pos-app .gc-preview span.uppercase { background: none; font: 800 1.2rem/1 var(--sign); color: var(--ink); }
-  .pos-app .gc-preview .border-dashed { background: none; color: var(--ink); }
+  :root .gc-preview > div { border: 0; background: none; padding: 0 0.5rem; }
+  :root .gc-preview span.uppercase { background: none; font: 800 1.2rem/1 var(--sign); color: var(--ink); }
+  :root .gc-preview .border-dashed { background: none; color: var(--ink); }
 }
 /* Between the bar and the foot, so slot 2 can be scrolled to. */
-@media (min-width: 1024px) { .pos-app .gc-preview { border-left: 2px solid var(--ink); max-height: calc(100dvh - 11rem); } }
+@media (min-width: 1024px) { :root .gc-preview { border-left: 2px solid var(--ink); max-height: calc(100dvh - 2rem); } .pos-app .gc-screen .gc-preview { max-height: calc(100dvh - 11rem); } }
 @container (min-width: 880px) {
-  .pos-app :is(.gc-cols, .gc-row) { grid-template-columns: 6rem minmax(0, 1fr) 8rem 8rem 4rem 4rem 5rem 6rem 2.75rem; }
+  :root :is(.gc-cols, .gc-row) { grid-template-columns: 6rem minmax(0, 1fr) 8rem 8rem 4rem 4rem 5rem 6rem 2.75rem; }
 }
 @container (min-width: 1120px) {
-  .pos-app :is(.gc-cols, .gc-row) { grid-template-columns: 8rem minmax(0, 1fr) 10rem 10rem 5rem 5rem 6rem 7.5rem 3rem; }
-  .pos-app .gc-soot { width: 3.25rem; }
+  :root :is(.gc-cols, .gc-row) { grid-template-columns: 8rem minmax(0, 1fr) 10rem 10rem 5rem 5rem 6rem 7.5rem 3rem; }
+  :root .gc-soot { width: 3.25rem; }
 }
 
 /* ── What prints keeps its own look ─────────────────────────────────────── */
