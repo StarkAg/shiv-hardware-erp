@@ -137,3 +137,6 @@
 - **Hide the quotation's print preview in a button.** A Preview key after Print, on every quotation, POS
   mode only (`docs/shiv-counter-android.md`, "The quotation at the POS"). Checked by touch on a local copy
   at four screen sizes. Put live on the Counter website and app.
+- **Hide the QR things for now.** The Show QR key is off every bill, so no UPI code comes on the
+  customer's screen. One word brings it back (`docs/customer-screen.md`). Put live on the Counter website
+  and app; the Panel by its push.

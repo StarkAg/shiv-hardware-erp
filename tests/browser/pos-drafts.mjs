@@ -76,7 +76,8 @@ try {
     assert.ok(await row('Rajesh Kumar'))
     assert.match(await text(), /Draft[\s\S]*Rajesh Kumar[\s\S]*Hinges/i)
 
-    // A name wiped off a line takes its amount with it; the code waits for Show QR.
+    // A name wiped off a line takes its amount with it; the code is hidden for now, key and all
+    // (SHOW_QR_KEY in BillBuilder.tsx).
     const total = () => page.evaluate(() => document.querySelector('main').innerText.match(/Total\s*₹\s*([\d,.]+)/)?.[1])
     const told = () => page.evaluate(() => JSON.parse(localStorage.getItem('shiv-customer-screen:last')))
     const press = (text) => page.evaluate((t) => [...document.querySelectorAll('main button')].find((b) => b.textContent.trim() === t).click(), text)
@@ -89,12 +90,8 @@ try {
     }
     await tap(await page.$('input[aria-label="Item"]'), 'the item'); await wait(400); await letters('lock'); await next(); await figures('2'); await next(); await figures('48'); await wait(200)
     assert.equal(await total(), '48'); assert.equal((await told()).pay, false)
-    await press('Show QR'); await wait(200); assert.equal((await told()).pay, true)
-    if (out) {
-      const customer = await page.browserContext().newPage(); await customer.setViewport({ width: 1024, height: 640 })
-      await customer.goto(`${base}/#/customer`); await wait(2500); await customer.screenshot({ path: `${out}/drafts-${width}-qr.png` }); await customer.close(); await page.bringToFront()
-    }
-    await figures('0'); await wait(200); assert.equal((await told()).pay, false, 'a new total takes it off')
+    assert.equal(await button('Show QR').catch(() => null), null, 'no QR key')
+    await shot('no-qr')
     const name = await page.$('input[aria-label="Item"]'); await tap(name, 'the item'); await wait(300)
     await page.evaluate(() => { const i = document.querySelector('input[aria-label="Item"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })) }); await wait(200)
     assert.equal(await total(), '0', 'no item, no amount'); await shot('wiped')

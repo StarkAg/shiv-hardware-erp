@@ -249,7 +249,7 @@ last part of `src/counter-look.css`).
   the number pad stands. Name, phone, UID and Ref are on one line; the square plus adds a second number.
   Add item, Stock out and Discount are on one line, the switches and Narration on the next. The list
   panel at the right is gone: each box opens the same list under it.
-- **The foot stays in view**: Show QR, Received, UPI or Cash and the total, then Cancel, Preview, Save,
+- **The foot stays in view**: Received, UPI or Cash and the total, then Cancel, Preview, Save,
   Print. While keys stand across the foot of the screen it goes back into the page. On a phone it is
   at the end of the page.
 - **Preview** opens the bill as it will print, with Print under it. Back, Close or a touch outside shuts it.

@@ -16,6 +16,9 @@ series, on a COM port) is a different thing and is not covered here.
   the items (owner, 19 Dec 2026). The Aadhaar is whole only while it is typed by hand and for 30
   seconds after; then, and when it comes with a picked name, only its last four figures, since
   others in the shop can see the screen.
+- **No UPI code for now** (owner, 19 Dec 2026: "hide this QR things for now"): the Show QR key is
+  hidden, so the code never comes up. `SHOW_QR_KEY = true` in `BillBuilder.tsx` brings back what
+  follows.
 - A UPI code for the amount due, **only after Show QR is pressed on the bill** (left of the
   total; owner, 19 Dec 2026: "don't show QR upfront while billing"). Hide QR takes it off, and
   so does any change to the total. It pays to the shop's UPI ID 8709964141@ptyes

@@ -2697,6 +2697,9 @@ function PosBillPreview({ bill, printing, onPrint, onClose }: { bill: Bill; prin
  */
 const usePhotoQueue: () => ReturnType<typeof usePhoneQueue> = inPosApp ? () => undefined : usePhoneQueue
 
+/** The Show QR key and the UPI code it puts on the customer's screen: hidden for now (owner, 19 Dec 2026). true brings both back. */
+const SHOW_QR_KEY: boolean = false
+
 /** Where a finished bill goes back to: the POS has its own list of bills (features/pos/PosBills). */
 const BILLS_HOME = inPosApp ? '/bill-list' : '/day'
 
@@ -4666,7 +4669,7 @@ ${err instanceof Error ? err.message : String(err)}`, 'error')
     /** Running total, and what was taken against it. At the POS it stands in the foot, always in view. */
     const moneyRow = (
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        {forCustomer && !isQuotation(draft) && (
+        {SHOW_QR_KEY && forCustomer && !isQuotation(draft) && (
           <Button
             variant="outline"
             aria-pressed={qrOn}
