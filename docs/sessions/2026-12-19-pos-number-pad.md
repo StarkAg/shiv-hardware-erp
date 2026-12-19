@@ -70,3 +70,9 @@
 - **Please update the Shiv Counter app. Do not do much testing, I test myself.** Type check and
   build only, then deployed to the Counter website and app. The new slip, pad bill and unit
   picking were not walked through by touch.
+- **Done?** Yes: Counter website and app at 9da5590.
+- **Update it (the main server, for the customer screen).** Compared with the live server: only
+  `customerScreen:opened`, `closed` and `screens` are new, nothing live would be removed.
+  `npm run deploy:convex` refused: an untracked `Door_Brand_Comparison.xlsx` here, an old
+  `package.json` on hp (4 weeks) and `qr-only.png` on mac (10 days), none of them server files.
+  Not forced and nothing deployed: asked the owner.
